@@ -17,6 +17,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
+#include <link.h>
 #include <linux/audit.h>
 #include <linux/filter.h>
 #include <linux/seccomp.h>
@@ -225,6 +226,23 @@ static void log_path(char kind, int dirfd, const char* path) {
   if (kind == 'o')
     log_index(full, start_dir);
   busy = 0;
+}
+
+// Logs a library that the loader mapped from a file, apart from the shim
+// itself, which `own` names. The loader's opens are out of every other sight.
+static int log_object(struct dl_phdr_info* info, size_t size, void* own) {
+  (void)size;
+  const char* name = info->dlpi_name;
+  if (name && strchr(name, '/') && strcmp(name, (const char*)own) != 0)
+    log_path('o', AT_FDCWD, name);
+  return 0;
+}
+
+// Logs every library the process has loaded.
+static void log_loaded(void) {
+  Dl_info own;
+  if (active && !busy && dladdr((void*)log_loaded, &own) && own.dli_fname)
+    dl_iterate_phdr(log_object, (void*)own.dli_fname);
 }
 
 // Writes the line at once, which a process that gets killed would not flush.
@@ -585,6 +603,54 @@ void* fts_open(char* const* p, int o, void* c) {
   return real_fts_open(p, o, c);
 }
 
+static void log_exec(const char* path);
+
+// A library loaded by a path is logged at once, with what it needs. A name
+// that is searched for depends on who asks, so glibc must see the program's
+// own call: that one is a jump, not a call, and it is logged at exit.
+void* dlopen(const char* file, int mode) {
+  NEXT(void*, dlopen, (const char*, int));
+  if (!file || !strchr(file, '/') || strchr(file, '$'))
+    return real_dlopen(file, mode);
+  log_path('o', AT_FDCWD, file);
+  void* handle = real_dlopen(file, mode);
+  log_loaded();
+  return handle;
+}
+
+// Logs the file call that `syscall` is about to make by its number.
+static void log_numbered(long n, long a1, long a2, long a3) {
+  if (n == SYS_statx || n == SYS_newfstatat)
+    log_path('s', (int)a1, (const char*)a2);
+  else if (n == SYS_openat)
+    log_path(open_kind((int)a3), (int)a1, (const char*)a2);
+  else if (n == SYS_openat2)
+    log_path(open_kind(a3 ? (int)*(const uint64_t*)a3 : 0), (int)a1,
+             (const char*)a2);
+  else if (n == SYS_faccessat || n == SYS_faccessat2)
+    log_path('a', (int)a1, (const char*)a2);
+  else if (n == SYS_readlinkat)
+    log_path('l', (int)a1, (const char*)a2);
+  else if (n == SYS_getdents64)
+    log_path('d', (int)a1, ".");
+  else if (n == SYS_execve)
+    log_exec((const char*)a1);
+  else if (n == SYS_execveat)
+    note_unseen();
+#ifdef SYS_open
+  else if (n == SYS_open)
+    log_path(open_kind((int)a2), AT_FDCWD, (const char*)a1);
+  else if (n == SYS_stat || n == SYS_lstat)
+    log_path('s', AT_FDCWD, (const char*)a1);
+  else if (n == SYS_access)
+    log_path('a', AT_FDCWD, (const char*)a1);
+  else if (n == SYS_readlink)
+    log_path('l', AT_FDCWD, (const char*)a1);
+  else if (n == SYS_getdents)
+    log_path('d', (int)a1, ".");
+#endif
+}
+
 // libuv calls statx and a few others through syscall(2) directly.
 long syscall(long n, ...) {
   NEXT(long, syscall, (long, ...));
@@ -593,14 +659,7 @@ long syscall(long n, ...) {
   long a1 = va_arg(ap, long), a2 = va_arg(ap, long), a3 = va_arg(ap, long),
        a4 = va_arg(ap, long), a5 = va_arg(ap, long), a6 = va_arg(ap, long);
   va_end(ap);
-  if (n == SYS_statx)
-    log_path('s', (int)a1, (const char*)a2);
-  else if (n == SYS_openat)
-    log_path(open_kind((int)a3), (int)a1, (const char*)a2);
-#ifdef SYS_newfstatat
-  else if (n == SYS_newfstatat)
-    log_path('s', (int)a1, (const char*)a2);
-#endif
+  log_numbered(n, a1, a2, a3);
   return real_syscall(n, a1, a2, a3, a4, a5, a6);
 }
 
@@ -639,6 +698,7 @@ static void log_exec(const char* path) {
   busy = 1;
   int found = find_static_elf(path);
   busy = 0;
+  log_loaded();
   log_path('x', AT_FDCWD, path);
   if (found == 3)
     note_unseen();
@@ -995,6 +1055,34 @@ static void finish_like(int status) {
   _exit(WIFEXITED(status) ? WEXITSTATUS(status) : 255);
 }
 
+// How long what a program leaves running has to end before it counts.
+#define LEFTOVER_GRACE_MS 1000
+
+static long read_clock_ms(void) {
+  struct timespec now;
+  clock_gettime(CLOCK_MONOTONIC, &now);
+  return (long)now.tv_sec * 1000 + now.tv_nsec / 1000000;
+}
+
+// Serves what the ended program left running for a moment, and tells whether
+// any of it goes on: what it reads from then on is out of sight.
+static int is_outlived(int fd, struct seccomp_notif* req,
+                       struct seccomp_notif_resp* resp,
+                       const struct seccomp_notif_sizes* sizes) {
+  long deadline = read_clock_ms() + LEFTOVER_GRACE_MS;
+  for (;;) {
+    pid_t pid;
+    int done;
+    while ((pid = waitpid(-1, &done, WNOHANG)) > 0) {
+    }
+    if (pid < 0 || read_clock_ms() >= deadline)
+      return pid == 0;
+    struct pollfd waiting = {fd, POLLIN, 0};
+    if (poll(&waiting, 1, 10) > 0 && (waiting.revents & POLLIN))
+      serve_one(fd, req, resp, sizes->seccomp_notif, sizes->seccomp_notif_resp);
+  }
+}
+
 // Serves the listener until the program has ended; never returns.
 static void supervise(int fd) {
   busy = 1;
@@ -1015,6 +1103,10 @@ static void supervise(int fd) {
     }
     if (status < 0 && (waiting[0].revents & POLLIN))
       serve_one(fd, req, resp, sizes.seccomp_notif, sizes.seccomp_notif_resp);
+  }
+  if (is_outlived(fd, req, resp, &sizes)) {
+    emit('U', "/");
+    flush_all();
   }
   finish_like(status < 0 ? 0 : status);
 }
@@ -1161,7 +1253,9 @@ __attribute__((constructor)) static void init(void) {
   if (!getcwd(start_dir, sizeof start_dir))
     start_dir[0] = 0;
   atexit(flush_all);
+  atexit(log_loaded);
   announce();
   watch_raw_calls();
+  log_loaded();
   pthread_atfork(NULL, NULL, after_fork);
 }

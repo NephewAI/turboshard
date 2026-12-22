@@ -12,6 +12,11 @@ const CURRENT_DIRECTORY: &str = ".";
 /// The path component that steps up.
 const PARENT_DIRECTORY: &str = "..";
 
+/// What opens the name of a version of pnpm's store, such as `v10`.
+const STORE_VERSION: char = 'v';
+/// The directory of a store version that holds its linked packages.
+const STORE_LINKS: &str = "links";
+
 /// The entries of git's own directory that say how to read the repository and
 /// not what a commit holds.
 const GIT_BOOKKEEPING: [&str; 8] = [
@@ -33,6 +38,9 @@ pub(crate) enum PathClass {
     Repository(RepoPath),
     /// A file of an installed package, which stands for the package.
     Resolution(PackageResolution),
+    /// A file of a package in pnpm's global store, whose path names no
+    /// version the lockfile can answer for.
+    SharedStore,
     /// A path no input depends on: any other path inside a `node_modules`
     /// directory, git's bookkeeping, a directory above the repository, or the
     /// system's.
@@ -82,12 +90,29 @@ impl PathClassifier {
 
     /// Sorts the path outside the repository whose components are `parts`.
     fn classify_outside(&self, parts: &[&str]) -> PathClass {
-        if self.root.is_held_by(parts) || self.system.holds_path(parts) {
+        if is_shared_store(parts) {
+            PathClass::SharedStore
+        } else if self.root.is_held_by(parts) || self.system.holds_path(parts) {
             PathClass::Dropped
         } else {
             PathClass::Outside(format!("/{}", parts.join("/")))
         }
     }
+}
+
+/// Whether the path runs through a `v<digits>/links` directory of pnpm's
+/// store into a `node_modules`.
+fn is_shared_store(parts: &[&str]) -> bool {
+    parts.windows(2).any(|pair| {
+        let [version, links] = pair else {
+            return false;
+        };
+        let numbered =
+            version.strip_prefix(STORE_VERSION).is_some_and(|rest| {
+                !rest.is_empty() && rest.chars().all(|c| c.is_ascii_digit())
+            });
+        numbered && *links == STORE_LINKS
+    }) && parts.contains(&MODULES_DIRECTORY)
 }
 
 /// Splits `text` into its components, resolving `.`, `..` and empty parts.

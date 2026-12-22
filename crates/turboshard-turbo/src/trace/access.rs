@@ -42,7 +42,12 @@ impl AccessLog {
         kind: AccessKind,
     ) -> bool {
         match (class, kind) {
-            (PathClass::Dropped | PathClass::Resolution(_), _) => false,
+            (
+                PathClass::Dropped
+                | PathClass::SharedStore
+                | PathClass::Resolution(_),
+                _,
+            ) => false,
             (PathClass::Repository(path), AccessKind::Write) => {
                 !self.written.contains(&path.0)
             }
@@ -90,6 +95,7 @@ impl AccessLog {
     ) {
         match class {
             PathClass::Dropped => {}
+            PathClass::SharedStore => self.unseen = self.unseen.max(1),
             PathClass::Resolution(resolution) => {
                 self.resolutions.insert(resolution);
             }

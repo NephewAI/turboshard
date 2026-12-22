@@ -76,6 +76,14 @@ fn replay_scene(
 #[case::a_task_with_no_shim_at_all("", 1)]
 #[case::something_the_shim_could_not_see("p /bin/sh\nU /", 1)]
 #[case::a_line_nobody_can_read("p /bin/sh\nnonsense", 1)]
+#[case::a_package_in_pnpms_global_store(
+    "p /bin/sh\no /h/store/v10/links/n/1/node_modules/n/i.js",
+    1
+)]
+#[case::a_file_of_pnpms_content_store(
+    "p /bin/sh\no /h/.local/share/pnpm/store/v10/files/00/abc",
+    0
+)]
 #[case::a_path_that_is_not_text("p /bin/sh\no /a/\u{fffd}", 1)]
 fn a_replay_counts_what_the_shim_could_not_see(
     #[case] text: &str,

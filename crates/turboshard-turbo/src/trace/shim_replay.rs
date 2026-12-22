@@ -87,7 +87,9 @@ impl ShimReplay<'_> {
             let class = self.classifier.classify_path(&target);
             if matches!(
                 class,
-                PathClass::Repository(_) | PathClass::Resolution(_)
+                PathClass::Repository(_)
+                    | PathClass::Resolution(_)
+                    | PathClass::SharedStore
             ) {
                 self.record_touch(log, class, kind, &target);
             }

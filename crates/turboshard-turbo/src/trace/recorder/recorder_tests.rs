@@ -140,6 +140,16 @@ fn a_task_leaves_the_trace_of_what_it_touched(
     "mkdir -p out; echo two > out/new.txt",
     &[],
 )]
+#[case::a_process_outlives_the_task(
+    &[], &[],
+    "sleep 3 > /dev/null 2>&1 & sleep 0.2",
+    &[Hazard::Incomplete],
+)]
+#[case::a_process_that_is_just_ending(
+    &[], &[],
+    "sleep 0.4 > /dev/null 2>&1 & sleep 0.2",
+    &[],
+)]
 #[case::a_child_drops_the_preload(
     &[("src/a.txt", "one\n")], &[],
     "env -u LD_PRELOAD cat src/a.txt > /dev/null",
@@ -249,11 +259,7 @@ fn a_grandchild_that_reads_after_its_parent_exits_is_still_recorded() {
         .expect("the parent runs");
     assert_eq!(repository.pass_through_fifos("go", "done"), "ok");
     let run = repository.finish_run(&output);
-    assert!(
-        run.recorded.hazards.is_empty(),
-        "{:?}",
-        run.recorded.hazards
-    );
+    assert_eq!(run.recorded.hazards, [Hazard::Incomplete]);
     let mut reads = run.recorded.trace.read_files();
     assert!(reads.any(|(path, _)| path == "src/late.txt"));
 }
@@ -520,4 +526,78 @@ fn asking_about_an_open_file_is_no_blind_spot() {
     let run = repository.run_script("cc -o type type.c && ./type");
     assert_eq!(run.recorded.hazards, Vec::<Hazard>::new());
     assert!(run.has_read("src/a.txt"));
+}
+
+/// A shared library with one function.
+const LIBRARY: &str = "int answer(void) { return 42; }\n";
+
+/// Compiles the C `text` into `output` below `root`, with the `flags`.
+fn compile_in(
+    root: &std::path::Path,
+    text: &str,
+    output: &str,
+    flags: &[&str],
+) {
+    let source = root.join(format!("{output}.c"));
+    std::fs::write(&source, text).unwrap();
+    let built = std::process::Command::new("cc")
+        .current_dir(root)
+        .arg("-o")
+        .arg(output)
+        .arg(&source)
+        .args(flags)
+        .status()
+        .unwrap();
+    assert!(built.success());
+}
+
+#[rstest]
+#[case::by_path("dlopen(\"./libanswer.so\", RTLD_NOW)")]
+#[case::by_a_name_on_the_callers_run_path("dlopen(\"libanswer.so\", RTLD_NOW)")]
+fn a_library_loaded_from_the_repository_is_an_input(#[case] load: &str) {
+    let repository = TracedRepository::open(&[], &[]);
+    let root = repository.root();
+    compile_in(root, LIBRARY, "libanswer.so", &["-shared", "-fPIC"]);
+    let program =
+        format!("#include <dlfcn.h>\nint main(void) {{ return !{load}; }}\n");
+    let flags = ["-Wl,--enable-new-dtags,-rpath,$ORIGIN", "-ldl"];
+    compile_in(root, &program, "loader", &flags);
+    let run = repository.run_script("./loader");
+    assert_eq!(run.recorded.hazards, Vec::<Hazard>::new());
+    assert!(run.has_read("libanswer.so"));
+}
+
+#[test]
+fn a_library_a_program_is_linked_against_is_an_input() {
+    let repository = TracedRepository::open(&[], &[]);
+    let root = repository.root();
+    compile_in(root, LIBRARY, "libanswer.so", &["-shared", "-fPIC"]);
+    let program = "int answer(void);\nint main(void) { return !answer(); }\n";
+    let flags = ["-L.", "-lanswer", "-Wl,-rpath,$ORIGIN"];
+    compile_in(root, program, "linked", &flags);
+    let run = repository.run_script("./linked");
+    assert!(run.has_read("libanswer.so"));
+}
+
+/// A program that reads and probes through `syscall` alone.
+const BY_NUMBER: &str = r#"#define _GNU_SOURCE
+#include <fcntl.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+struct how { unsigned long long flags, mode, resolve; };
+int main(void) {
+  struct how how = {O_RDONLY, 0, 0};
+  long file = syscall(SYS_openat2, AT_FDCWD, "src/a.txt", &how, sizeof how);
+  syscall(SYS_faccessat2, AT_FDCWD, "src/none.txt", R_OK, 0);
+  return file < 0;
+}
+"#;
+
+#[test]
+fn a_call_made_by_its_number_is_recorded() {
+    let repository = TracedRepository::open(&[("src/a.txt", "one\n")], &[]);
+    compile_in(repository.root(), BY_NUMBER, "numbered", &[]);
+    let run = repository.run_script("./numbered");
+    assert!(run.has_read("src/a.txt"));
+    assert!(run.has_absent("src/none.txt"));
 }
