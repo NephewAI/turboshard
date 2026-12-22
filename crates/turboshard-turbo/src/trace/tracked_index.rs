@@ -13,7 +13,7 @@ use super::probe::FileStamp;
 type IndexStamp = (u64, FileStamp);
 
 /// The files read, with the stamp the index had then.
-type Snapshot = (IndexStamp, Arc<GitHead>);
+type IndexSnapshot = (IndexStamp, Arc<GitHead>);
 
 /// # Tracked Index
 ///
@@ -26,7 +26,7 @@ pub(super) struct TrackedIndex {
     /// The index file, or `None` when git names none.
     file: Arc<OnceLock<Option<PathBuf>>>,
     /// The last snapshot, with the stamp the index had when it was read.
-    read: Arc<Mutex<Option<Snapshot>>>,
+    read: Arc<Mutex<Option<IndexSnapshot>>>,
 }
 
 impl TrackedIndex {

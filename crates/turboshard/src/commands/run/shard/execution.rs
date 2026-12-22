@@ -3,7 +3,6 @@
 
 use std::io;
 use std::sync::Arc;
-use tokio::sync::mpsc;
 use turboshard_turbo::TurboError;
 
 use eyre::WrapErr as _;
@@ -15,8 +14,7 @@ use crate::commands::run::RunLog;
 use crate::commands::run::setup_gate::SetupGate;
 use turboshard_setups::RunningSetups;
 use turboshard_turbo::{
-    RecordedTrace, ShardOptions, ShardOutcome, ShardSignals, ShardTracing,
-    ShardTurboRun,
+    ShardOptions, ShardOutcome, ShardSignals, ShardTracing, ShardTurboRun,
 };
 
 /// The name of the environment variable that gives every task the shard's name.
@@ -57,7 +55,7 @@ impl ShardRun<'_> {
         &self,
         setups: &RunningSetups,
         signals: &ShardSignals,
-        finished: mpsc::UnboundedSender<RecordedTrace>,
+        tracing: Option<ShardTracing>,
     ) -> Result<ShardOutcome, TurboError> {
         let mut entry = self.shard_entry().clone();
         let name = Rendered::from(entry.name.to_string());
@@ -74,9 +72,7 @@ impl ShardRun<'_> {
             failure_listener: self
                 .cancellation
                 .listen_when_listed(&self.cancel_on),
-            tracing: self
-                .trace_settings()
-                .map(|settings| ShardTracing { settings, finished }),
+            tracing,
         };
         let root = self.workspace.turbo_root.clone();
         ShardTurboRun::new(

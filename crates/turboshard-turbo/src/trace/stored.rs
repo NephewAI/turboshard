@@ -88,8 +88,9 @@ impl Serialize for StoredTrace {
 
 /// # Stored Bundle
 ///
-/// A bundle as stored, whose traces are left undecoded. It has the JSON form
-/// of a [`TraceBundle`](super::bundle::TraceBundle).
+/// Traces that one shard of one run attempt recorded and found fit to upload,
+/// or the traces the plan carried forward into the run, stored as one JSON
+/// entry under a bundle key. Each trace is left undecoded.
 ///
 /// # Examples
 ///

@@ -54,8 +54,9 @@ impl PartUploader<'_> {
     }
 
     /// Stores the gathered traces as one part. A part the cache refuses is
-    /// logged and counted, and its number goes to the next part, so that no
-    /// gap hides the later ones.
+    /// logged and counted, and its number goes to the next part, so that it
+    /// leaves no gap. The turbo cache uploads in the background and reports no
+    /// failure here.
     async fn store_part(mut self) -> Self {
         let bundle = StoredBundle {
             traces: std::mem::take(&mut self.gathered),

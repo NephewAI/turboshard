@@ -1,9 +1,11 @@
 //! Records the traces of a shard's tasks and stores them while the tasks run.
 
+use futures::future::OptionFuture;
 use tokio::sync::mpsc;
 use turboshard_setups::RunningSetups;
 use turboshard_turbo::{
-    RecordedTrace, ShardOutcome, ShardSignals, TraceSettings, TurboError,
+    RecordedTrace, ShardOutcome, ShardSignals, ShardTracing, TraceSettings,
+    TurboError,
 };
 
 use super::run::ShardRun;
@@ -11,7 +13,7 @@ use super::run::ShardRun;
 impl ShardRun<'_> {
     /// Gives what the run traces when this run is one of the sampled ones, so
     /// that every shard of a sampled run records together; `None` otherwise.
-    pub(super) fn trace_settings(&self) -> Option<TraceSettings> {
+    fn trace_settings(&self) -> Option<TraceSettings> {
         let run = &self.environment.guaranteed;
         self.traces.is_recording(run.run_id).then(|| TraceSettings {
             tasks: self.traces.tasks.clone(),
@@ -24,20 +26,28 @@ impl ShardRun<'_> {
         })
     }
 
-    /// Runs the shard's tasks, and stores their traces as they arrive. The
-    /// setups' holds close as soon as the tasks end.
+    /// Runs the shard's tasks, and stores their traces as they arrive when
+    /// the run records. The setups' holds close as soon as the tasks end.
     pub(super) async fn run_storing_traces(
         &self,
         setups: &RunningSetups,
         signals: &ShardSignals,
     ) -> Result<ShardOutcome, TurboError> {
-        let (finished, arriving) = mpsc::unbounded_channel();
+        let (tracing, arriving) = self
+            .trace_settings()
+            .map(|settings| {
+                let (finished, arriving) = mpsc::unbounded_channel();
+                (ShardTracing { settings, finished }, arriving)
+            })
+            .unzip();
         let running = async {
-            let ran = self.run_tasks(setups, signals, finished).await;
+            let ran = self.run_tasks(setups, signals, tracing).await;
             setups.close_waiting_holds();
             ran
         };
-        let storing = self.store_traces(arriving);
+        let storing = OptionFuture::from(
+            arriving.map(|arriving| self.store_traces(arriving)),
+        );
         futures::future::join(running, storing).await.0
     }
 
@@ -48,9 +58,6 @@ impl ShardRun<'_> {
         &self,
         arriving: mpsc::UnboundedReceiver<RecordedTrace>,
     ) {
-        if self.trace_settings().is_none() {
-            return;
-        }
         let store = self.inputs.shard.0.plan.store;
         let staging = self.workspace.temp.clone();
         let opened = self

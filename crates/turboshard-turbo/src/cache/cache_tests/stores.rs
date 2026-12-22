@@ -10,7 +10,7 @@ use crate::cache::{RemoteCache, RunKey};
 use crate::lib_tests::helpers::WrittenWorkspace;
 use crate::settings::TurboSettings;
 use crate::trace::{
-    BundleKey, BundlePart, StoredBundle, TaskBasis, Trace, TraceBundle,
+    BundleKey, BundlePart, StoredBundle, StoredTrace, TaskBasis, Trace,
     TraceIdentity, TraceVersion, WeakKey,
 };
 
@@ -142,8 +142,9 @@ fn decode_all(bundle: &StoredBundle) -> Vec<Trace> {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_stored_bundle_reads_back_from_another_cache_under_its_own_key() {
     let written = WrittenWorkspace::create_empty();
-    let bundle = TraceBundle {
-        traces: vec![build_trace(RunId(42))],
+    let trace = build_trace(RunId(42));
+    let bundle = StoredBundle {
+        traces: vec![StoredTrace::store_trace(&trace).unwrap()],
     };
     let key = build_first_key(&written);
     let first = RemoteCache::connect_remote_cache(
@@ -160,7 +161,7 @@ async fn a_stored_bundle_reads_back_from_another_cache_under_its_own_key() {
     )
     .unwrap();
     let read = second.read_bundle(&key).await.unwrap().unwrap();
-    assert_eq!(decode_all(&read), bundle.traces);
+    assert_eq!(decode_all(&read), [trace]);
     let later = BundleKey {
         run: RunId(43),
         ..key

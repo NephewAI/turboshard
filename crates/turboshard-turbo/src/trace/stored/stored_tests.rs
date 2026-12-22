@@ -3,21 +3,28 @@
 use bolero::check;
 
 use super::*;
-use crate::trace::bundle::TraceBundle;
 
 #[test]
 fn a_stored_bundle_decodes_to_the_traces_written_and_writes_back_as_read() {
-    check!().with_type::<TraceBundle>().for_each(|bundle| {
-        let text = bundle.encode_bundle().unwrap();
-        let stored = StoredBundle::decode_stored_bundle(&text).unwrap();
-        let decoded: Vec<Trace> = stored
-            .traces
-            .iter()
-            .map(|trace| trace.decode_stored().unwrap())
-            .collect();
-        assert_eq!(decoded, bundle.traces);
-        assert_eq!(serde_json::to_string(&stored).unwrap(), text);
-    });
+    check!()
+        .with_type::<[Option<Trace>; 2]>()
+        .for_each(|written| {
+            let written: Vec<Trace> =
+                written.iter().flatten().cloned().collect();
+            let traces = written
+                .iter()
+                .map(|trace| StoredTrace::store_trace(trace).unwrap())
+                .collect();
+            let text = serde_json::to_string(&StoredBundle { traces }).unwrap();
+            let stored = StoredBundle::decode_stored_bundle(&text).unwrap();
+            let decoded: Vec<Trace> = stored
+                .traces
+                .iter()
+                .map(|trace| trace.decode_stored().unwrap())
+                .collect();
+            assert_eq!(decoded, written);
+            assert_eq!(serde_json::to_string(&stored).unwrap(), text);
+        });
 }
 
 #[test]

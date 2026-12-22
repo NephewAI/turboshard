@@ -92,8 +92,8 @@ pub struct TraceIdentity {
     pub task: TaskKey,
     /// The hash turbo computed for the task; `None` when it computed none.
     pub task_hash: Option<TaskHash>,
-    /// The key that groups the traces of the same command; `None` until the
-    /// run summary supplies the command and the task definition.
+    /// The key that groups the traces of the same command; `None` when turbo
+    /// recorded no definition hash for the task.
     pub weak_key: Option<WeakKey>,
     /// The workflow run that recorded the trace.
     pub run: RunId,

@@ -6,7 +6,6 @@ mod accessors;
 mod blob;
 mod blob_reader;
 mod builder;
-mod bundle;
 mod checker;
 mod codec;
 mod finder;
@@ -57,7 +56,6 @@ mod whole_listing;
 mod workspace_file;
 
 pub use blob::BlobId;
-pub use bundle::TraceBundle;
 pub use codec::TraceJson;
 pub use finder::TraceFinder;
 pub use findings::{MissPath, TraceFindings};

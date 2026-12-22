@@ -1,5 +1,6 @@
 //! Tracked names against a real git repository.
 
+use std::path::Path;
 use std::process::Command;
 
 use super::*;
@@ -25,6 +26,12 @@ fn make_repository(files: &[&str], staged: &[&str]) -> tempfile::TempDir {
     dir
 }
 
+/// Lists what the index of `dir` tracks among `candidates`.
+fn list_in(dir: &Path, candidates: &BTreeSet<String>) -> TrackedNames {
+    let head = GitHead::read_index(dir).ok();
+    TrackedNames::list_tracked(head.as_ref(), candidates)
+}
+
 #[test]
 fn only_paths_git_does_not_track_are_asked_about() {
     bolero::check!()
@@ -46,10 +53,7 @@ fn tracked_files_and_their_directories_are_listed_among_the_candidates_only() {
     let candidates: BTreeSet<String> = ["a", "c", "d", "d/e", "d/e/f", "d/g"]
         .map(str::to_owned)
         .into();
-    let tracked = TrackedNames::list_tracked(
-        GitHead::read_index(dir.path()).ok().as_ref(),
-        &candidates,
-    );
+    let tracked = list_in(dir.path(), &candidates);
     let wanted = ["a", "d", "d/e", "d/e/f"].map(str::to_owned).into();
     assert_eq!(tracked, TrackedNames(wanted));
 }
@@ -58,9 +62,6 @@ fn tracked_files_and_their_directories_are_listed_among_the_candidates_only() {
 fn a_directory_that_is_no_repository_tracks_nothing() {
     let dir = tempfile::tempdir().unwrap();
     let candidates: BTreeSet<String> = ["a"].map(str::to_owned).into();
-    let tracked = TrackedNames::list_tracked(
-        GitHead::read_index(dir.path()).ok().as_ref(),
-        &candidates,
-    );
+    let tracked = list_in(dir.path(), &candidates);
     assert_eq!(tracked, TrackedNames::default());
 }

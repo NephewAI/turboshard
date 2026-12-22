@@ -2,8 +2,8 @@
 
 use turboshard_turbo::TraceBytes;
 
-/// How many traces fill a part, so that a shard that is stopped loses at most
-/// this many.
+/// How many traces fill a part, so that a shard that is stopped keeps the
+/// parts filled before.
 const PART_TRACES: usize = 50;
 
 /// How much trace text fills a part.

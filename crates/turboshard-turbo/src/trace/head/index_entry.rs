@@ -32,7 +32,7 @@ impl IndexEntry {
     }
 
     /// Gives the path of an entry, whatever its stage or mode.
-    pub(super) fn name_entry(entry: &[u8]) -> Option<RepoPath> {
+    pub(super) fn read_path(entry: &[u8]) -> Option<RepoPath> {
         let tab = entry.iter().position(|byte| *byte == b'\t')?;
         let path = entry.get(tab.saturating_add(1)..)?;
         Some(RepoPath(String::from_utf8_lossy(path).into_owned()))

@@ -47,7 +47,7 @@ pub struct GitHead {
     directories: BTreeMap<RepoPath, BTreeSet<String>>,
     /// The tracked paths with no blob to match, such as submodules and
     /// unmerged files.
-    others: BTreeSet<RepoPath>,
+    blobless: BTreeSet<RepoPath>,
 }
 
 impl GitHead {
@@ -63,14 +63,14 @@ impl GitHead {
         if !output.status.success() {
             return Err(std::io::Error::other("git ls-files failed"));
         }
-        let mut others = BTreeSet::new();
+        let mut blobless = BTreeSet::new();
         let blobs: BTreeMap<RepoPath, BlobId> = output
             .stdout
             .split(|byte| *byte == 0)
             .filter_map(|line| {
                 let entry = IndexEntry::parse_entry(line);
                 if entry.is_none() {
-                    others.extend(IndexEntry::name_entry(line));
+                    blobless.extend(IndexEntry::read_path(line));
                 }
                 entry
             })
@@ -80,7 +80,7 @@ impl GitHead {
             texts: Arc::new(Mutex::new(BlobReader::new(root.to_path_buf()))),
             directories: Self::index_directories(blobs.keys()),
             blobs,
-            others,
+            blobless,
         })
     }
 

@@ -15,7 +15,7 @@ use turboshard_plan::{
 };
 use turboshard_turbo::{
     BundleKey, BundlePart, Hazard, MemoryHead, RecordedTrace, RemoteCache,
-    StoredTrace, TaskBasis, Trace, TraceBundle, TraceBytes, TraceFindings,
+    StoredBundle, StoredTrace, TaskBasis, Trace, TraceBytes, TraceFindings,
     TraceIdentity, TraceJudging, TraceVersion, TurboSettings, WeakKey,
 };
 
@@ -41,18 +41,23 @@ fn open_store(mock: MockGithub) -> TraceStore {
     TraceStore::new(cache, "o/r".to_owned())
 }
 
-/// Serves `text` as the first part that the scenarios' shard stored in run 7,
-/// and every other entry as missing.
-fn serve_first_part(mock: MockGithub, text: &str) -> httpmock::Mock<'static> {
+/// Holds `trace` as a bundle of one.
+fn bundle_trace(trace: &Trace) -> StoredBundle {
+    StoredBundle {
+        traces: vec![StoredTrace::store_trace(trace).unwrap()],
+    }
+}
+
+/// Names the cache entry of the first part that the scenarios' shard stores.
+fn name_first_entry() -> String {
     let first = BundleKey {
         repository: "o/r".to_owned(),
-        run: RunId(7),
-        attempt: RunAttempt(1),
+        run: AT.0,
+        attempt: AT.1,
         shard: name_shard(),
         part: BundlePart::default(),
     };
-    let entry = format!("turboshard-traces-{}", first.derive_bundle_hash());
-    mock.serve_actions_cache_entry(&entry, text)
+    format!("turboshard-traces-{}", first.derive_bundle_hash())
 }
 
 /// Records a clean trace of the task named `name`.
@@ -295,9 +300,7 @@ async fn the_plan_reads_every_part_up_to_the_first_missing_one() {
         part: BundlePart(4),
         ..store.build_bundle_key(AT.0, AT.1, name_shard())
     };
-    let hidden = TraceBundle {
-        traces: vec![record_task("d#x").trace],
-    };
+    let hidden = bundle_trace(&record_task("d#x").trace);
     store.cache.put_bundle(&beyond, &hidden).await.unwrap();
     let traces = ["a#x", "b#x", "c#x"].map(record_task).to_vec();
     assert_eq!(upload_all(&store, ONE_EACH, traces).await.stored, 3);
@@ -314,15 +317,8 @@ async fn the_plan_reads_every_part_up_to_the_first_missing_one() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_refused_part_leaves_its_number_to_the_next() {
     let mock = MockGithub::open_case();
-    let first = BundleKey {
-        repository: "o/r".to_owned(),
-        run: AT.0,
-        attempt: AT.1,
-        shard: name_shard(),
-        part: BundlePart::default(),
-    };
-    let entry = format!("turboshard-traces-{}", first.derive_bundle_hash());
-    let mocks = mock.serve_actions_cache_store_named(&entry, "kept#x");
+    let mocks =
+        mock.serve_actions_cache_store_named(&name_first_entry(), "kept#x");
     let traces = ["lost#x", "kept#x"].map(record_task).to_vec();
     let tally = upload_all(&open_store(mock), ONE_EACH, traces).await;
     assert_eq!((tally.stored, tally.failed), (1, 1));
@@ -428,7 +424,7 @@ async fn a_trace_of_a_task_the_plan_does_not_need_is_never_decoded() {
     unneeded["paths"] = "not a path table".into();
     let text = serde_json::json!({ "traces": [unneeded, needed] }).to_string();
     let mock = MockGithub::open_case();
-    serve_first_part(mock, &text);
+    mock.serve_actions_cache_entry(&name_first_entry(), &text);
     let runs = recent_runs(&[7]);
     let found = open_store(mock)
         .read_recent_traces(&runs, async { judge_missed_check() })
@@ -439,10 +435,9 @@ async fn a_trace_of_a_task_the_plan_does_not_need_is_never_decoded() {
 #[tokio::test(flavor = "multi_thread")]
 async fn reading_logs_how_many_bundles_and_settled_tasks_it_reached() {
     let mock = MockGithub::open_case();
-    let bundle = TraceBundle {
-        traces: vec![build_trace(7, true)],
-    };
-    serve_first_part(mock, &bundle.encode_bundle().unwrap());
+    let bundle = bundle_trace(&build_trace(7, true));
+    let text = serde_json::to_string(&bundle).unwrap();
+    mock.serve_actions_cache_entry(&name_first_entry(), &text);
     let runs = recent_runs(&[7]);
     let seen = CaptureBuffer::default();
     let logging = LoggingSetup::with_level(LevelFilter::WARN);
