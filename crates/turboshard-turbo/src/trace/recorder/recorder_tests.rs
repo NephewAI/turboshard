@@ -6,6 +6,7 @@ use rstest::rstest;
 use turborepo_process::Command;
 
 use self::helpers::{TracedRepository, TracedRun};
+use crate::trace::test_shim::TestShim;
 use crate::trace::{
     Hazard, PackageResolution, PackageVersion, ShardTracing, TraceRecorder,
     TraceSettings,
@@ -354,6 +355,33 @@ fn a_task_that_ends_after_the_recorder_closed_is_not_traced() {
     let task = "app#check".parse::<TaskKey>().unwrap();
     repository.recorder.finish_task(&task, status.success());
     assert!(repository.close_and_drain().is_empty());
+}
+
+/// Holds the shim's listener back between its fork and its signal handler.
+const LATE_LISTENER: &str = r"
+#include <linux/prctl.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+int prctl(int option, unsigned long a, unsigned long b, unsigned long c,
+          unsigned long d) {
+  if (option == PR_SET_CHILD_SUBREAPER)
+    usleep(100000);
+  return (int)syscall(SYS_prctl, option, a, b, c, d);
+}
+";
+
+#[test]
+fn a_task_that_ends_before_its_listener_is_ready_still_ends() {
+    let repository = TracedRepository::open(&[("src/a.txt", "x")], &[]);
+    let command = repository.watch_command("false", &[]);
+    let late = TestShim::compile_preload(LATE_LISTENER).unwrap();
+    let shim = TestShim::build_test_shim().unwrap();
+    let preload = std::env::join_paths([late.as_path(), shim]).unwrap();
+    let status = std::process::Command::from(command)
+        .env("LD_PRELOAD", preload)
+        .status()
+        .unwrap();
+    assert_eq!(status.code(), Some(1));
 }
 
 /// Reads a file, says so on `done`, then waits on `go` before it ends.

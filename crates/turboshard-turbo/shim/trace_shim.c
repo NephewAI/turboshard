@@ -977,7 +977,8 @@ static void supervise(int fd) {
   struct seccomp_notif* req = calloc(1, sizes.seccomp_notif);
   struct seccomp_notif_resp* resp = calloc(1, sizes.seccomp_notif_resp);
   struct pollfd waiting[2] = {{fd, POLLIN, 0}, {wake_pipe[0], POLLIN, 0}};
-  int status = -1;
+  /* a program that ended before the handler was in place woke nothing */
+  int status = reap_children(-1);
   while (status < 0) {
     if (poll(waiting, 2, -1) < 0 && errno != EINTR)
       break;

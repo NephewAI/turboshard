@@ -29,7 +29,7 @@ impl TestShim {
             .get()
             .map_or_else(
                 || {
-                    Self::compile_shim()
+                    Self::compile_preload(SOURCE)
                         .map(|built| BUILT.get_or_init(|| built))
                 },
                 Ok,
@@ -37,12 +37,13 @@ impl TestShim {
             .map(PathBuf::as_path)
     }
 
-    /// Writes the source into a new directory and compiles it there.
-    fn compile_shim() -> io::Result<PathBuf> {
+    /// Writes the C code into a new directory and compiles it there to a
+    /// library that a program can preload.
+    pub(crate) fn compile_preload(code: &str) -> io::Result<PathBuf> {
         let dir = tempfile::tempdir()?.keep();
         let source = dir.join("trace_shim.c");
         let library = dir.join("trace_shim.so");
-        std::fs::write(&source, SOURCE)?;
+        std::fs::write(&source, code)?;
         std::process::Command::new("cc")
             .args(["-shared", "-fPIC", "-O2", "-U_FORTIFY_SOURCE"])
             .arg("-o")
