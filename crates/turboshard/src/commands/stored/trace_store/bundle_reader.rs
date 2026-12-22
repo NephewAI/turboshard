@@ -6,8 +6,9 @@ use turboshard_turbo::{BundleKey, StoredBundle};
 
 use crate::commands::stored::PlanCache;
 
-/// How many bundle reads run at once.
-const READ_CONCURRENCY: usize = 16;
+/// How many bundle reads run at once. A bundle can hold a hundred traces of
+/// several megabytes, so a few fill the memory of a small runner.
+const READ_CONCURRENCY: usize = 4;
 
 /// # Bundle Reader
 ///

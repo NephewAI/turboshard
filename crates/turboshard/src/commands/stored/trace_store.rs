@@ -25,7 +25,7 @@ use super::plan_caches::PlanCache;
 const CARRIED_SHARD: &str = "(carried)";
 
 /// How many read bundles wait for the plan to say which traces it needs.
-const READ_AHEAD: usize = 4;
+const READ_AHEAD: usize = 1;
 
 /// # Recent Run Shards
 ///
