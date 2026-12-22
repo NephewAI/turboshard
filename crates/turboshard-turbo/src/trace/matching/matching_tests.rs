@@ -55,7 +55,6 @@ fn build_trace() -> Trace {
         executables: Vec::new(),
         resolutions: Vec::new(),
         manifests: Vec::new(),
-        whole_listings: Vec::new(),
     }
 }
 
@@ -301,10 +300,9 @@ fn git_s_own_directory_in_a_recorded_listing_is_left_out() {
 }
 
 #[test]
-fn a_listing_above_the_package_ignores_entries_nothing_below_was_read() {
-    check!()
-        .with_type::<(Files, Files)>()
-        .for_each(|(before, after)| {
+fn a_listing_anywhere_misses_any_entry_that_came_or_went() {
+    check!().with_type::<(Files, Files, bool)>().for_each(
+        |(before, after, listed_below)| {
             if before.is_empty() || after.is_empty() {
                 return;
             }
@@ -315,36 +313,14 @@ fn a_listing_above_the_package_ignores_entries_nothing_below_was_read() {
                 .map(|number| intern(&mut trace, &format!("f{number}.ts")))
                 .collect();
             trace.listings.push(DirectoryListing(directory, names));
-            let now = build_head(after);
-            let result =
-                TraceMatcher::new(&now).check_trace(&trace, &bare_context());
-            assert_eq!(result, Ok(()));
-        });
-}
-
-#[test]
-fn a_listing_above_the_package_still_misses_an_entry_read_below_it() {
-    check!().with_type::<(Files, Files, u8)>().for_each(
-        |(before, after, pick)| {
-            if before.is_empty() || after.is_empty() {
-                return;
+            if *listed_below {
+                let below = intern(&mut trace, "src/none/x");
+                trace.absent.push(below);
             }
-            let at = usize::from(*pick).checked_rem(before.len()).unwrap();
-            let read = *before.keys().nth(at).unwrap();
-            let mut trace = build_trace();
-            let directory = intern(&mut trace, "src");
-            let names: Vec<PathIndex> = before
-                .keys()
-                .map(|number| intern(&mut trace, &format!("f{number}.ts")))
-                .collect();
-            trace.listings.push(DirectoryListing(directory, names));
-            let below = intern(&mut trace, &format!("src/f{read}.ts/inner"));
-            trace.absent.push(below);
             let now = build_head(after);
             let result =
                 TraceMatcher::new(&now).check_trace(&trace, &bare_context());
-            let moved = before.contains_key(&read) != after.contains_key(&read);
-            assert_eq!(result.is_err(), moved);
+            assert_eq!(result.is_ok(), before.keys().eq(after.keys()));
         },
     );
 }
@@ -424,70 +400,6 @@ fn the_workspace_file_counts_as_changed_only_by_the_settings_that_matter(
     let now = MemoryHead::default().with_file("pnpm-workspace.yaml", after);
     let result = TraceMatcher::new(&now).check_trace(&trace, &bare_context());
     assert_eq!(result.is_ok(), holds, "{result:?}");
-}
-
-/// Builds a trace that listed `src` with the entries of `before` and probed a
-/// path below each entry of `before` that `read` keeps.
-fn list_with_reads_below(
-    before: &Files,
-    read: impl Fn(&u8) -> bool,
-    whole: bool,
-) -> Trace {
-    let mut trace = build_trace();
-    let directory = intern(&mut trace, "src");
-    let names: Vec<PathIndex> = before
-        .keys()
-        .map(|number| intern(&mut trace, &format!("f{number}.ts")))
-        .collect();
-    trace.listings.push(DirectoryListing(directory, names));
-    before
-        .keys()
-        .filter(|number| read(number))
-        .for_each(|number| {
-            let below = intern(&mut trace, &format!("src/f{number}.ts/x"));
-            trace.absent.push(below);
-        });
-    if whole {
-        trace.whole_listings.push(directory);
-    }
-    trace
-}
-
-#[test]
-fn a_whole_listing_above_the_package_misses_a_new_entry() {
-    check!()
-        .with_type::<(Files, u8)>()
-        .for_each(|(before, extra)| {
-            if before.is_empty() || before.contains_key(extra) {
-                return;
-            }
-            let trace = list_with_reads_below(before, |_| true, true);
-            let mut after = before.clone();
-            after.insert(*extra, "x".to_owned());
-            let now = build_head(&after);
-            let result =
-                TraceMatcher::new(&now).check_trace(&trace, &bare_context());
-            assert_eq!(result.unwrap_err().kind, MissKind::ListingChanged);
-        });
-}
-
-#[test]
-fn a_partly_read_listing_above_the_package_holds_with_a_new_entry() {
-    check!()
-        .with_type::<(Files, u8)>()
-        .for_each(|(before, extra)| {
-            if before.len() < 2 || before.contains_key(extra) {
-                return;
-            }
-            let first = *before.keys().next().unwrap();
-            let trace = list_with_reads_below(before, |n| *n == first, false);
-            let mut after = before.clone();
-            after.insert(*extra, "x".to_owned());
-            let now = build_head(&after);
-            let result =
-                TraceMatcher::new(&now).check_trace(&trace, &bare_context());
-            assert_eq!(result, Ok(()));
-        });
 }
 
 /// A head that counts the files read, over `MemoryHead`.

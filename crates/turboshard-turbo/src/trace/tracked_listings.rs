@@ -43,10 +43,4 @@ impl AccessLog {
             });
         bare.chain(known).collect()
     }
-
-    /// Whether the task listed the tracked files at or above `directory`, so
-    /// that every name in it counts.
-    pub(super) fn is_indexed(&self, directory: &RepoPath) -> bool {
-        self.indexed.iter().any(|above| directory.is_within(above))
-    }
 }

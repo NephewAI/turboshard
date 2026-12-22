@@ -50,7 +50,7 @@ impl<'a, Head: HeadView> TraceMatcher<'a, Head> {
         ReadCheck { head: self.head }
             .check_reads(trace, context)
             .and_then(|()| {
-                ListingMatch { head: self.head }.check_listings(trace, context)
+                ListingMatch { head: self.head }.check_listings(trace)
             })
             .and_then(|()| self.check_absent(trace))
             .and_then(|()| Self::check_installed(trace, context))

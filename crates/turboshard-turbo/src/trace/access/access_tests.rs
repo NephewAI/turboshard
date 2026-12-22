@@ -122,37 +122,3 @@ fn unseen_calls_are_counted() {
             );
         });
 }
-
-#[rstest::rstest]
-#[case::every_subdirectory_read(&["d/a/x", "d/b/y"], true)]
-#[case::one_subdirectory_unread(&["d/a/x"], false)]
-#[case::the_subdirectory_itself_only(&["d/a", "d/b"], false)]
-fn a_listing_is_whole_when_every_subdirectory_has_a_path_below(
-    #[case] files: &[&str],
-    #[case] whole: bool,
-) {
-    let mut log = AccessLog::default();
-    let probe = Probe::File(FileStamp {
-        size: 0,
-        changed_seconds: 0,
-        changed_nanos: 0,
-    });
-    for path in files {
-        let class = PathClass::Repository(RepoPath((*path).to_owned()));
-        log.record_access(class, AccessKind::Observe, probe.clone());
-    }
-    let directory = RepoPath("d".to_owned());
-    let names = ["a", "b", "migration_lock.toml"].map(str::to_owned);
-    log.listings.insert(directory.clone(), names.into());
-    let is_subdirectory = |entry: &str| entry != "d/migration_lock.toml";
-    assert_eq!(log.is_listing_whole(&directory, is_subdirectory), whole);
-}
-
-#[test]
-fn a_listing_of_plain_files_only_is_not_whole() {
-    let mut log = AccessLog::default();
-    let directory = RepoPath("d".to_owned());
-    log.listings
-        .insert(directory.clone(), vec!["f.txt".to_owned()]);
-    assert!(!log.is_listing_whole(&directory, |_| false));
-}

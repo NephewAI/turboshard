@@ -388,24 +388,6 @@ fn a_read_workspace_file_is_fingerprinted_like_a_manifest() {
     );
 }
 
-#[rstest]
-#[case::every_subdirectory_read(&["d/a/x", "d/b/y"], true)]
-#[case::one_subdirectory_unread(&["d/a/x"], false)]
-fn a_listing_with_every_subdirectory_read_is_recorded_as_whole(
-    #[case] reads: &[&str],
-    #[case] whole: bool,
-) {
-    let dir = write_repository(&[
-        ("d/a/x", "1"),
-        ("d/b/y", "2"),
-        ("d/migration_lock.toml", "3"),
-    ]);
-    let log = see_first(dir.path(), reads, &["d"]);
-    let finisher = TraceFinisher::new(dir.path().to_path_buf());
-    let recorded = finisher.finish_trace(&log, true, build_identity());
-    assert_eq!(recorded.trace.is_listing_whole("d"), whole);
-}
-
 /// The time `seconds` from now, before it when negative.
 fn shift_now(seconds: i64) -> std::time::SystemTime {
     let now = std::time::SystemTime::now();

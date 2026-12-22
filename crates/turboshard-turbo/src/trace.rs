@@ -53,7 +53,6 @@ mod tracked_names;
 mod verdict;
 mod wanted;
 mod watched;
-mod whole_listing;
 mod workspace_file;
 
 pub use blob::BlobId;

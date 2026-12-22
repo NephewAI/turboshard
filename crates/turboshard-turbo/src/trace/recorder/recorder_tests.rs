@@ -497,7 +497,6 @@ fn listing_tracked_files_records_what_git_tracks_below_where_it_started(
     assert_eq!(run.recorded.hazards, Vec::<Hazard>::new());
     assert_eq!(listed, wanted);
     assert_eq!(run.list_names("pkg"), Some(vec!["a.txt", "sub"]));
-    assert!(wanted.iter().all(|path| trace.is_listing_whole(path)));
 }
 
 /// A program that asks for the type of a file it opened, naming no path.

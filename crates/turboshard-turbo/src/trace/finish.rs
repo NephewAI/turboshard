@@ -107,12 +107,7 @@ impl TraceFinisher {
             .filter_map(|(path, blob)| Some((path, blob.ok()?)))
             .collect();
         let manifests = ManifestFingerprint::read_files(&self.root, &blobs);
-        let whole_listings = log.find_whole_listings(&self.root);
-        let files = ReadFiles {
-            blobs,
-            manifests,
-            whole_listings,
-        };
+        let files = ReadFiles { blobs, manifests };
         let unreadable = unreadable.into_iter().map(|(path, _)| path.0);
         (
             TraceBuilder::new(identity).build_trace(log, files),

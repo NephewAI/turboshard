@@ -78,7 +78,6 @@ fn build_stored(
         executables: Vec::new(),
         resolutions: Vec::new(),
         manifests: Vec::new(),
-        whole_listings: Vec::new(),
     };
     StoredTrace::store_trace(&trace).unwrap()
 }
