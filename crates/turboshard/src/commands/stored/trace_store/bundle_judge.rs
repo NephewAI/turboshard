@@ -55,15 +55,15 @@ impl BundleProgress {
     /// Logs how far `finder` got, when the last bundle reached a tenth.
     fn log_reached_tenth<Head: HeadView>(self, finder: &TraceFinder<'_, Head>) {
         if self.has_reached_tenth() {
-            let megabytes = finder.count_read_bytes().0.checked_div(1_000_000);
+            let bytes = finder.count_read_bytes().0;
+            let megabytes = bytes.checked_div(1_000_000).unwrap_or(0);
+            let settled = finder.count_settled();
             tracing::info!(
                 target: PHASE_TARGET,
-                "read and matched {} of {} trace bundles ({} MB of \
-                 traces), {} tasks settled",
+                "read and matched {} of {} trace bundles ({megabytes} MB of \
+                 traces), {settled} tasks settled",
                 self.dealt,
                 self.total,
-                megabytes.unwrap_or(0),
-                finder.count_settled(),
             );
         }
     }
@@ -73,10 +73,9 @@ impl BundleProgress {
 ///
 /// Takes the bundles from `receiver`, in the order they were sent, and judges
 /// each as `judging` resolves; a bundle that the cache does not hold arrives as
-/// `None`. Each bundle is dropped once judged, so only the bundles in
-/// flight are in memory. About every tenth of the `total` bundles it logs how
-/// much trace text
-/// it has read and how many tasks are settled.
+/// `None`. Each bundle is dropped once judged, so only the bundles in flight
+/// are in memory. About every tenth of the `total` bundles it logs how much
+/// trace text it has read and how many tasks are settled.
 pub(super) async fn judge_arriving<Head: HeadView>(
     receiver: mpsc::Receiver<Option<StoredBundle>>,
     total: usize,

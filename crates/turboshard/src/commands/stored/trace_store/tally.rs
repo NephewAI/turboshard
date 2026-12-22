@@ -47,11 +47,11 @@ impl UploadTally {
             .iter()
             .filter(|recorded| !recorded.is_uploadable())
             .for_each(|recorded| {
+                let hazards = recorded.describe_hazards();
                 tracing::info!(
                     target: PHASE_TARGET,
-                    "trace of {} held back: {}",
+                    "trace of {} held back: {hazards}",
                     recorded.trace.identity.task,
-                    recorded.describe_hazards()
                 );
             });
         (0..traces.len()).fold(Self::default(), |tally, position| {
