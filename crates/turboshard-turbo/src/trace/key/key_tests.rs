@@ -67,3 +67,10 @@ fn a_bundle_hash_tells_apart_every_part_of_the_key() {
         assert_ne!(base, other_shard.derive_bundle_hash());
     });
 }
+
+#[test]
+fn a_part_number_is_followed_by_the_next_larger_one() {
+    check!().with_type::<BundlePart>().for_each(|part| {
+        assert_eq!(part.next_part().0, part.0.saturating_add(1));
+    });
+}

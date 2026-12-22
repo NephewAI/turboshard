@@ -106,3 +106,39 @@ fn a_repository_that_vanishes_after_the_index_is_read_has_no_text() {
     drop(dir);
     assert_eq!(head.read_text("a.txt"), None);
 }
+
+/// The blob id of an empty file.
+const EMPTY_BLOB: &str = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391";
+
+#[test]
+fn a_submodule_and_an_unmerged_file_are_tracked_with_no_blob() {
+    let dir = track_files(&[("a.txt", "x")]);
+    let submodule = format!("160000,{EMPTY_BLOB},deps/module");
+    run_git(
+        dir.path(),
+        &["update-index", "--add", "--cacheinfo", &submodule],
+    );
+    let conflict = format!("100644 {EMPTY_BLOB} 2\tfix/b.txt\n");
+    let mut staging = Command::new("git")
+        .arg("-C")
+        .arg(dir.path())
+        .args(["update-index", "--index-info"])
+        .stdin(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    std::io::Write::write_all(
+        &mut staging.stdin.take().unwrap(),
+        conflict.as_bytes(),
+    )
+    .unwrap();
+    assert!(staging.wait().unwrap().success());
+    let head = GitHead::read_index(dir.path()).unwrap();
+    for path in ["deps/module", "fix/b.txt"] {
+        assert!(head.tracks_file(path), "{path}");
+        assert_eq!(head.find_blob(path), None);
+    }
+    for path in ["deps/module", "deps", "fix"] {
+        assert!(head.holds_tracked(path), "{path}");
+    }
+    assert!(!head.holds_tracked("other"));
+}
