@@ -1,5 +1,6 @@
 //! The helpers that the tests of this module share.
 
+use turboshard_config::{GroupChoice, RunnerGroups};
 use turboshard_plan::{CacheForce, MissCap, SelectRun};
 
 use crate::commands::PlanInputs;
@@ -29,17 +30,24 @@ fn to_miss_text(limit: MissCap) -> String {
     }
 }
 
+/// Writes the runner groups as the runner sets them, as a string.
+fn to_groups_text(groups: &RunnerGroups) -> String {
+    let entry = |choice: &GroupChoice| match choice.factor {
+        Some(factor) => format!("{}@{}", choice.name, f64::from(factor)),
+        None => choice.name.clone(),
+    };
+    groups.0.iter().map(entry).collect::<Vec<_>>().join(" ")
+}
+
 impl PlanInputs {
     /// Builds the variables that the runner sets for these inputs.
     pub(crate) fn to_runner_variables(&self) -> Vec<(String, String)> {
-        let vars: Vec<String> = self
-            .vars
-            .0
-            .iter()
-            .map(|(key, value)| format!("{key}={value}"))
-            .collect();
+        let vars = self.vars.0.iter();
+        let vars: Vec<String> =
+            vars.map(|(key, value)| format!("{key}={value}")).collect();
         let explain: Vec<String> =
             self.explain.0.iter().map(ToString::to_string).collect();
+        let groups = self.runner_groups.as_ref().map(to_groups_text);
         let max = self.max.map(|max| max.to_string());
         let misses = self.miss_limit.map(to_miss_text);
         let scope = self.scope.map(to_scope_text);
@@ -47,6 +55,7 @@ impl PlanInputs {
         [
             ("INPUT_CONFIG", self.config.clone()),
             ("INPUT_PROFILE", self.profile.to_string()),
+            ("INPUT_RUNNER-GROUPS", groups.unwrap_or_default()),
             ("INPUT_MAX", max.unwrap_or_default()),
             ("INPUT_MISS-LIMIT", misses.unwrap_or_default()),
             ("INPUT_SCOPE", scope.unwrap_or_default().to_owned()),

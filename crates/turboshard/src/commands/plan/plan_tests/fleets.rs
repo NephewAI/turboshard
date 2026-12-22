@@ -208,3 +208,24 @@ fn a_full_fleet_that_queues_plans_its_shards_with_a_note() {
     assert_eq!(outcome.file["notes"].as_array().map(Vec::len), Some(1));
     assert!(outcome.summary.contains("queue on `f0`"));
 }
+
+#[rstest]
+#[case::unset_keeps_every_pool("", &["box", "f0"], false)]
+#[case::a_listed_group_stays("Default@1.5", &["box", "f0"], false)]
+#[case::a_group_left_out_takes_its_pool_with_it("other", &["box"], true)]
+fn the_runner_groups_input_leaves_out_the_pools_of_other_groups(
+    #[case] groups: &str,
+    #[case] pools: &[&str],
+    #[case] warns: bool,
+) {
+    let case = PlanCase::open(&SINGLE);
+    let setup = case
+        .serve_fleets(&THREE_FREE, &[Fleet::group(Run, 0)])
+        .with_input("runner-groups", groups);
+    let outcome = case.plan(&setup);
+    let used = outcome.file["pools"].as_array().expect("pools");
+    let names: Vec<_> = used.iter().map(|pool| &pool["name"]).collect();
+    assert_eq!(names, pools);
+    let unknown = "runner group `other` is in no pool";
+    assert_eq!(outcome.phases.contains(unknown), warns);
+}

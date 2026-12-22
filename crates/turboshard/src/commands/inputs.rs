@@ -6,9 +6,10 @@ mod var_lines;
 use bolero_generator::{TypeGenerator, ValueGenerator as _};
 use serde::Deserialize;
 use serde_json::Value;
+use turboshard_config::RunnerGroups;
 use turboshard_plan::{
-    CacheForce, MaxRunners, MissCap, ProfileName, RoutedShard, RunId, SelectRun,
-    ShardCount,
+    CacheForce, MaxRunners, MissCap, ProfileName, RoutedShard, RunId,
+    SelectRun, ShardCount,
 };
 use turboshard_setups::JobContexts;
 
@@ -33,7 +34,7 @@ use crate::environment::JsonInput;
 /// assert_eq!(plan.max, "48".parse().ok());
 /// assert_eq!(plan.vars.0.len(), 2);
 /// ```
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, TypeGenerator)]
+#[derive(Debug, Clone, PartialEq, Deserialize, TypeGenerator)]
 #[serde(rename_all = "kebab-case")]
 pub struct PlanInputs {
     /// Path of the YAML config file, relative to the checkout; the Pkl package
@@ -49,6 +50,10 @@ pub struct PlanInputs {
     /// use.
     #[serde(default = "PlanInputs::default_profile")]
     pub profile: ProfileName,
+    /// The runner groups this run may use, such as `epyc trx@2.2`; a pool
+    /// whose group isn't listed takes no shards. `None` allows every group.
+    #[serde(default)]
+    pub runner_groups: Option<RunnerGroups>,
     /// Replaces the config's `max` runner count for this run, from 1 to 256;
     /// `None` keeps the config value.
     #[serde(default)]

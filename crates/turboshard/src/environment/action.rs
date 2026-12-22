@@ -28,6 +28,9 @@ action_struct! {
         : "Token for the runner and workflow-run APIs",
     profile = "default"
         : "Key of `profiles` naming the pools this run may use",
+    runner_groups as "runner-groups" = ""
+        : "Runner groups this run may use, each as name or name@time-factor, \
+            space-separated; empty allows every group",
     max = ""
         : "Replace the config's max for this run, 1-256; empty keeps it",
     miss_limit as "miss-limit" = ""

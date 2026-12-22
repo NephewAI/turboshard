@@ -68,8 +68,20 @@ pub(super) fn pick_profile<'a>(
     loaded: &'a LoadedConfig,
     environment: &ProcessEnvironment,
 ) -> eyre::Result<SelectedProfile<'a>> {
-    let picked = loaded.config.select_profile(&inputs.profile, inputs.max);
-    picked.map_err(|error| environment.draw_located(&error))
+    let picked = loaded
+        .config
+        .select_profile(&inputs.profile, inputs.max)
+        .map_err(|error| environment.draw_located(&error))?;
+    let chosen = inputs.runner_groups.iter();
+    chosen
+        .clone()
+        .flat_map(|groups| picked.list_unknown_groups(groups))
+        .for_each(|name| {
+            tracing::warn!(
+                "runner group `{name}` is in no pool of the profile"
+            );
+        });
+    Ok(chosen.fold(picked, SelectedProfile::with_runner_groups))
 }
 
 /// Builds the options for loading the graph, with an affected base only when

@@ -22,7 +22,9 @@ pub use github_yaml::GithubYaml;
 pub use model::RawConfig;
 pub use model::capacity::{CapacityProbe, RunnerCapacity};
 pub use resolve::loaded::LoadedConfig;
-pub use resolve::profile::{FleetProbe, SelectedProfile};
+pub use resolve::profile::{
+    FleetProbe, GroupChoice, GroupChoiceError, RunnerGroups, SelectedProfile,
+};
 pub use resolve::source::{ConfigSource, KeyPath};
 pub use turboshard_plan::{StepId, StepInput};
 

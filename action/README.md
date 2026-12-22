@@ -56,18 +56,19 @@ jobs:
 
 ### plan
 
-| Input      | Does                                                                        |
-| ---------- | --------------------------------------------------------------------------- |
-| `config`   | Path of the YAML config file, `.github/turboshard.yml` by default           |
-| `profile`  | Key of `profiles` that names the pools this run can use, `default` if unset |
-| `max`      | Replaces the config's `max` for this run, 1-256                             |
-| `miss-limit` | Replaces the `most` of `miss-limit` for this run, or `off`; see below       |
-| `scope`    | `all` or `affected`; see below                                              |
-| `shards`   | Runners per job group; see below                                            |
-| `vars`     | Template variables, one `key=value` per line                                |
-| `force`    | `true` plans every task, past the remote cache                              |
-| `defer-to` | Run id of an in-flight run whose same tasks this run leaves out             |
-| `explain`  | Task ids whose placement to explain in the log, space-separated             |
+| Input           | Does                                                                        |
+| --------------- | --------------------------------------------------------------------------- |
+| `config`        | Path of the YAML config file, `.github/turboshard.yml` by default           |
+| `profile`       | Key of `profiles` that names the pools this run can use, `default` if unset |
+| `runner-groups` | Runner groups this run can use; see below                                   |
+| `max`           | Replaces the config's `max` for this run, 1-256                             |
+| `miss-limit`    | Replaces the `most` of `miss-limit` for this run, or `off`; see below       |
+| `scope`         | `all` or `affected`; see below                                              |
+| `shards`        | Runners per job group; see below                                            |
+| `vars`          | Template variables, one `key=value` per line                                |
+| `force`         | `true` plans every task, past the remote cache                              |
+| `defer-to`      | Run id of an in-flight run whose same tasks this run leaves out             |
+| `explain`       | Task ids whose placement to explain in the log, space-separated             |
 
 | Output     | Holds                                                                                                                                                                                                                                                 |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -116,6 +117,12 @@ The published JSON Schema and the Pkl package describe the config file, `.github
 `scope` sets which tasks a `plan` keeps, and overrides the config's `select.run` for that run. `all` keeps every planned task, and `affected` keeps the tasks in the affected scope. The affected scope diffs against the config's `select.base`, or the event's base when that is unset. Empty keeps the config's choice, and any other value fails. `TURBO_SCM_BASE`, read as turbo reads it, overrides that base when it is set and not empty, so a script can pick the base in the step's `env`.
 
 `shards` sets how many runners each job group starts. `auto`, the default, uses the planner's formula. A whole number from 1 to 256 fixes the count in each group, and `per-task` starts one runner per unit, which is one task unless tasks must share a shard. `max` still caps every count, and each class keeps at least one runner. Any other value fails.
+
+`runner-groups` lists the runner groups that this run can use, each as `name` or `name@factor`. A pool whose `capacity` names another `runner-group` takes no shards, and a factor replaces the `time-factor` of the group's pools. Pools without a runner group stay. Pass a repository variable to switch a machine off without a commit:
+
+```yaml
+runner-groups: ${{ vars.SELF_HOSTED_GROUPS }} # such as: epyc trx@2.2 spark@1.75
+```
 
 ## Miss limit
 

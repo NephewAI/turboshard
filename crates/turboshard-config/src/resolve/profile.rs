@@ -14,6 +14,9 @@ use turboshard_plan::{
 };
 
 mod choice;
+mod runner_groups;
+
+pub use runner_groups::{GroupChoice, GroupChoiceError, RunnerGroups};
 
 /// # Selected Profile
 ///
