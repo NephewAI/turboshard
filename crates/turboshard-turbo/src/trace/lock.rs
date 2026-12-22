@@ -98,9 +98,12 @@ impl LockClosures {
             .split_older_form()
             .or_else(|| LockKey::strip_peers(&package.key).split_current_form())
             .filter(|(name, version)| !name.is_empty() && !version.is_empty())
-            .map(|(name, version)| PackageResolution {
-                name: name.to_owned(),
-                version: PackageVersion(version.to_owned()),
+            .map(|(name, version)| {
+                let suffix = package.key.split_once('(').map_or("", |p| p.1);
+                PackageResolution {
+                    name: name.to_owned(),
+                    version: PackageVersion::with_patch(version, suffix),
+                }
             })
     }
 }

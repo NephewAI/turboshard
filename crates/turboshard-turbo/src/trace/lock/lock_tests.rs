@@ -138,3 +138,31 @@ fn a_lockfile_key_reads_as_a_name_and_a_version(
 fn text_that_is_not_a_lockfile_is_refused() {
     assert!(LockClosures::parse_lockfile(": : :\n\t-").is_err());
 }
+
+const PATCH: &str =
+    "2b20eebfc134151307ca149778aec81315c2d3398277ac97e7c53c41db9c8836";
+const EDITED: &str =
+    "1e74a57a020294cf11b04f0f96d5992a436893dcb9c8e98f9cb45a1a4905fc27";
+
+#[rstest]
+#[case::the_same_patch(PATCH, PATCH, true)]
+#[case::an_edited_patch(PATCH, EDITED, false)]
+#[case::a_store_name_cut_short(PATCH, "2b20eebfc134151307ca149778aec813", true)]
+fn a_patched_package_is_installed_only_with_its_patch(
+    #[case] on_disk: &str,
+    #[case] locked: &str,
+    #[case] holds: bool,
+) {
+    let spelled = format!("3.0.1(patch_hash={locked})");
+    let closures =
+        LockClosures::parse_lockfile(&write_lockfile(&spelled).replace(
+            "  is-odd@3.0.1:\n    dependencies:",
+            &format!("  is-odd@{spelled}:\n    dependencies:"),
+        ))
+        .unwrap();
+    let store = format!("is-odd@3.0.1_patch_hash={on_disk}_react@18.2.0");
+    let read = [".pnpm", &store, "node_modules", "is-odd", "index.js"];
+    let resolution = PackageResolution::read_below_modules(&read).unwrap();
+    let found = closures.find_installed(&build_head(), &["libs/ui"]);
+    assert_eq!(found.contains(&resolution), holds, "{found:?}");
+}

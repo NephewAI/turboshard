@@ -7,11 +7,17 @@ use serde::{Deserialize, Serialize};
 pub(super) const MODULES_DIRECTORY: &str = "node_modules";
 /// The directory of pnpm's virtual store, inside `node_modules`.
 const PNPM_STORE: &str = ".pnpm";
+/// What pnpm writes before the hash of the patch a package has applied.
+const PATCH_MARKER: &str = "patch_hash=";
+/// How many characters of a patch hash a version keeps, as pnpm cuts long
+/// store names short.
+const PATCH_LENGTH: usize = 16;
 
 /// # Package Version
 ///
-/// The installed version of a package, as pnpm's store names it, without the
-/// suffix that lists the peers it was installed with.
+/// The installed version of a package and the start of the hash of the patch
+/// applied to it, without the suffix that lists the peers it was installed
+/// with.
 #[derive(
     Debug,
     Clone,
@@ -25,6 +31,26 @@ const PNPM_STORE: &str = ".pnpm";
 )]
 #[serde(transparent)]
 pub struct PackageVersion(pub String);
+
+impl PackageVersion {
+    /// # Add Patch Hash
+    ///
+    /// Builds the version from the bare `version` and the `suffix` that
+    /// follows it in a lockfile key or a store directory, keeping the patch
+    /// hash that opens the suffix.
+    pub(super) fn with_patch(version: &str, suffix: &str) -> Self {
+        let patch = suffix.strip_prefix(PATCH_MARKER).map(|hash| {
+            hash.chars()
+                .take_while(char::is_ascii_hexdigit)
+                .take(PATCH_LENGTH)
+                .collect::<String>()
+        });
+        Self(match patch {
+            Some(patch) => format!("{version}_{PATCH_MARKER}{patch}"),
+            None => version.to_owned(),
+        })
+    }
+}
 
 /// # Package Resolution
 ///
@@ -56,7 +82,7 @@ pub struct PackageVersion(pub String);
 pub struct PackageResolution {
     /// The package name, with its scope when it has one.
     pub name: String,
-    /// The installed version, without pnpm's peer-dependency suffix.
+    /// The installed version, with its patch and without its peers.
     pub version: PackageVersion,
 }
 
@@ -101,14 +127,13 @@ impl PackageResolution {
     }
 
     /// Reads the version from a store directory such as `@types+node@20.1.0`
-    /// or `react-dom@18.2.0_react@18.2.0`, which ends at pnpm's peer suffix.
+    /// or `react-dom@18.2.0_react@18.2.0`.
     fn read_store_version(id: &str) -> Option<PackageVersion> {
         let (_, version) =
             id.strip_prefix('@').unwrap_or(id).split_once('@')?;
-        version
-            .split(['_', '('])
-            .next()
-            .filter(|version| !version.is_empty())
-            .map(|version| PackageVersion(version.to_owned()))
+        let (version, suffix) =
+            version.split_once(['_', '(']).unwrap_or((version, ""));
+        (!version.is_empty())
+            .then(|| PackageVersion::with_patch(version, suffix))
     }
 }
