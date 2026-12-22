@@ -13,7 +13,6 @@ use serde::Serialize;
 
 use crate::names::{JobGroup, TaskHash};
 use crate::plan_note::PlanNote;
-use crate::request::cache::CacheState;
 use crate::shards::matrix::{
     GroupMatrices, MatrixEntry, PlanLocation, ShardList,
 };
@@ -75,15 +74,6 @@ pub enum LeftOutput {
 }
 
 impl ShardPlan {
-    /// # List Missed Tasks
-    ///
-    /// Returns the planned tasks whose result isn't known to be in the remote
-    /// cache, in the order of the plan.
-    pub fn list_missed_tasks(&self) -> impl Iterator<Item = &TaskKey> {
-        let missed = |task: &&PlannedTask| task.cache != CacheState::Hit;
-        self.tasks.iter().filter(missed).map(|task| &task.id)
-    }
-
     /// # Route Outputs
     ///
     /// Returns the `matrices` output, and `left` when it is written, with one

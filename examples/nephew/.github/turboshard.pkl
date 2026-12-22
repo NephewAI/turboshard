@@ -9,13 +9,6 @@ max = 48 // at most 48 runners a run
 // StarSling takes the rest
 `wall-target-seconds` = 600
 
-// optional: a PR fills the cache locally, so CI refuses a cold one
-`miss-limit` {
-  most = 50
-  except { "check:migration-fork" } // only CI can run it
-  hint = "run them on your machine to fill the cache, then push again"
-}
-
 select {
   run = "misses"
   uncacheable = "affected" // keep cache:false tasks only when affected

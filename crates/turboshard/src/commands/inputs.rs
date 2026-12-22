@@ -8,8 +8,8 @@ use serde::Deserialize;
 use serde_json::Value;
 use turboshard_config::RunnerGroups;
 use turboshard_plan::{
-    CacheForce, MaxRunners, MissCap, ProfileName, RoutedShard, RunId,
-    SelectRun, ShardCount,
+    CacheForce, MaxRunners, ProfileName, RoutedShard, RunId, SelectRun,
+    ShardCount,
 };
 use turboshard_setups::JobContexts;
 
@@ -58,10 +58,6 @@ pub struct PlanInputs {
     /// `None` keeps the config value.
     #[serde(default)]
     pub max: Option<MaxRunners>,
-    /// Replaces the `most` of the config's `miss-limit` for this run, or lifts
-    /// the limit with `off`; `None` keeps the config's limit.
-    #[serde(default)]
-    pub miss_limit: Option<MissCap>,
     /// Selects which tasks run, `all` or `affected`; `None` keeps the config's
     /// `select.run`.
     #[serde(default)]

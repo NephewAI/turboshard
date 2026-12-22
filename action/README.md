@@ -62,7 +62,6 @@ jobs:
 | `profile`       | Key of `profiles` that names the pools this run can use, `default` if unset |
 | `runner-groups` | Runner groups this run can use; see below                                   |
 | `max`           | Replaces the config's `max` for this run, 1-256                             |
-| `miss-limit`    | Replaces the `most` of `miss-limit` for this run, or `off`; see below       |
 | `scope`         | `all` or `affected`; see below                                              |
 | `shards`        | Runners per job group; see below                                            |
 | `vars`          | Template variables, one `key=value` per line                                |
@@ -122,23 +121,6 @@ The published JSON Schema and the Pkl package describe the config file, `.github
 
 ```yaml
 runner-groups: ${{ vars.SELF_HOSTED_GROUPS }} # such as: epyc trx@2.2 spark@1.75
-```
-
-## Miss limit
-
-`miss-limit` keeps a run that would redo too much work from starting. Use it where people fill the remote cache on their own machines and CI only checks the result. When a plan holds more than `most` missed tasks, the plan job fails before any shard starts. Its error and step summary list the tasks.
-
-```yaml
-miss-limit:
-  most: 50
-  except: [check:migration-fork] # only CI can run it, so it never counts
-  hint: run them on your machine to fill the cache, then push again
-```
-
-The `miss-limit` input replaces `most` for one run, and `off` lifts the limit. This step limits only pull requests, and a label lifts it:
-
-```yaml
-miss-limit: ${{ (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci-runs-misses')) && 'off' || '' }}
 ```
 
 ## Start order

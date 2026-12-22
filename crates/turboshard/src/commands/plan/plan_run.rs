@@ -11,12 +11,12 @@ use super::github::EventFile;
 use super::hooks::{HookAnswer, Hooked, PlanHooks};
 use super::observations::PlanObservations;
 use super::options::{load_options, pick_profile};
-use super::report::{MissSummary, PlanReport};
+use super::report::PlanReport;
 use super::traces::TraceOutcome;
 use crate::commands::{CheckoutWorkspace, PlanInputs};
 use crate::environment::ProcessEnvironment;
 use turboshard_config::{LoadedConfig, SelectedProfile};
-use turboshard_plan::{MissLimit, ShardPlan, TraceSkip};
+use turboshard_plan::TraceSkip;
 use turboshard_setups::protocol::RunnerProtocol;
 use turboshard_turbo::{LoadOptions, LoadedGraph};
 
@@ -56,8 +56,6 @@ pub(super) struct PlanRun<'a> {
     hooks: &'a PlanHooks,
     /// What the plan does with recorded traces.
     skip: TraceSkip,
-    /// The most missed tasks the plan may hold; `None` sets no limit.
-    misses: Option<MissLimit>,
 }
 
 impl<'a> PlanRun<'a> {
@@ -83,10 +81,6 @@ impl<'a> PlanRun<'a> {
             event,
             hooks,
             skip: loaded.config.traces.skip,
-            misses: MissLimit::pick_for_run(
-                loaded.config.miss_limit.as_ref(),
-                inputs.miss_limit,
-            ),
         })
     }
 
@@ -121,7 +115,6 @@ impl<'a> PlanRun<'a> {
             traces,
         } = done;
         let plan = self.plan_tasks(&graph, facts)?;
-        self.check_miss_limit(&plan, out.protocol)?;
         let (store, cache) = self.environment.pick_plan_cache(&graph.cache)?;
         let at = self.environment.build_plan_location(store);
         let key = self.environment.build_run_key_at(&at);
@@ -135,22 +128,5 @@ impl<'a> PlanRun<'a> {
         }
         .log_and_write_outputs(out.protocol, out.log)?;
         answer.write_passed(out.protocol)
-    }
-
-    /// Fails when the plan holds more missed tasks than the run's limit, and
-    /// lists them in the step summary.
-    fn check_miss_limit<L: Write, F: Write>(
-        &self,
-        plan: &ShardPlan,
-        protocol: &mut RunnerProtocol<L, F>,
-    ) -> eyre::Result<()> {
-        let checked = self
-            .misses
-            .iter()
-            .try_for_each(|limit| limit.check_missed(plan.list_missed_tasks()));
-        checked.or_else(|error| {
-            protocol.append_summary(&MissSummary(&error).to_string())?;
-            Err(error.into())
-        })
     }
 }

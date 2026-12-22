@@ -176,7 +176,6 @@ pub enum CaseError {
 pub(crate) fn build_base_config() -> Value {
     json!({
         "tasks": ["build"],
-        "miss-limit": { "most": 1 },
         "pools": {
             "a": { "runs-on": "x", "capacity": { "runner-group": "g" } }
         },

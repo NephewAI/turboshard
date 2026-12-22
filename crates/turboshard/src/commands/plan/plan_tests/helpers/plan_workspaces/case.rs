@@ -108,7 +108,6 @@ impl PlanSetup {
 pub(crate) struct PlanFailure {
     pub(crate) report: eyre::Report,
     pub(crate) annotations: Vec<RunAnnotation>,
-    pub(crate) summary: String,
 }
 
 impl PlanFailure {
@@ -264,12 +263,10 @@ impl PlanCase {
                 inputs.run_plan(&environment, &mut protocol, &mut log);
             run_case_on_runtime(planned).expect("run the plan")
         });
-        let summary = String::from_utf8_lossy(&protocol.summary).into_owned();
         planned
             .map_err(|report| PlanFailure {
                 report,
                 annotations,
-                summary: summary.replace(&format!("c{}-", self.id), ""),
             })
             .map(|()| PlanOutcome {
                 id: self.id,
@@ -277,7 +274,8 @@ impl PlanCase {
                     .parse::<EntryFile>()
                     .expect("parse the outputs")
                     .latest_values(NameComparison::IgnoreCase),
-                summary: summary.clone(),
+                summary: String::from_utf8_lossy(&protocol.summary)
+                    .into_owned(),
                 log: String::from_utf8_lossy(&log).into_owned(),
                 phases: trace,
                 file: self.read_stored_plan(setup.run),
@@ -302,7 +300,6 @@ impl PlanCase {
         PlanFailure {
             report,
             annotations,
-            summary: String::new(),
         }
     }
 

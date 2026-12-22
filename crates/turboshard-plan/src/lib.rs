@@ -40,9 +40,6 @@ pub use rules::failure::{
     FailureProbability, FailureProbabilityError, FailureRates,
     FailureThreshold, RateKey,
 };
-pub use rules::misses::{
-    MissCap, MissCapError, MissCount, MissLimit, MissLimitError,
-};
 pub use rules::select::{SelectRun, SelectSettings, UncacheableRule};
 pub use rules::traces::{SampleRate, SampleRateError, TraceSkip, TracesConfig};
 pub use rules::units::UnitRules;

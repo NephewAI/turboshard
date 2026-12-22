@@ -33,9 +33,6 @@ action_struct! {
             space-separated; empty allows every group",
     max = ""
         : "Replace the config's max for this run, 1-256; empty keeps it",
-    miss_limit as "miss-limit" = ""
-        : "Replace the config's miss-limit for this run: the most missed tasks \
-            to plan, or off; empty keeps it",
     scope = "" : "Which tasks run: all, or affected; empty keeps the \
         config's select.run",
     shards = "auto"
