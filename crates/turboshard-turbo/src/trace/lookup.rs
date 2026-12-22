@@ -119,3 +119,6 @@ pub(super) fn classify_modules(above: &[&str], below: &[&str]) -> PathClass {
     LinkLookup::read_below_modules(directory, below)
         .map_or(PathClass::Dropped, PathClass::Link)
 }
+
+#[cfg(test)]
+mod lookup_tests;

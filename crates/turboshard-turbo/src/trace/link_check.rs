@@ -146,3 +146,6 @@ impl InstalledLock {
         })
     }
 }
+
+#[cfg(test)]
+mod link_check_tests;

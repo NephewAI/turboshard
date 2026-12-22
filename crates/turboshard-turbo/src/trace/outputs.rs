@@ -107,3 +107,6 @@ impl DeclaredOutputs {
             .any(|output| output.covers_path(path))
     }
 }
+
+#[cfg(test)]
+mod outputs_tests;

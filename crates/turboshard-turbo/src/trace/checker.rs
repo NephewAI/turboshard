@@ -75,3 +75,6 @@ impl CommitChecker {
             .and_then(|()| Self::check_edges(edges, decoded))
     }
 }
+
+#[cfg(test)]
+mod checker_tests;
