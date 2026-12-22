@@ -194,23 +194,27 @@ async fn another_tasks_output_that_is_not_in_the_commit_blocks_the_match(
 }
 
 /// A lockfile in which `packages/p0` installs `is-odd` at `ODD`, which uses
-/// `is-number` at `NUMBER`; `other` installs `is-odd` too, at 3.0.1.
+/// `is-number` at `NUMBER`; `keeper`, which it installs too, always uses
+/// `is-odd` 3.0.1 and `is-number` 6.0.0.
 const EDGES: &str = "lockfileVersion: '9.0'
 importers:
   .: {}
   packages/p0:
     dependencies:
       is-odd: {specifier: ^3, version: ODD}
-EXTRA  packages/other:
-    dependencies:
-      is-odd: {specifier: ^3, version: 3.0.1}
-packages:
+      keeper: {specifier: ^1, version: 1.0.0}
+EXTRApackages:
   is-odd@3.0.1: {resolution: {integrity: sha512-a}}
   is-odd@3.0.2: {resolution: {integrity: sha512-b}}
   is-number@6.0.0: {resolution: {integrity: sha512-c}}
   is-number@7.0.0: {resolution: {integrity: sha512-d}}
+  keeper@1.0.0: {resolution: {integrity: sha512-f}}
   native@1.0.0: {resolution: {integrity: sha512-e}}
 snapshots:
+  keeper@1.0.0:
+    dependencies:
+      is-number: 6.0.0
+      is-odd: 3.0.1
   is-odd@3.0.1:
     dependencies:
       is-number: NUMBER
@@ -277,7 +281,7 @@ async fn a_trace_holds_only_while_every_link_it_followed_does(
         concat!(
             r#"{{"name":"{}","version":"1.0.0","#,
             r#""scripts":{{"test":"sh run.sh"}},"#,
-            r#""dependencies":{{"is-odd":"^3"}}}}"#,
+            r#""dependencies":{{"is-odd":"^3","keeper":"^1"}}}}"#,
         ),
         written.name_package(0),
     );
