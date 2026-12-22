@@ -57,7 +57,7 @@ capabilities: # steps: workflow steps, as a job holds them
         with:
           mode: restore
           stamp: ${{ steps.stamp.outputs.stamp }}
-          tasks: ${{ toJSON(matrix.tasks.*.id) }}
+          tasks: ${{ join(matrix.tasks.*.id, ' ') }}
           keep-local: ${{ matrix.has.persistent }}
   next-cache:
     setup-seconds: 5
