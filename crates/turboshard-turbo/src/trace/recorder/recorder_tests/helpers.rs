@@ -286,6 +286,7 @@ fn open_keyed_recorder(
         hash: None,
         basis: Some(TaskBasis {
             definition: ShortHash::from("abcd1234"),
+            env: std::collections::BTreeMap::new(),
         }),
     };
     let task = TASK.parse::<TaskKey>().expect("a task");

@@ -52,9 +52,7 @@ impl TraceWanted {
                 .filter(|(_, task)| task.cacheable == CachePolicy::Cached)
                 .map(|(key, task)| {
                     let weak = task.parts.as_ref().map(|parts| {
-                        WeakKey::derive_weak_key(&TaskBasis {
-                            definition: parts.definition.clone(),
-                        })
+                        WeakKey::derive_weak_key(&TaskBasis::from_parts(parts))
                     });
                     let want = Want {
                         weak,

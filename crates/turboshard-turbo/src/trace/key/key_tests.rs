@@ -1,6 +1,7 @@
 //! Property tests for the trace keys.
 
 use bolero::check;
+use std::collections::BTreeMap;
 use turboshard_plan::{RunAttempt, RunId, ShardName, ShortHash};
 
 use super::*;
@@ -9,6 +10,7 @@ use super::*;
 fn build_basis(definition: &str) -> TaskBasis {
     TaskBasis {
         definition: ShortHash::from(definition),
+        env: BTreeMap::new(),
     }
 }
 

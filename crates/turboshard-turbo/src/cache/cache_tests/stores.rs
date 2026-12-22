@@ -97,6 +97,7 @@ fn build_plan_step(action: &str) -> PlanStep {
 fn build_trace(run: RunId) -> Trace {
     let basis = TaskBasis {
         definition: ShortHash::from("abcd1234"),
+        env: std::collections::BTreeMap::new(),
     };
     Trace {
         version: TraceVersion::One,

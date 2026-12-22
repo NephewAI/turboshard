@@ -21,6 +21,7 @@ fn key() -> TaskKey {
 fn weak(definition: &str) -> WeakKey {
     WeakKey::derive_weak_key(&TaskBasis {
         definition: ShortHash::from(definition),
+        env: std::collections::BTreeMap::new(),
     })
 }
 

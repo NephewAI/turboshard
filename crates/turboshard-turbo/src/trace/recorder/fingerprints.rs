@@ -46,8 +46,8 @@ impl TaskFingerprints {
     ) -> Result<(), TurboError> {
         let hashed = run.task_hashes().await?;
         let found = hashed.iter().map(|(id, task)| {
-            let basis = task.parts.as_ref().map(|parts| TaskBasis {
-                definition: TurboParts(parts).to_plan_parts().definition,
+            let basis = task.parts.as_ref().map(|parts| {
+                TaskBasis::from_parts(&TurboParts(parts).to_plan_parts())
             });
             let hash = task.hash.clone().map(TaskHash::from);
             (to_task_key(id), TaskFingerprint { hash, basis })

@@ -20,6 +20,7 @@ mod before_tasks;
 mod first_failure;
 mod hash_causes;
 pub(crate) mod helpers;
+mod judged_runs;
 mod pooling;
 mod shard_outcomes;
 mod sparse_checkout;

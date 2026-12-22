@@ -1,31 +1,52 @@
 //! The keys that a stored trace goes under: the weak key that groups the
 //! traces of the same command, and the key of one stored trace.
 
+use std::collections::BTreeMap;
+
 use bolero_generator::{TypeGenerator, produce};
 use serde::{Deserialize, Serialize};
-use turboshard_plan::{RunAttempt, RunId, ShardName, ShortHash};
+use turboshard_plan::{
+    EnvVar, RunAttempt, RunId, ShardName, ShortHash, TaskHashParts,
+};
 
 use crate::cache::hash::hash_parts;
 
 /// The version of the recorder and the trace format, which a different
 /// recorder's traces must not share a weak key with.
-const RECORDER_VERSION: &str = "1";
+const RECORDER_VERSION: &str = "2";
 
 /// # Task Command Basis
 ///
 /// What decides whether two runs of a task execute the same thing: the hash of
 /// its resolved definition, which turbo folds its command, outputs, arguments
-/// and environment settings into. The plan job and a shard both read it from
-/// turbo's task hash parts, shortened the same way.
+/// and environment settings into, and the hash of the value of each variable
+/// the task hashes. The plan job and a shard both read it from turbo's task
+/// hash parts, shortened the same way.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TaskBasis {
     /// The shortened hash of the task's resolved definition.
     pub definition: ShortHash,
+    /// The shortened hash of each hashed variable's value.
+    pub env: BTreeMap<EnvVar, ShortHash>,
+}
+
+impl TaskBasis {
+    /// # From Hash Parts
+    ///
+    /// Takes what keys a trace from turbo's parts of the task's hash.
+    #[must_use]
+    pub fn from_parts(parts: &TaskHashParts) -> Self {
+        Self {
+            definition: parts.definition.clone(),
+            env: parts.env.clone(),
+        }
+    }
 }
 
 /// # Weak Trace Key
 ///
-/// Groups the traces of one task that ran under the same resolved definition,
+/// Groups the traces of one task that ran under the same resolved definition
+/// and values of hashed variables,
 /// with the same turboshard and recorder, on the same operating system and
 /// architecture. A trace is a candidate for a later run only when
 /// the weak keys agree.
@@ -53,14 +74,24 @@ impl WeakKey {
     /// operating system and the architecture.
     #[must_use]
     pub fn derive_weak_key(basis: &TaskBasis) -> Self {
-        Self(hash_parts(&[
+        let env: Vec<String> = basis
+            .env
+            .iter()
+            .map(|(name, hash)| format!("{name}={}", hash.0))
+            .collect();
+        let fixed = [
             "trace-weak",
             &basis.definition.0,
             env!("CARGO_PKG_VERSION"),
             RECORDER_VERSION,
             std::env::consts::OS,
             std::env::consts::ARCH,
-        ]))
+        ];
+        let parts: Vec<&str> = fixed
+            .into_iter()
+            .chain(env.iter().map(String::as_str))
+            .collect();
+        Self(hash_parts(&parts))
     }
 }
 

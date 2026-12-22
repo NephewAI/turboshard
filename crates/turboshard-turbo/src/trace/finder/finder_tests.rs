@@ -150,6 +150,7 @@ fn resolve(name: &str, version: &str) -> PackageResolution {
 fn record_trace(source: &str, run: u64, definition: &str, hash: &str) -> Trace {
     let basis = TaskBasis {
         definition: ShortHash::from(definition),
+        env: BTreeMap::new(),
     };
     Trace {
         version: TraceVersion::One,

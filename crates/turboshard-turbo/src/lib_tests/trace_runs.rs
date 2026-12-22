@@ -78,9 +78,7 @@ async fn a_traced_shard_sends_the_trace_of_each_task_it_ran(
         let identity = &recorded.trace.identity;
         let task = planned.tasks.find_task(&identity.task).unwrap();
         let parts = task.parts.as_ref().unwrap();
-        let wanted = WeakKey::derive_weak_key(&TaskBasis {
-            definition: parts.definition.clone(),
-        });
+        let wanted = WeakKey::derive_weak_key(&TaskBasis::from_parts(parts));
         assert_eq!(identity.weak_key, Some(wanted));
         assert_eq!(identity.task_hash, task.hash);
         assert_eq!(identity.run, RunId(9));

@@ -97,6 +97,7 @@ const ONE_EACH: PartLimits = PartLimits {
 fn build_trace(run: u64, keyed: bool) -> Trace {
     let basis = TaskBasis {
         definition: ShortHash::from("abcd1234"),
+        env: BTreeMap::new(),
     };
     Trace {
         version: TraceVersion::One,

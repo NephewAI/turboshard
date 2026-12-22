@@ -163,6 +163,7 @@ fn a_task_the_summary_does_not_key_is_marked_unkeyed_and_one_it_keys_is_not() {
         finisher.finish_trace(&AccessLog::default(), true, build_identity());
     let basis = TaskBasis {
         definition: ShortHash::from("abcd1234"),
+        env: std::collections::BTreeMap::new(),
     };
     let keyed = recorded.clone().complete_identity(None, Some(&basis));
     assert!(keyed.is_uploadable());
