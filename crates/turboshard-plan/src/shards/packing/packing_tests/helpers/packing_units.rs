@@ -132,3 +132,8 @@ pub(crate) fn pool_having(pool: &RunnerPool, has: Vec<CapName>) -> RunnerPool {
         ..pool.clone()
     }
 }
+
+/// Returns the seconds of work that a full runner of the pool does in one.
+pub(crate) fn rate_of(pool: &RunnerPool) -> f64 {
+    f64::from(pool.shard.measure_throughput()) / 100.0
+}

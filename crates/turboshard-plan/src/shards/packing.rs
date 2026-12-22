@@ -45,7 +45,7 @@ impl ShardDraft<'_> {
         unit: &ShardUnit,
         caps: &CapabilitySet,
     ) -> f64 {
-        let rate = f64::from(u8::from(self.pool.shard.concurrency));
+        let rate = f64::from(self.pool.shard.measure_throughput()) / 100.0;
         let slowdown = f64::from(self.pool.shard.time_factor);
         let seconds = |time: Duration| time.as_secs_f64() * slowdown / rate;
         let runs = |name: &CapName| {

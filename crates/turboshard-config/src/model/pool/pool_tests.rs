@@ -22,15 +22,15 @@ fn a_pool_without_a_group_is_in_the_default_group() {
 }
 
 #[test]
-fn a_pools_pair_speed_reaches_the_planners_pool() {
+fn a_pools_shared_speed_reaches_the_planners_pool() {
     check!().with_type::<PoolConfig>().for_each(|pool| {
         let built = pool.build_runner_pool(&PoolName::from("any"));
-        assert_eq!(built.shard.pair_speed, pool.shard.pair_speed);
+        assert_eq!(built.shard.shared_speed, pool.shard.shared_speed);
         let json = serde_json::to_value(pool)?;
-        let speed = json.pointer("/shard/pair-speed");
+        let speed = json.pointer("/shard/shared-speed");
         assert_eq!(
             speed.and_then(serde_json::Value::as_u64),
-            Some(u64::from(u8::from(pool.shard.pair_speed)))
+            Some(u64::from(u8::from(pool.shard.shared_speed)))
         );
         Ok::<(), CaseError>(())
     });

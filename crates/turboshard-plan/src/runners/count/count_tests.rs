@@ -5,7 +5,7 @@ use bolero::{check, produce};
 mod helpers;
 
 use super::*;
-use crate::runners::profile::PairSpeed;
+use crate::runners::profile::SharedSpeed;
 use helpers::{planned_millis, slot_capacity};
 
 /// The most milliseconds that a property adds to a planned time.
@@ -46,7 +46,7 @@ fn the_formula_is_the_fewest_runners_whose_widened_slots_hold_the_time() {
                 return;
             }
             let lanes = u8::from(shard.concurrency);
-            let percent = u8::from(shard.pair_speed);
+            let percent = u8::from(shard.shared_speed);
             let scaled = shard.time_factor.scale_duration(*planned);
             let (fit, held) = slot_capacity(scaled, lanes, percent, got);
             assert!(held >= fit - 1e-6);
@@ -60,16 +60,16 @@ fn the_formula_is_the_fewest_runners_whose_widened_slots_hold_the_time() {
 }
 
 #[test]
-fn a_faster_pair_never_wants_more_runners() {
+fn a_faster_shared_speed_never_wants_more_runners() {
     check!()
         .with_generator((
             planned_millis(),
-            produce::<PairSpeed>(),
-            produce::<PairSpeed>(),
+            produce::<SharedSpeed>(),
+            produce::<SharedSpeed>(),
         ))
         .for_each(|(planned, one, other)| {
-            let with = |pair_speed| ShardProfile {
-                pair_speed,
+            let with = |shared_speed| ShardProfile {
+                shared_speed,
                 ..ShardProfile::default()
             };
             let slower =
@@ -77,20 +77,5 @@ fn a_faster_pair_never_wants_more_runners() {
             let faster =
                 RunnerCount::from_formula(*planned, &with(*one.max(other)));
             assert!(faster <= slower);
-        });
-}
-
-#[test]
-fn the_pair_speed_matters_only_at_a_concurrency_of_two() {
-    check!()
-        .with_generator((planned_millis(), produce::<ShardProfile>()))
-        .for_each(|(planned, shard)| {
-            let usual = ShardProfile {
-                pair_speed: PairSpeed::default(),
-                ..*shard
-            };
-            let with = RunnerCount::from_formula(*planned, shard);
-            let without = RunnerCount::from_formula(*planned, &usual);
-            assert!(u8::from(shard.concurrency) == 2 || with == without);
         });
 }

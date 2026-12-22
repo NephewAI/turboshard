@@ -5,8 +5,8 @@ use std::time::Duration;
 use bolero::check;
 
 use super::helpers::packing_units::{
-    PLAIN, fill_capped, fill_plain, pool_priced, pools_of, timed_units,
-    to_millis,
+    PLAIN, fill_capped, fill_plain, pool_priced, pools_of, rate_of,
+    timed_units, to_millis,
 };
 use crate::runners::capabilities::CapabilitySet;
 use crate::runners::pool::RunnerPool;
@@ -39,7 +39,7 @@ fn list_placements(drafts: &[ShardDraft<'_>]) -> Vec<Vec<usize>> {
 }
 
 #[test]
-fn a_runners_estimate_is_its_work_over_its_lanes_times_the_time_factor() {
+fn a_runners_estimate_is_its_work_over_its_throughput_times_the_time_factor() {
     check!()
         .with_type::<(u16, TimeFactor, TaskConcurrency, RunnerPool)>()
         .for_each(|(time, factor, concurrency, pool)| {
@@ -52,10 +52,10 @@ fn a_runners_estimate_is_its_work_over_its_lanes_times_the_time_factor() {
             let estimate = |pool: &RunnerPool| {
                 ShardDraft::new(0, pool).estimate_finish_time(&unit, &caps)
             };
-            let lanes = f64::from(u8::from(*concurrency));
+            let rate = rate_of(&neutral);
             let secs = unit.duration.as_secs_f64();
-            assert_eq!(estimate(&neutral).to_bits(), (secs / lanes).to_bits());
-            let want = secs * f64::from(*factor) / lanes;
+            assert_eq!(estimate(&neutral).to_bits(), (secs / rate).to_bits());
+            let want = secs * f64::from(*factor) / rate;
             assert!((estimate(&slow) - want).abs() <= 1e-9);
         });
 }

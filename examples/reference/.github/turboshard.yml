@@ -82,7 +82,7 @@ pools: # at least one
       cpus: 2
       ram-per-cpu: 4 # {ram} = cpus x ram-per-cpu
       concurrency: 2 # turbo --concurrency
-      pair-speed: 70 # percent of its solo speed each of two tasks keeps, 1 to 100; only at concurrency 2
+      shared-speed: 70 # percent of its solo speed a task keeps while `concurrency` tasks run, 1 to 100
       time-factor: 1.0 # how many times a recorded duration a task takes here, 0.1 to 10
   box: # a fixed fleet: the repository's own runners, counted free before each run
     runs-on: [self-hosted, box]

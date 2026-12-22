@@ -159,7 +159,7 @@ pools { // no capacity means no limit; only a fixed fleet has one
     checkout = "full" // a sparse checkout left on the box would make the next job start over
     priority = 100
     cost = 0
-    shard { cpus = 2; concurrency = 2; `pair-speed` = 80; `time-factor` = 1.3 } // about 1.3x StarSling per task
+    shard { cpus = 2; concurrency = 2; `shared-speed` = 80; `time-factor` = 1.3 } // about 1.3x StarSling per task
   }
   ["starsling"] { // takes whatever trx can't
     `runs-on` = "starsling-ubuntu-26.04-2"
@@ -167,7 +167,7 @@ pools { // no capacity means no limit; only a fixed fleet has one
     has { "linux"; "x64" }
     priority = 50
     cost = 1
-    shard { cpus = 2; concurrency = 2; `pair-speed` = 80 }
+    shard { cpus = 2; concurrency = 2; `shared-speed` = 80 }
   }
   ["runs-on"] {
     `runs-on` = "runs-on={run_id}-shard-{index}/runner=task/cpu={cpus}/ram={ram}/spot={spot}"

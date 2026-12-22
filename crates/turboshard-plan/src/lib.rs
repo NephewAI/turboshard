@@ -56,8 +56,8 @@ pub use runners::pool::{
     RunnerPool, RunsOn,
 };
 pub use runners::profile::{
-    CpuCount, PairSpeed, RunnerRam, ShardProfile, TaskConcurrency, TaskWorkers,
-    TimeFactor, TimeFactorError,
+    CpuCount, RunnerRam, ShardProfile, SharedSpeed, TaskConcurrency,
+    TaskWorkers, TimeFactor, TimeFactorError,
 };
 pub use shards::context::{
     RunAttempt, RunContext, RunId, ShardIndex, TemplateContext, TemplateVars,

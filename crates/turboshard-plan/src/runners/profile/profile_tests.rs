@@ -39,20 +39,34 @@ fn a_profile_loads_exactly_when_its_numbers_are_above_zero() {
 }
 
 #[test]
-fn a_pair_speed_loads_exactly_from_1_to_100_percent() {
+fn a_shared_speed_loads_exactly_from_1_to_100_percent() {
     check!().with_type::<i32>().for_each(|percent| {
-        let json = format!("{{\"pair-speed\":{percent}}}");
+        let json = format!("{{\"shared-speed\":{percent}}}");
         let loaded = serde_json::from_str::<ShardProfile>(&json);
         assert_eq!(loaded.is_ok(), (1..=100).contains(percent));
     });
 }
 
 #[test]
-fn a_profile_without_a_pair_speed_keeps_seventy_percent() {
+fn a_profile_without_a_shared_speed_keeps_seventy_percent() {
     check!().with_type::<u16>().for_each(|cpus| {
         let json = format!("{{\"cpus\":{}}}", cpus.saturating_add(1));
         let loaded = serde_json::from_str::<ShardProfile>(&json).unwrap();
-        assert_eq!(u8::from(loaded.pair_speed), 70);
+        assert_eq!(u8::from(loaded.shared_speed), 70);
+    });
+}
+
+#[test]
+fn a_runner_does_the_work_of_its_tasks_at_the_speed_they_share() {
+    check!().with_type::<ShardProfile>().for_each(|profile| {
+        let lanes = u16::from(u8::from(profile.concurrency));
+        let speed = u16::from(u8::from(profile.shared_speed));
+        let want = if lanes == 1 {
+            100
+        } else {
+            lanes.saturating_mul(speed)
+        };
+        assert_eq!(profile.measure_throughput(), want);
     });
 }
 

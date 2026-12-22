@@ -41,10 +41,9 @@ impl RunnerCount {
     /// # Runner Count Formula
     ///
     /// Scales the planned time by the pool's time factor, fits it into slots of
-    /// two minutes per concurrent task, which the pair speed shortens at a
-    /// concurrency of 2, then widens the
-    /// count once there are more than eight slots. The result is at least one
-    /// runner.
+    /// two minutes per concurrent task, which the shared speed shortens, then
+    /// widens the count once there are more than eight slots. The result is at
+    /// least one runner.
     ///
     /// # Examples
     ///
@@ -91,7 +90,7 @@ impl RunnerCount {
     /// assert_eq!(wanted, same);
     /// ```
     ///
-    /// A pair speed of 80 percent fits the same time in fewer runners.
+    /// A shared speed of 80 percent fits the same time in fewer runners.
     ///
     /// ```
     /// use std::time::Duration;
@@ -99,7 +98,7 @@ impl RunnerCount {
     ///
     /// let planned = Duration::from_secs(2_031);
     /// let shard: ShardProfile =
-    ///     serde_json::from_str(r#"{"pair-speed": 80}"#).unwrap();
+    ///     serde_json::from_str(r#"{"shared-speed": 80}"#).unwrap();
     /// let wanted = RunnerCount::from_formula(planned, &shard);
     /// assert_eq!(wanted, RunnerCount(10));
     /// ```
@@ -157,17 +156,11 @@ impl RunnerCount {
         self.0 > u16::from(MATRIX_LIMIT)
     }
 
-    /// Returns one runner's slot in milliseconds, which is the pair speed's
-    /// share of the full slot for two tasks.
+    /// Returns the task time that one runner's slot holds, in milliseconds.
     fn measure_slot_millis(shard: ShardProfile) -> u128 {
-        let lanes = u8::from(shard.concurrency);
-        let each = SLOT_MILLISECONDS.saturating_mul(u128::from(lanes));
-        if lanes == 2 {
-            each.saturating_mul(u128::from(u8::from(shard.pair_speed)))
-                .div_euclid(100)
-        } else {
-            each
-        }
+        SLOT_MILLISECONDS
+            .saturating_mul(u128::from(shard.measure_throughput()))
+            .div_euclid(100)
     }
 }
 
