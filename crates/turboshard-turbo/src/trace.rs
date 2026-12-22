@@ -25,7 +25,6 @@ mod listings;
 mod lock;
 mod lock_key;
 mod log_hazards;
-mod manifest;
 mod matching;
 mod memory_head;
 mod miss;
@@ -42,7 +41,6 @@ mod settings;
 mod shim_log;
 mod shim_replay;
 mod stored;
-mod subpaths;
 mod system_paths;
 #[cfg(feature = "mock")]
 mod test_shim;
@@ -53,15 +51,13 @@ mod tracked_names;
 mod verdict;
 mod wanted;
 mod watched;
-mod workspace_file;
 
 pub use blob::BlobId;
 pub use codec::TraceJson;
 pub use finder::TraceFinder;
 pub use findings::{MissPath, TraceFindings};
 pub use format::{
-    DirectoryListing, FileRead, ManifestRead, PathIndex, Trace, TraceIdentity,
-    TraceVersion,
+    DirectoryListing, FileRead, PathIndex, Trace, TraceIdentity, TraceVersion,
 };
 pub use hazard::{Hazard, RecordedTrace};
 pub use head::{GitHead, HeadView};
@@ -69,7 +65,6 @@ pub use installed::InstalledSets;
 pub use judging::{TraceBytes, TraceJudging};
 pub use key::{BundleKey, BundlePart, TaskBasis, WeakKey};
 pub use lock::LockClosures;
-pub use manifest::ManifestFingerprint;
 pub use matching::{MatchContext, TraceMatcher};
 pub use memory_head::MemoryHead;
 pub use miss::{MissKind, TraceMiss};

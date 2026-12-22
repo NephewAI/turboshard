@@ -140,3 +140,17 @@ async fn a_changed_global_dependency_leaves_a_trace_no_candidate() {
     let key = written.key_task(0, "test");
     assert!(!found.matched.contains_key(&key), "{found:?}");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn any_edit_of_another_manifest_leaves_a_trace_unmatched() {
+    let script = "cat ../../libs/x/package.json > /dev/null\n";
+    let written = write_tool_workspace(script);
+    let manifest = "libs/x/package.json";
+    change_file(&written, manifest, r#"{"name":"x","version":"1.0.0"}"#);
+    let ran = record_run(&written, &[]).await;
+    assert!(ran.is_uploadable(), "{:?}", ran.hazards);
+    change_file(&written, manifest, r#"{"name":"x","version":"2.0.0"}"#);
+    let found = judge_at_head(&written, &ran.trace).await;
+    let key = written.key_task(0, "test");
+    assert!(!found.matched.contains_key(&key), "{found:?}");
+}

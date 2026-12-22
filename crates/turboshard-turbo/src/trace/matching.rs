@@ -12,8 +12,6 @@ use super::reads::ReadCheck;
 /// What the commit says about the task that a trace is checked for.
 #[derive(Debug, Clone, Copy)]
 pub struct MatchContext<'a> {
-    /// The path of the task's own `package.json`, which counts in full.
-    pub own_manifest: &'a str,
     /// What the lockfile installs for the task's package and the packages of
     /// the repository it depends on, or `None` when it could not be worked
     /// out.
@@ -48,12 +46,12 @@ impl<'a, Head: HeadView> TraceMatcher<'a, Head> {
         context: &MatchContext<'_>,
     ) -> Result<(), TraceMiss> {
         ReadCheck { head: self.head }
-            .check_reads(trace, context)
+            .check_reads(trace)
             .and_then(|()| {
                 ListingMatch { head: self.head }.check_listings(trace)
             })
             .and_then(|()| self.check_absent(trace))
-            .and_then(|()| Self::check_installed(trace, context))
+            .and_then(|()| Self::check_installed(trace, *context))
     }
 
     /// Fails on a path the task found missing that the commit has.
@@ -70,7 +68,7 @@ impl<'a, Head: HeadView> TraceMatcher<'a, Head> {
     /// Fails on a loaded package version that the lockfile does not install.
     fn check_installed(
         trace: &Trace,
-        context: &MatchContext<'_>,
+        context: MatchContext<'_>,
     ) -> Result<(), TraceMiss> {
         trace.resolutions.iter().try_for_each(|loaded| {
             context

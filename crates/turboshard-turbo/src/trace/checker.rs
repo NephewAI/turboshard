@@ -5,10 +5,8 @@ use turboshard_plan::{TaskKey, WorkspaceLayout};
 
 use super::format::Trace;
 use super::head::HeadView;
-use super::ignored::join_child;
 use super::installed::{InstallSource, InstalledByPackage};
 use super::lock::LockClosures;
-use super::manifest::MANIFEST_FILE;
 use super::matching::{MatchContext, TraceMatcher};
 use super::miss::TraceMiss;
 
@@ -45,10 +43,6 @@ impl CommitChecker {
         task: &TaskKey,
         decoded: &Trace,
     ) -> Result<(), TraceMiss> {
-        let own_manifest = layout
-            .dirs
-            .get(&task.package)
-            .map_or_else(String::new, |dir| join_child(dir, MANIFEST_FILE));
         let source = InstallSource {
             lock: self.lock.as_ref(),
             head,
@@ -56,7 +50,6 @@ impl CommitChecker {
         };
         let installed = self.installed.find_for(&source, &task.package);
         let context = MatchContext {
-            own_manifest: &own_manifest,
             installed: installed.0.as_deref(),
         };
         TraceMatcher::new(head).check_trace(decoded, &context)

@@ -7,13 +7,10 @@ use rstest::rstest;
 use turboshard_plan::{RunAttempt, RunId, ShardName, TaskKey};
 
 use super::*;
-use crate::trace::blob::BlobId;
 use crate::trace::format::{
-    DirectoryListing, FileRead, ManifestRead, PathIndex, Trace, TraceIdentity,
-    TraceVersion,
+    DirectoryListing, FileRead, PathIndex, Trace, TraceIdentity, TraceVersion,
 };
 use crate::trace::head::HeadView;
-use crate::trace::manifest::ManifestFingerprint;
 use crate::trace::memory_head::MemoryHead;
 use crate::trace::resolution::PackageResolution;
 use crate::trace::resolution::PackageVersion;
@@ -54,7 +51,6 @@ fn build_trace() -> Trace {
         absent: Vec::new(),
         executables: Vec::new(),
         resolutions: Vec::new(),
-        manifests: Vec::new(),
     }
 }
 
@@ -78,20 +74,9 @@ fn read_everything(files: &Files, head: &MemoryHead) -> Trace {
     trace
 }
 
-/// A context with no own manifest and no installed packages.
+/// A context with no installed packages.
 fn bare_context() -> MatchContext<'static> {
-    MatchContext {
-        own_manifest: "app/package.json",
-        installed: None,
-    }
-}
-
-/// A context whose package directory is the listed `src`.
-fn inside_context() -> MatchContext<'static> {
-    MatchContext {
-        own_manifest: "src/package.json",
-        installed: None,
-    }
+    MatchContext { installed: None }
 }
 
 #[test]
@@ -170,7 +155,7 @@ fn a_listing_matches_only_when_the_names_agree() {
             trace.listings.push(DirectoryListing(directory, names));
             let now = build_head(after);
             let result =
-                TraceMatcher::new(&now).check_trace(&trace, &inside_context());
+                TraceMatcher::new(&now).check_trace(&trace, &bare_context());
             assert_eq!(
                 result.is_ok(),
                 before.keys().collect::<Vec<_>>()
@@ -178,7 +163,7 @@ fn a_listing_matches_only_when_the_names_agree() {
             );
             assert!(
                 TraceMatcher::new(&head)
-                    .check_trace(&trace, &inside_context())
+                    .check_trace(&trace, &bare_context())
                     .is_ok()
             );
         });
@@ -220,7 +205,6 @@ fn a_loaded_package_must_be_installed_with_the_same_version() {
                 let installed = InstalledSets::from(installed);
                 let context = MatchContext {
                     installed: Some(&installed),
-                    ..bare_context()
                 };
                 matcher.check_trace(&trace, &context).is_ok()
             };
@@ -230,60 +214,6 @@ fn a_loaded_package_must_be_installed_with_the_same_version() {
             assert!(matcher.check_trace(&trace, &bare_context()).is_err());
         },
     );
-}
-
-#[test]
-fn a_manifest_edit_that_changes_no_resolving_field_does_not_block() {
-    let manifest = |version: &str, exports: &str| {
-        format!(
-            r#"{{"name":"lib","version":"{version}","exports":"{exports}"}}"#
-        )
-    };
-    check!()
-        .with_type::<(u8, bool)>()
-        .for_each(|(version, same)| {
-            let before = manifest("1", "./a.js");
-            let exports = if *same { "./a.js" } else { "./b.js" };
-            let after = manifest(&version.to_string(), exports);
-            let head =
-                MemoryHead::default().with_file("libs/x/package.json", &before);
-            let mut trace = build_trace();
-            let at = intern(&mut trace, "libs/x/package.json");
-            trace.reads.push(FileRead(
-                at,
-                head.find_blob("libs/x/package.json").unwrap(),
-            ));
-            trace.manifests.push(ManifestRead(
-                at,
-                ManifestFingerprint::read_manifest(&before).unwrap(),
-            ));
-            let now =
-                MemoryHead::default().with_file("libs/x/package.json", &after);
-            let outcome =
-                TraceMatcher::new(&now).check_trace(&trace, &bare_context());
-            assert_eq!(outcome.is_ok(), *same);
-        });
-}
-
-#[test]
-fn a_tasks_own_manifest_counts_in_full() {
-    let before = r#"{"name":"app","version":"1"}"#;
-    let after = r#"{"name":"app","version":"2"}"#;
-    let mut trace = build_trace();
-    let at = intern(&mut trace, "app/package.json");
-    let old = MemoryHead::default().with_file("app/package.json", before);
-    trace
-        .reads
-        .push(FileRead(at, old.find_blob("app/package.json").unwrap()));
-    trace.manifests.push(ManifestRead(
-        at,
-        ManifestFingerprint::read_manifest(before).unwrap(),
-    ));
-    let now = MemoryHead::default().with_file("app/package.json", after);
-    let miss = TraceMatcher::new(&now)
-        .check_trace(&trace, &bare_context())
-        .unwrap_err();
-    assert_eq!(miss.kind, MissKind::FileChanged);
 }
 
 #[test]
@@ -355,102 +285,34 @@ fn the_lockfile_is_not_an_input() {
         });
 }
 
-#[rstest::rstest]
-#[case::overrides(
-    "packages:\n  - a\noverrides:\n  x: 1\n",
-    "packages:\n  - a\noverrides:\n  x: 2\n",
-    true
+#[rstest]
+#[case::another_packages_version(
+    "libs/x/package.json",
+    r#"{"name":"x","version":"1"}"#,
+    r#"{"name":"x","version":"2"}"#
 )]
-#[case::catalog(
-    "packages:\n  - a\ncatalog:\n  x: 1\n",
-    "packages:\n  - a\ncatalog:\n  x: 2\n",
-    true
+#[case::the_own_manifest(
+    "app/package.json",
+    r#"{"name":"app","version":"1"}"#,
+    r#"{"name":"app","version":"2"}"#
 )]
-#[case::patched(
-    "patchedDependencies:\n  x: p1\n",
-    "patchedDependencies:\n  x: p2\n",
-    true
+#[case::the_workspace_catalog(
+    "pnpm-workspace.yaml",
+    "catalog:\n  x: 1\n",
+    "catalog:\n  x: 2\n"
 )]
-#[case::packages("packages:\n  - a\n", "packages:\n  - a\n  - b\n", false)]
-#[case::build_allowance(
-    "allowBuilds:\n  x: true\n",
-    "allowBuilds:\n  x: false\n",
-    false
-)]
-#[case::an_unknown_setting(
-    "packages:\n  - a\nfoo: 1\n",
-    "packages:\n  - a\nfoo: 2\n",
-    false
-)]
-fn the_workspace_file_counts_as_changed_only_by_the_settings_that_matter(
+fn any_edit_of_a_read_manifest_blocks_the_match(
+    #[case] path: &str,
     #[case] before: &str,
     #[case] after: &str,
-    #[case] holds: bool,
 ) {
-    let was = MemoryHead::default().with_file("pnpm-workspace.yaml", before);
-    let mut trace = build_trace();
-    let at = intern(&mut trace, "pnpm-workspace.yaml");
-    trace
-        .reads
-        .push(FileRead(at, was.find_blob("pnpm-workspace.yaml").unwrap()));
-    trace.manifests.push(ManifestRead(
-        at,
-        ManifestFingerprint::read_workspace(before).unwrap(),
-    ));
-    let now = MemoryHead::default().with_file("pnpm-workspace.yaml", after);
-    let result = TraceMatcher::new(&now).check_trace(&trace, &bare_context());
-    assert_eq!(result.is_ok(), holds, "{result:?}");
-}
-
-/// A head that counts the files read, over `MemoryHead`.
-#[derive(Default)]
-struct CountingHead {
-    inner: MemoryHead,
-    reads: std::cell::Cell<usize>,
-}
-
-impl HeadView for CountingHead {
-    fn find_blob(&self, path: &str) -> Option<BlobId> {
-        self.inner.find_blob(path)
-    }
-
-    fn list_names(&self, directory: &str) -> Option<BTreeSet<String>> {
-        self.inner.list_names(directory)
-    }
-
-    fn read_text(&self, path: &str) -> Option<String> {
-        self.reads.set(self.reads.get().saturating_add(1));
-        self.inner.read_text(path)
-    }
-}
-
-#[rstest]
-#[case::a_source_file_is_not_read("src/a.ts", true, 0)]
-#[case::a_manifest_without_a_fingerprint_is_not_read(
-    "lib/package.json",
-    false,
-    0
-)]
-#[case::the_own_manifest_is_not_read("app/package.json", true, 0)]
-#[case::another_manifest_is_read("lib/package.json", true, 1)]
-#[case::the_workspace_file_is_read("pnpm-workspace.yaml", true, 1)]
-fn only_a_file_whose_change_can_be_judged_is_read(
-    #[case] path: &str,
-    #[case] fingerprinted: bool,
-    #[case] reads: usize,
-) {
-    let head = CountingHead {
-        inner: MemoryHead::default().with_file(path, "{}"),
-        ..CountingHead::default()
-    };
+    let was = MemoryHead::default().with_file(path, before);
     let mut trace = build_trace();
     let at = intern(&mut trace, path);
-    trace.reads.push(FileRead(at, BlobId::hash_bytes(b"old")));
-    if fingerprinted {
-        let print = ManifestFingerprint::from_rest("x".to_owned());
-        trace.manifests.push(ManifestRead(at, print));
-    }
-    let matched = TraceMatcher::new(&head).check_trace(&trace, &bare_context());
-    assert!(matched.is_err());
-    assert_eq!(head.reads.get(), reads);
+    trace.reads.push(FileRead(at, was.find_blob(path).unwrap()));
+    let now = MemoryHead::default().with_file(path, after);
+    let miss = TraceMatcher::new(&now)
+        .check_trace(&trace, &bare_context())
+        .unwrap_err();
+    assert_eq!(miss.kind, MissKind::FileChanged);
 }

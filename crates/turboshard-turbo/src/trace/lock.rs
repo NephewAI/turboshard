@@ -8,13 +8,14 @@ use turborepo_lockfiles::{Package, PnpmLockfile, transitive_closure};
 
 use super::head::HeadView;
 use super::lock_key::LockKey;
-use super::manifest::MANIFEST_FILE;
 use super::resolution::{PackageResolution, PackageVersion};
 use crate::TurboError;
 
 /// The sections of a manifest that declare packages to install.
 const DEPENDENCY_SECTIONS: [&str; 3] =
     ["dependencies", "devDependencies", "optionalDependencies"];
+/// The file name of a package manifest.
+const MANIFEST_FILE: &str = "package.json";
 /// The specifier prefixes that name a package of the repository, not one the
 /// lockfile resolves.
 const INTERNAL_SPECIFIERS: [&str; 3] = ["workspace:", "link:", "file:"];

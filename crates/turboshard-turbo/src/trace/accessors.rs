@@ -2,10 +2,7 @@
 //! it would read.
 
 use super::blob::BlobId;
-use super::format::{
-    DirectoryListing, FileRead, ManifestRead, PathIndex, Trace,
-};
-use super::manifest::ManifestFingerprint;
+use super::format::{DirectoryListing, FileRead, PathIndex, Trace};
 
 impl Trace {
     /// # Find Interned Path
@@ -56,17 +53,5 @@ impl Trace {
         self.executables
             .iter()
             .filter_map(|path| self.find_path(*path))
-    }
-}
-
-impl Trace {
-    /// # Find Manifest Fingerprint
-    ///
-    /// Returns the fingerprint recorded for the `package.json` at `path`.
-    #[must_use]
-    pub fn find_manifest(&self, path: &str) -> Option<&ManifestFingerprint> {
-        self.manifests.iter().find_map(|ManifestRead(at, print)| {
-            (self.find_path(*at)? == path).then_some(print)
-        })
     }
 }

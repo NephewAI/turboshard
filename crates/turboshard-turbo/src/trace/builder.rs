@@ -5,29 +5,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use super::access::AccessLog;
 use super::blob::BlobId;
 use super::format::{
-    DirectoryListing, FileRead, ManifestRead, PathIndex, Trace, TraceIdentity,
-    TraceVersion,
+    DirectoryListing, FileRead, PathIndex, Trace, TraceIdentity, TraceVersion,
 };
-use super::manifest::ManifestFingerprint;
 use super::paths::RepoPath;
-
-/// The files a task read: each with its blob id, and the manifests among them
-/// with their fingerprints.
-#[derive(Debug, Default)]
-pub(crate) struct ReadFiles {
-    /// The files and their blob ids.
-    pub(crate) blobs: Vec<(RepoPath, BlobId)>,
-    /// The manifests and their fingerprints.
-    pub(crate) manifests: Vec<(RepoPath, ManifestFingerprint)>,
-}
-
-/// The read files of a trace, as entries of its path table.
-struct InternedFiles {
-    /// The files and their blob ids.
-    reads: Vec<FileRead>,
-    /// The manifests and their fingerprints.
-    manifests: Vec<ManifestRead>,
-}
 
 /// Builds a trace from an access log, interning each path once.
 #[derive(Debug)]
@@ -55,30 +35,24 @@ impl TraceBuilder {
             .collect()
     }
 
-    /// Interns the files the task read and the manifests among them.
-    fn intern_files(&mut self, files: ReadFiles) -> InternedFiles {
-        let reads = files
-            .blobs
+    /// Interns the files the task read.
+    fn intern_files(
+        &mut self,
+        files: Vec<(RepoPath, BlobId)>,
+    ) -> Vec<FileRead> {
+        files
             .into_iter()
             .map(|(path, blob)| FileRead(self.table.intern_path(&path.0), blob))
-            .collect();
-        let manifests = files
-            .manifests
-            .into_iter()
-            .map(|(path, print)| {
-                ManifestRead(self.table.intern_path(&path.0), print)
-            })
-            .collect();
-        InternedFiles { reads, manifests }
+            .collect()
     }
 
     /// Builds the trace of `log`, with `files` as the files it read.
     pub(crate) fn build_trace(
         mut self,
         log: &AccessLog,
-        files: ReadFiles,
+        files: Vec<(RepoPath, BlobId)>,
     ) -> Trace {
-        let InternedFiles { reads, manifests } = self.intern_files(files);
+        let reads = self.intern_files(files);
         let listings = log
             .listings
             .iter()
@@ -100,7 +74,6 @@ impl TraceBuilder {
             absent,
             executables,
             resolutions: log.resolutions.iter().cloned().collect(),
-            manifests,
         }
     }
 }

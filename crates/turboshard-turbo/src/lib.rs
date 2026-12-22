@@ -35,12 +35,12 @@ pub use tag_literal::{TaskTagLiteral, TurboJsonScope};
 pub use trace::TestShim;
 pub use trace::{
     BlobId, BundleKey, BundlePart, DirectoryListing, FileRead, GitHead, Hazard,
-    HeadView, InstalledSets, LockClosures, ManifestFingerprint, ManifestRead,
-    MatchContext, MemoryHead, MissKind, MissPath, PackageResolution,
-    PackageVersion, PathIndex, RecordedTrace, ShardTracing, StoredBundle,
-    StoredTrace, TaskBasis, Trace, TraceBytes, TraceFinder, TraceFindings,
-    TraceIdentity, TraceJson, TraceJudging, TraceMatcher, TraceMiss,
-    TraceRecorder, TraceSettings, TraceUnavailable, TraceVersion, WeakKey,
+    HeadView, InstalledSets, LockClosures, MatchContext, MemoryHead, MissKind,
+    MissPath, PackageResolution, PackageVersion, PathIndex, RecordedTrace,
+    ShardTracing, StoredBundle, StoredTrace, TaskBasis, Trace, TraceBytes,
+    TraceFinder, TraceFindings, TraceIdentity, TraceJson, TraceJudging,
+    TraceMatcher, TraceMiss, TraceRecorder, TraceSettings, TraceUnavailable,
+    TraceVersion, WeakKey,
 };
 pub use turbopath::{AbsoluteSystemPathBuf, PathError};
 

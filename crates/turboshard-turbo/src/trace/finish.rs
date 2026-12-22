@@ -6,11 +6,10 @@ use std::path::PathBuf;
 
 use super::access::AccessLog;
 use super::blob::BlobId;
-use super::builder::{ReadFiles, TraceBuilder};
+use super::builder::TraceBuilder;
 use super::format::{Trace, TraceIdentity};
 use super::hazard::{Hazard, RecordedTrace};
 use super::listings::ListingCheck;
-use super::manifest::ManifestFingerprint;
 use super::paths::RepoPath;
 use super::probe::FileStamp;
 use super::tracked::TrackedPaths;
@@ -106,11 +105,9 @@ impl TraceFinisher {
             .into_iter()
             .filter_map(|(path, blob)| Some((path, blob.ok()?)))
             .collect();
-        let manifests = ManifestFingerprint::read_files(&self.root, &blobs);
-        let files = ReadFiles { blobs, manifests };
         let unreadable = unreadable.into_iter().map(|(path, _)| path.0);
         (
-            TraceBuilder::new(identity).build_trace(log, files),
+            TraceBuilder::new(identity).build_trace(log, blobs),
             unreadable.collect(),
         )
     }

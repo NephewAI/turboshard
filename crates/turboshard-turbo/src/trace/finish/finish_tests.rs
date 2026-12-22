@@ -374,20 +374,6 @@ fn a_stored_listing_of_the_root_leaves_out_the_git_directory_and_ignored_names()
     assert_eq!(listed, vec![("", vec![".gitignore", "a.txt"])]);
 }
 
-#[test]
-fn a_read_workspace_file_is_fingerprinted_like_a_manifest() {
-    let dir = write_repository(&[("pnpm-workspace.yaml", "packages: [a]\n")]);
-    let log = see_first(dir.path(), &["pnpm-workspace.yaml"], &[]);
-    let finisher = TraceFinisher::new(dir.path().to_path_buf());
-    let recorded = finisher.finish_trace(&log, true, build_identity());
-    assert!(
-        recorded
-            .trace
-            .find_manifest("pnpm-workspace.yaml")
-            .is_some()
-    );
-}
-
 /// The time `seconds` from now, before it when negative.
 fn shift_now(seconds: i64) -> std::time::SystemTime {
     let now = std::time::SystemTime::now();
