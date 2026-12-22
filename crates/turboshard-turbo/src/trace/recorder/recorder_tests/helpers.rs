@@ -137,6 +137,11 @@ impl TracedRepository {
         }
     }
 
+    /// The repository's root directory.
+    pub(super) fn root(&self) -> &Path {
+        self.dir.path()
+    }
+
     /// Writes one file, with its directories.
     pub(super) fn write_file(root: &Path, path: &str, text: &str) {
         let target = root.join(path);

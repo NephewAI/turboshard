@@ -187,6 +187,53 @@ fn a_trace_is_uploadable_only_without_hazards(
     assert_eq!(run.recorded.is_uploadable(), wanted.is_empty());
 }
 
+/// Builds a program that runs `call`, which starts a shell from inside libc.
+fn build_shell_caller(call: &str, root: &std::path::Path) {
+    let source = root.join("caller.c");
+    let program = root.join("caller");
+    let text = format!(
+        "#include <stdio.h>\n#include <stdlib.h>\n#include <wordexp.h>\n\
+         int main(void) {{ {call} return 0; }}\n"
+    );
+    std::fs::write(&source, text).unwrap();
+    let built = std::process::Command::new("cc")
+        .arg("-o")
+        .arg(&program)
+        .arg(&source)
+        .status()
+        .unwrap();
+    assert!(built.success());
+}
+
+const BY_SYSTEM: &str = "if (system(\":\")) return 1;";
+const BY_POPEN: &str = "FILE *p = popen(\":\", \"r\"); if (p) pclose(p);";
+const BY_WORDEXP: &str = "wordexp_t w; wordexp(\"$(:)\", &w, 0);";
+/// A program that drops the shim, so that only its parent's count tells.
+const HIDDEN_CHILD: &str = "env -u LD_PRELOAD cat src/a.txt > /dev/null";
+
+#[rstest]
+#[case::system(BY_SYSTEM, ":", &[])]
+#[case::system_beside_a_hidden_child(
+    BY_SYSTEM, HIDDEN_CHILD, &[Hazard::Incomplete],
+)]
+#[case::popen(BY_POPEN, ":", &[])]
+#[case::popen_beside_a_hidden_child(
+    BY_POPEN, HIDDEN_CHILD, &[Hazard::Incomplete],
+)]
+#[case::a_word_expansion_that_cannot_be_seen(
+    BY_WORDEXP, ":", &[Hazard::Incomplete],
+)]
+fn a_shell_started_inside_libc_hides_no_child(
+    #[case] call: &str,
+    #[case] then: &str,
+    #[case] wanted: &[Hazard],
+) {
+    let repository = TracedRepository::open(&[("src/a.txt", "one\n")], &[]);
+    build_shell_caller(call, repository.root());
+    let run = repository.run_script(&format!("./caller; {then}"));
+    assert_eq!(run.recorded.hazards, wanted);
+}
+
 /// Starts a grandchild that waits on `go`, reads a file, then writes `done`.
 const DAEMON_SCRIPT: &str = "( read _ < go; cat src/late.txt > /dev/null; \
                              echo ok > done ) > /dev/null 2>&1 &";

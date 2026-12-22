@@ -37,6 +37,7 @@
 #include <sys/time.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#include <wordexp.h>
 
 #define SET_BITS 18
 
@@ -755,6 +756,31 @@ int posix_spawnp(pid_t* pid, const char* f,
   if (r)
     log_exec_failed(p);
   return r;
+}
+
+// These start a shell from inside libc, where no exec wrapper sees it, though
+// the shell announces itself.
+int system(const char* c) {
+  NEXT(int, system, (const char*));
+  log_exec("/bin/sh");
+  int r = real_system(c);
+  if (r == -1)
+    log_exec_failed("/bin/sh");
+  return r;
+}
+FILE* popen(const char* c, const char* mode) {
+  NEXT(FILE*, popen, (const char*, const char*));
+  log_exec("/bin/sh");
+  FILE* stream = real_popen(c, mode);
+  if (!stream)
+    log_exec_failed("/bin/sh");
+  return stream;
+}
+// Expands patterns and may run commands, out of sight.
+int wordexp(const char* words, wordexp_t* out, int flags) {
+  NEXT(int, wordexp, (const char*, wordexp_t*, int));
+  note_unseen();
+  return real_wordexp(words, out, flags);
 }
 
 // Raw syscalls skip libc and so skip the wrappers above: native addons (oxc's
