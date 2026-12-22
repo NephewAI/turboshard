@@ -7,8 +7,9 @@ use super::format::Trace;
 use super::head::HeadView;
 use super::installed::{InstallSource, InstalledByPackage};
 use super::lock::LockClosures;
+use super::lock_edges::LockEdges;
 use super::matching::{MatchContext, TraceMatcher};
-use super::miss::TraceMiss;
+use super::miss::{MissKind, TraceMiss};
 
 /// The path of the lockfile the traces are matched against.
 const LOCKFILE: &str = "pnpm-lock.yaml";
@@ -18,6 +19,8 @@ const LOCKFILE: &str = "pnpm-lock.yaml";
 pub(super) struct CommitChecker {
     /// The lockfile, or `None` when the commit has none that parses.
     lock: Option<LockClosures>,
+    /// What the lockfile declares each link leads to.
+    edges: Option<LockEdges>,
     /// What the installs of each package are.
     installed: InstalledByPackage,
 }
@@ -25,13 +28,27 @@ pub(super) struct CommitChecker {
 impl CommitChecker {
     /// Reads the lockfile from `head`.
     pub(super) fn read_lockfile<Head: HeadView>(head: Option<&Head>) -> Self {
-        let lock = head.and_then(|head| {
-            head.read_text(LOCKFILE)
-                .and_then(|text| LockClosures::parse_lockfile(&text).ok())
-        });
+        let text = head.and_then(|head| head.read_text(LOCKFILE));
+        let lock = text
+            .as_deref()
+            .and_then(|text| LockClosures::parse_lockfile(text).ok());
         Self {
+            edges: text.as_deref().and_then(LockEdges::parse_edges),
             lock,
             installed: InstalledByPackage::default(),
+        }
+    }
+
+    /// Fails on a link the lockfile now answers otherwise, or cannot answer
+    /// for at all.
+    fn check_edges(
+        edges: Option<&LockEdges>,
+        decoded: &Trace,
+    ) -> Result<(), TraceMiss> {
+        match edges {
+            Some(edges) => edges.check_links(decoded),
+            None if decoded.links.is_empty() => Ok(()),
+            None => Err(TraceMiss::without_detail(MissKind::Lockfile)),
         }
     }
 
@@ -52,6 +69,9 @@ impl CommitChecker {
         let context = MatchContext {
             installed: installed.0.as_deref(),
         };
-        TraceMatcher::new(head).check_trace(decoded, &context)
+        let edges = self.edges.as_ref();
+        TraceMatcher::new(head)
+            .check_trace(decoded, &context)
+            .and_then(|()| Self::check_edges(edges, decoded))
     }
 }

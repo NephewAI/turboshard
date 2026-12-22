@@ -7,6 +7,7 @@ use turboshard_plan::{RunAttempt, RunId, ShardName, TaskHash, TaskKey};
 
 use super::blob::BlobId;
 use super::key::WeakKey;
+use super::lock_edges::LinkRead;
 use super::resolution::PackageResolution;
 
 /// # Trace Format Version
@@ -139,6 +140,10 @@ pub struct Trace {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
     pub hidden: Vec<PathIndex>,
+    /// The pnpm links the task looked through.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
+    pub links: Vec<LinkRead>,
     /// The programs of the repository that the task ran.
     #[generator(produce::<Vec<_>>().with().len(0usize..=3))]
     pub executables: Vec<PathIndex>,

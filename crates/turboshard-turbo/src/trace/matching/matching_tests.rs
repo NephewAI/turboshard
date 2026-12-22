@@ -50,6 +50,7 @@ fn build_trace() -> Trace {
         listings: Vec::new(),
         absent: Vec::new(),
         hidden: Vec::new(),
+        links: Vec::new(),
         executables: Vec::new(),
         resolutions: Vec::new(),
     }

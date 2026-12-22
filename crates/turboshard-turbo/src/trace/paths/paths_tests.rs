@@ -4,6 +4,7 @@ use bolero::check;
 use bolero_generator::{TypeGenerator, ValueGenerator, produce};
 
 use super::*;
+use crate::trace::lookup::{LinkLookup, LookupBase};
 use crate::trace::resolution::{PackageResolution, PackageVersion};
 
 const ROOT: &str = "/work/repo";
@@ -131,7 +132,7 @@ fn a_path_outside_the_repository_stays_absolute_and_normalised() {
 }
 
 #[test]
-fn any_other_path_in_node_modules_is_dropped() {
+fn any_other_path_in_node_modules_is_no_file_of_the_repository() {
     check!().with_type::<(PlainPath, PlainPath)>().for_each(
         |(before, after)| {
             let absolute = format!(
@@ -140,7 +141,9 @@ fn any_other_path_in_node_modules_is_dropped() {
                 after.0.join("/")
             );
             let found = PathClassifier::new(ROOT).classify_path(&absolute);
-            assert_eq!(found, PathClass::Dropped);
+            let elsewhere =
+                matches!(found, PathClass::Dropped | PathClass::Link(_));
+            assert!(elsewhere, "{found:?}");
         },
     );
 }
@@ -207,7 +210,10 @@ fn gits_bookkeeping_is_dropped_and_its_history_is_not(
 #[rstest::rstest]
 #[case::a_dependency_link(
     "node_modules/.pnpm/magicast@0.5.5/node_modules/@babel/parser/lib/a.js",
-    PathClass::Dropped
+    PathClass::Link(LinkLookup {
+        base: LookupBase::Store("magicast@0.5.5".to_owned()),
+        name: "@babel/parser".to_owned(),
+    })
 )]
 #[case::the_package_itself(
     "node_modules/.pnpm/magicast@0.5.5/node_modules/magicast/a.js",

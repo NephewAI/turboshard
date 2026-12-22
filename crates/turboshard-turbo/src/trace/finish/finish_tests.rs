@@ -9,6 +9,7 @@ use turboshard_plan::{RunAttempt, RunId, ShardName, ShortHash, TaskKey};
 use super::*;
 use crate::trace::key::{TaskBasis, WeakKey};
 use crate::trace::paths::{PathClass, RepoPath};
+use crate::trace::probe::FileStamp;
 use crate::trace::probe::{AccessKind, Probe};
 
 /// Writes `files` into a new directory.

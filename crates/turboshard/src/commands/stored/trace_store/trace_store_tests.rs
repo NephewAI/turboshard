@@ -115,6 +115,7 @@ fn build_trace(run: u64, keyed: bool) -> Trace {
         listings: Vec::new(),
         absent: Vec::new(),
         hidden: Vec::new(),
+        links: Vec::new(),
         executables: Vec::new(),
         resolutions: Vec::new(),
     }

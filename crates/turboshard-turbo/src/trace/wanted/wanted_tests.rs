@@ -77,6 +77,7 @@ fn build_stored(
         listings: Vec::new(),
         absent: Vec::new(),
         hidden: Vec::new(),
+        links: Vec::new(),
         executables: Vec::new(),
         resolutions: Vec::new(),
     };

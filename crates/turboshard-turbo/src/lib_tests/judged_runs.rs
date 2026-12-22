@@ -103,11 +103,16 @@ async fn judge_at_head(
         .finish_findings()
 }
 
-/// Commits `text` to the repository's `file`.
-fn change_file(written: &WrittenWorkspace, file: &str, text: &str) {
+/// Writes `text` to the repository's `file`.
+fn write_file(written: &WrittenWorkspace, file: &str, text: &str) {
     let path = written.root_dir().join(file);
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(path, text).unwrap();
+}
+
+/// Commits `text` to the repository's `file`.
+fn change_file(written: &WrittenWorkspace, file: &str, text: &str) {
+    write_file(written, file, text);
     commit_all(&written.root_dir());
 }
 
@@ -178,6 +183,113 @@ async fn another_tasks_output_that_is_not_in_the_commit_blocks_the_match(
     let written = write_tool_workspace(&format!("{script}\n"));
     let ran = record_run(&written, &[]).await;
     assert!(ran.is_uploadable(), "{:?}", ran.hazards);
+    let found = judge_at_head(&written, &ran.trace).await;
+    let key = written.key_task(0, "test");
+    assert_eq!(
+        found.matched.contains_key(&key),
+        holds,
+        "{:?}",
+        found.missed
+    );
+}
+
+/// A lockfile in which `packages/p0` installs `is-odd` at `ODD`, which uses
+/// `is-number` at `NUMBER`; `other` installs `is-odd` too, at 3.0.1.
+const EDGES: &str = "lockfileVersion: '9.0'
+importers:
+  .: {}
+  packages/p0:
+    dependencies:
+      is-odd: {specifier: ^3, version: ODD}
+EXTRA  packages/other:
+    dependencies:
+      is-odd: {specifier: ^3, version: 3.0.1}
+packages:
+  is-odd@3.0.1: {resolution: {integrity: sha512-a}}
+  is-odd@3.0.2: {resolution: {integrity: sha512-b}}
+  is-number@6.0.0: {resolution: {integrity: sha512-c}}
+  is-number@7.0.0: {resolution: {integrity: sha512-d}}
+  native@1.0.0: {resolution: {integrity: sha512-e}}
+snapshots:
+  is-odd@3.0.1:
+    dependencies:
+      is-number: NUMBER
+  is-odd@3.0.2:
+    dependencies:
+      is-number: NUMBER
+  is-number@6.0.0: {}
+  is-number@7.0.0: {}
+  native@1.0.0: {}
+";
+
+/// Writes the lockfile with the versions and the extra dependencies.
+fn write_edges(odd: &str, number: &str, extra: &str) -> String {
+    EDGES
+        .replace("ODD", odd)
+        .replace("NUMBER", number)
+        .replace("EXTRA", extra)
+}
+
+/// Installs `is-odd` 3.0.1 as pnpm links it, then loads it and what it uses,
+/// and looks for packages that are not there.
+const INSTALL_AND_LOAD: &str = "\
+store=../../node_modules/.pnpm
+mkdir ../../node_modules $store $store/node_modules node_modules
+for package in is-odd@3.0.1/node_modules/is-odd \
+    is-number@6.0.0/node_modules/is-number; do
+    mkdir $store/${package%%/*} $store/${package%/*} $store/$package
+done
+echo odd > $store/is-odd@3.0.1/node_modules/is-odd/index.js
+echo number > $store/is-number@6.0.0/node_modules/is-number/index.js
+ln -s ../../is-number@6.0.0/node_modules/is-number \
+    $store/is-odd@3.0.1/node_modules/is-number
+ln -s ../$store/is-odd@3.0.1/node_modules/is-odd node_modules/is-odd
+cat node_modules/is-odd/index.js
+cat $store/is-odd@3.0.1/node_modules/is-number/index.js
+test -e node_modules/extra || true
+test -e node_modules/native || true
+";
+
+const NATIVE: &str = "    optionalDependencies:
+      native: {specifier: ^1, version: 1.0.0}
+";
+const WITH_EXTRA: &str = "      extra: {specifier: ^1, version: 1.0.0}
+    optionalDependencies:
+      native: {specifier: ^1, version: 1.0.0}
+";
+
+#[rstest]
+#[case::nothing_moved("3.0.1", "6.0.0", NATIVE, true)]
+#[case::the_importer_moved_to_a_version_another_keeps(
+    "3.0.2", "6.0.0", NATIVE, false
+)]
+#[case::a_dependency_of_a_dependency_moved("3.0.1", "7.0.0", NATIVE, false)]
+#[case::a_missing_link_is_now_declared("3.0.1", "6.0.0", WITH_EXTRA, false)]
+#[tokio::test(flavor = "multi_thread")]
+async fn a_trace_holds_only_while_every_link_it_followed_does(
+    #[case] odd: &str,
+    #[case] number: &str,
+    #[case] extra: &str,
+    #[case] holds: bool,
+) {
+    let written = write_tool_workspace(INSTALL_AND_LOAD);
+    let manifest = format!(
+        concat!(
+            r#"{{"name":"{}","version":"1.0.0","#,
+            r#""scripts":{{"test":"sh run.sh"}},"#,
+            r#""dependencies":{{"is-odd":"^3"}}}}"#,
+        ),
+        written.name_package(0),
+    );
+    change_file(&written, "packages/p0/package.json", &manifest);
+    let lock = write_edges("3.0.1", "6.0.0", NATIVE);
+    change_file(&written, "pnpm-lock.yaml", &lock);
+    let ran = record_run(&written, &[]).await;
+    assert!(ran.is_uploadable(), "{:?}", ran.hazards);
+    let lock = write_edges(odd, number, extra);
+    // The lockfile may be as it was, so one commit holds it and the note.
+    write_file(&written, "pnpm-lock.yaml", &lock);
+    change_file(&written, "NOTES.md", "moved\n");
     let found = judge_at_head(&written, &ran.trace).await;
     let key = written.key_task(0, "test");
     assert_eq!(

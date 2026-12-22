@@ -2,6 +2,7 @@
 //! `node_modules` resolution, or outside the repository.
 
 use super::ignored::GIT_DIRECTORY;
+use super::lookup::{LinkLookup, classify_modules};
 pub(crate) use super::repo_path::RepoPath;
 use super::repo_root::RepoRoot;
 use super::resolution::{MODULES_DIRECTORY, PackageResolution};
@@ -41,6 +42,8 @@ pub(crate) enum PathClass {
     /// A file of a package in pnpm's global store, whose path names no
     /// version the lockfile can answer for.
     SharedStore,
+    /// A look through one of pnpm's links.
+    Link(LinkLookup),
     /// A path no input depends on: any other path inside a `node_modules`
     /// directory, git's bookkeeping, a directory above the repository, or the
     /// system's.
@@ -142,13 +145,10 @@ fn classify_inside(parts: &[&str]) -> PathClass {
     parts
         .iter()
         .position(|part| *part == MODULES_DIRECTORY)
-        .and_then(|at| parts.get(at.saturating_add(1)..))
+        .and_then(|at| parts.split_at_checked(at.saturating_add(1)))
         .map_or_else(
             || PathClass::Repository(RepoPath(parts.join("/"))),
-            |below| {
-                PackageResolution::read_below_modules(below)
-                    .map_or(PathClass::Dropped, PathClass::Resolution)
-            },
+            |(above, below)| classify_modules(above, below),
         )
 }
 

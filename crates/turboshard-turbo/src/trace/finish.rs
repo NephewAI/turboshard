@@ -3,15 +3,17 @@
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;
+use std::sync::{Arc, OnceLock};
 
 use super::access::AccessLog;
 use super::blob::BlobId;
-use super::builder::TraceBuilder;
+use super::builder::{TraceBuilder, Unseen};
 use super::format::{Trace, TraceIdentity};
 use super::hazard::{Hazard, RecordedTrace};
+use super::link_check::InstalledLock;
 use super::listings::ListingCheck;
 use super::paths::RepoPath;
-use super::probe::FileStamp;
+use super::recorded_links::RecordedLinks;
 use super::tracked::TrackedPaths;
 use super::tracked_index::TrackedIndex;
 
@@ -19,16 +21,19 @@ use super::tracked_index::TrackedIndex;
 #[derive(Debug, Clone)]
 pub(crate) struct TraceFinisher {
     /// The repository root.
-    root: PathBuf,
+    pub(super) root: PathBuf,
     /// The tracked files, shared by every task's finish.
     index: TrackedIndex,
+    /// The installed lockfile, read when the first task finishes.
+    lock: Arc<OnceLock<Option<InstalledLock>>>,
 }
 
 impl TraceFinisher {
     /// Creates the finisher of the repository at `root`.
     pub(crate) fn new(root: PathBuf) -> Self {
         let index = TrackedIndex::new(root.clone());
-        Self { root, index }
+        let lock = Arc::default();
+        Self { root, index, lock }
     }
 
     /// Builds the trace of the task whose touches are in `log`, checking each
@@ -47,16 +52,12 @@ impl TraceFinisher {
         };
         let written = tracked.find_tracked(&log.written);
         let listings = ListingCheck::read_listings(&self.root, head, log);
-        let hidden = listings.list_hidden(log);
+        let (unseen, unlinked) = self.find_unseen(log, &listings);
         let log = &tracked.drop_created(&listings.drop_ignored(log));
-        let changed = self
-            .find_changed_files(log)
-            .into_iter()
-            .chain(listings.find_changed(log))
-            .collect::<BTreeSet<String>>();
+        let changed = self.find_changes(log, &listings);
         let log = &log.with_tracked_listings(head);
         let failed = (!succeeded).then_some(Hazard::TaskFailed);
-        let (trace, unreadable) = self.build_trace(log, identity, &hidden);
+        let (trace, unreadable) = self.build_trace(log, identity, &unseen);
         let inputs: BTreeSet<String> = changed
             .into_iter()
             .chain(unreadable)
@@ -66,34 +67,39 @@ impl TraceFinisher {
             .into_iter()
             .chain(log.list_hazards())
             .chain(written.into_iter().map(Hazard::WroteTracked))
+            .chain(unlinked)
             .chain(inputs.into_iter().map(Hazard::InputChanged))
             .collect();
         RecordedTrace { trace, hazards }
     }
 
-    /// Lists the files of the log that changed since first sight.
-    fn find_changed_files(&self, log: &AccessLog) -> BTreeSet<String> {
-        log.files
-            .iter()
-            .filter(|(path, _)| !log.written.contains(&path.0))
-            .filter(|(path, stamp)| self.has_file_changed(path, stamp))
-            .map(|(path, _)| path.0.clone())
-            .collect()
+    /// Lists what the trace holds that the commit's files do not show, and
+    /// the hazards of the links the lockfile cannot answer for.
+    fn find_unseen(
+        &self,
+        log: &AccessLog,
+        listings: &ListingCheck,
+    ) -> (Unseen, Vec<Hazard>) {
+        let read = || InstalledLock::read_installed(&self.root);
+        let lock = (!log.links.is_empty())
+            .then(|| self.lock.get_or_init(read).as_ref())
+            .flatten();
+        let looked = RecordedLinks::record_links(lock, &self.root, &log.links);
+        let unseen = Unseen {
+            hidden: listings.list_hidden(log),
+            links: looked.links,
+        };
+        let unlinked = looked.unanswered.into_iter();
+        (unseen, unlinked.map(Hazard::UnansweredLink).collect())
     }
 
-    /// Whether the file's size or status-change time differs from the stamp,
-    /// or the file is gone.
-    fn has_file_changed(&self, path: &RepoPath, stamp: &FileStamp) -> bool {
-        std::fs::symlink_metadata(self.root.join(path))
-            .map_or(true, |meta| FileStamp::stamp_metadata(&meta) != *stamp)
-    }
     /// Builds the trace of the log, and lists the files whose content could
     /// not be hashed.
     fn build_trace(
         &self,
         log: &AccessLog,
         identity: TraceIdentity,
-        hidden: &BTreeSet<String>,
+        unseen: &Unseen,
     ) -> (Trace, Vec<String>) {
         let (hashed, unreadable): (Vec<_>, Vec<_>) = log
             .files
@@ -109,7 +115,7 @@ impl TraceFinisher {
             .collect();
         let unreadable = unreadable.into_iter().map(|(path, _)| path.0);
         (
-            TraceBuilder::new(identity).build_trace(log, blobs, hidden),
+            TraceBuilder::new(identity).build_trace(log, blobs, unseen),
             unreadable.collect(),
         )
     }

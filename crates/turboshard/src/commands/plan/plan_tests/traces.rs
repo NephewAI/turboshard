@@ -41,6 +41,7 @@ fn record_trace(case: &PlanCase, task: &Value) -> Trace {
         listings: Vec::new(),
         absent: Vec::new(),
         hidden: Vec::new(),
+        links: Vec::new(),
         executables: Vec::new(),
         resolutions: Vec::new(),
     }

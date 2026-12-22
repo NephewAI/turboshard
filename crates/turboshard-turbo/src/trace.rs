@@ -2,6 +2,7 @@
 //! the trace format and the keys that traces are stored under.
 
 mod access;
+mod access_wants;
 mod accessors;
 mod blob;
 mod blob_reader;
@@ -11,6 +12,7 @@ mod codec;
 mod finder;
 mod findings;
 mod finish;
+mod finish_changes;
 mod format;
 mod hazard;
 mod head;
@@ -19,12 +21,16 @@ mod ignored;
 mod installed;
 mod judging;
 mod key;
+mod link_check;
 mod links;
 mod listing_match;
 mod listings;
 mod lock;
+mod lock_document;
+mod lock_edges;
 mod lock_key;
 mod log_hazards;
+mod lookup;
 mod matching;
 mod memory_head;
 mod miss;
@@ -34,6 +40,7 @@ mod paths;
 mod probe;
 mod program_tally;
 mod reads;
+mod recorded_links;
 mod recorder;
 mod repo_path;
 mod repo_root;
@@ -41,6 +48,7 @@ mod resolution;
 mod settings;
 mod shim_log;
 mod shim_replay;
+mod store_name;
 mod stored;
 mod system_paths;
 #[cfg(feature = "mock")]

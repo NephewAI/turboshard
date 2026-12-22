@@ -7,7 +7,17 @@ use super::blob::BlobId;
 use super::format::{
     DirectoryListing, FileRead, PathIndex, Trace, TraceIdentity, TraceVersion,
 };
+use super::lock_edges::LinkRead;
 use super::paths::RepoPath;
+
+/// What a trace holds that the commit's files do not show.
+#[derive(Debug, Default)]
+pub(crate) struct Unseen {
+    /// The listed paths that git ignores.
+    pub(crate) hidden: BTreeSet<String>,
+    /// The links looked through.
+    pub(crate) links: Vec<LinkRead>,
+}
 
 /// Builds a trace from an access log, interning each path once.
 #[derive(Debug)]
@@ -51,7 +61,7 @@ impl TraceBuilder {
         mut self,
         log: &AccessLog,
         files: Vec<(RepoPath, BlobId)>,
-        hidden: &BTreeSet<String>,
+        unseen: &Unseen,
     ) -> Trace {
         let reads = self.intern_files(files);
         let listings = log
@@ -65,7 +75,7 @@ impl TraceBuilder {
             })
             .collect();
         let absent = self.intern_all(&log.absent);
-        let hidden = self.intern_all(hidden);
+        let hidden = self.intern_all(&unseen.hidden);
         let executables = self.intern_all(&log.executables);
         Trace {
             version: TraceVersion::One,
@@ -75,6 +85,7 @@ impl TraceBuilder {
             listings,
             absent,
             hidden,
+            links: unseen.links.clone(),
             executables,
             resolutions: log.resolutions.iter().cloned().collect(),
         }
