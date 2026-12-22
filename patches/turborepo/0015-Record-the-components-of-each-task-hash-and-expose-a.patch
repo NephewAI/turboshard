@@ -11,9 +11,10 @@ Subject: [PATCH] Record the components of each task hash and expose a task's
  crates/turborepo-run-summary/src/task.rs      |  9 ++++-
  .../turborepo-run-summary/src/task_factory.rs |  1 +
  crates/turborepo-run/src/lib.rs               | 38 +++++++++++++++----
- crates/turborepo-task-hash/src/lib.rs         | 32 +++++++++++++++-
- crates/turborepo-types/src/lib.rs             | 24 ++++++++++++
- 8 files changed, 116 insertions(+), 11 deletions(-)
+ crates/turborepo-task-hash/src/global_hash.rs |  5 +++
+ crates/turborepo-task-hash/src/lib.rs         | 33 +++++++++++++++-
+ crates/turborepo-types/src/lib.rs             | 27 +++++++++++++
+ 9 files changed, 125 insertions(+), 11 deletions(-)
 
 diff --git a/crates/turborepo-hash/src/lib.rs b/crates/turborepo-hash/src/lib.rs
 index 2bc89c8..606d84a 100644
@@ -201,8 +202,24 @@ index 902dbcb..f46803b 100644
      /// The run's pre-execution hash inputs, computed on first use.
      ///
      /// Execution hands them to the visitor; a query hashes tasks from them.
+diff --git a/crates/turborepo-task-hash/src/global_hash.rs b/crates/turborepo-task-hash/src/global_hash.rs
+index f7f655a..57e87ec 100644
+--- a/crates/turborepo-task-hash/src/global_hash.rs
++++ b/crates/turborepo-task-hash/src/global_hash.rs
+@@ -223,6 +223,11 @@ pub struct GlobalHashes {
+ }
+ 
+ impl GlobalHashes {
++    /// The global hash that leaves the root's dependencies out.
++    pub fn without_root_dependencies(&self) -> &str {
++        &self.not_inherited
++    }
++
+     pub fn for_task(&self, context: &PackageTaskContext<'_>) -> &str {
+         match context.root_dependency_inputs() {
+             RootDependencyInputs::Inherited => &self.inherited,
 diff --git a/crates/turborepo-task-hash/src/lib.rs b/crates/turborepo-task-hash/src/lib.rs
-index 6feeebb..33e8e7d 100644
+index 6feeebb..b6482fb 100644
 --- a/crates/turborepo-task-hash/src/lib.rs
 +++ b/crates/turborepo-task-hash/src/lib.rs
 @@ -34,7 +34,8 @@ use turborepo_task_id::TaskId;
@@ -236,12 +253,13 @@ index 6feeebb..33e8e7d 100644
  }
  
  /// Information shared by eager and deferred hashing of one task.
-@@ -703,6 +711,12 @@ impl<'a, R: RunOptsHashInfo> TaskHasher<'a, R> {
+@@ -703,6 +711,13 @@ impl<'a, R: RunOptsHashInfo> TaskHasher<'a, R> {
              experimental_ci: task_definition.experimental_ci(),
          };
  
 +        let hash_parts = TaskHashParts {
 +            global_hash: task_hashable.global_hash.to_string(),
++            global_inputs_hash: self.global_hashes.without_root_dependencies().to_string(),
 +            external_deps_hash: task_hashable.external_deps_hash.map(str::to_string),
 +            definition_hash: task_hashable.calculate_definition_hash()?,
 +            env: env_vars.all.to_secret_hashable(),
@@ -249,7 +267,7 @@ index 6feeebb..33e8e7d 100644
          let task_hash = task_hashable.calculate_task_hash()?;
  
          let task_hash_arc: Arc<str> = Arc::from(task_hash.as_str());
-@@ -712,6 +726,8 @@ impl<'a, R: RunOptsHashInfo> TaskHasher<'a, R> {
+@@ -712,6 +727,8 @@ impl<'a, R: RunOptsHashInfo> TaskHasher<'a, R> {
              task_hash_arc,
              framework_slug,
          );
@@ -258,7 +276,7 @@ index 6feeebb..33e8e7d 100644
  
          Ok(task_hash)
      }
-@@ -1024,6 +1040,16 @@ impl TaskHashTracker {
+@@ -1024,6 +1041,16 @@ impl TaskHashTracker {
          self.with_state(|state| state.package_task_env_vars.get(task_id).cloned())
      }
  
@@ -275,7 +293,7 @@ index 6feeebb..33e8e7d 100644
      pub fn framework(&self, task_id: &TaskId) -> Option<FrameworkSlug> {
          self.with_state(|state| state.package_task_framework.get(task_id).cloned())
      }
-@@ -1078,6 +1104,10 @@ impl HashTrackerInfo for TaskHashTracker {
+@@ -1078,6 +1105,10 @@ impl HashTrackerInfo for TaskHashTracker {
          TaskHashTracker::hash(self, task_id)
      }
  
@@ -287,7 +305,7 @@ index 6feeebb..33e8e7d 100644
          TaskHashTracker::env_vars(self, task_id).map(|detailed| HashTrackerDetailedMap {
              explicit: detailed.by_source.explicit.to_secret_hashable(),
 diff --git a/crates/turborepo-types/src/lib.rs b/crates/turborepo-types/src/lib.rs
-index cfefb47..44af46c 100644
+index cfefb47..cac230f 100644
 --- a/crates/turborepo-types/src/lib.rs
 +++ b/crates/turborepo-types/src/lib.rs
 @@ -1489,6 +1489,10 @@ pub trait RunOptsInfo {
@@ -301,7 +319,7 @@ index cfefb47..44af46c 100644
      /// Returns the detailed environment variable map for a task
      fn env_vars(&self, task_id: &TaskId) -> Option<HashTrackerDetailedMap>;
      /// Returns the cache hit metadata for a task
-@@ -1501,6 +1505,26 @@ pub trait HashTrackerInfo {
+@@ -1501,6 +1505,29 @@ pub trait HashTrackerInfo {
      fn expanded_inputs(&self, task_id: &TaskId) -> Option<Vec<(RelativeUnixPathBuf, String)>>;
  }
  
@@ -314,6 +332,9 @@ index cfefb47..44af46c 100644
 +pub struct TaskHashParts {
 +    /// The global hash that the task's package folds in.
 +    pub global_hash: String,
++    /// The global hash without the root's dependencies: the global dependency
++    /// files, the global environment values and the engines.
++    pub global_inputs_hash: String,
 +    /// The hash of the package's external dependencies; `None` in a single
 +    /// package repository.
 +    pub external_deps_hash: Option<String>,

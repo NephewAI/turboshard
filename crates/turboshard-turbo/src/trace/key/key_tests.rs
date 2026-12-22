@@ -10,6 +10,7 @@ use super::*;
 fn build_basis(definition: &str) -> TaskBasis {
     TaskBasis {
         definition: ShortHash::from(definition),
+        global_inputs: ShortHash::from("g"),
         env: BTreeMap::new(),
     }
 }

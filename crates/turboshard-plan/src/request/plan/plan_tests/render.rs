@@ -115,6 +115,7 @@ fn give_parts(request: &PlanRequest) -> PlanRequest {
     let tasks = request.tasks.clone().map_tasks(|key, task| TurboTask {
         parts: Some(TaskHashParts::from_full_hashes(
             &key.to_string(),
+            "inputs",
             None,
             "definition",
             ["SEED=value"],

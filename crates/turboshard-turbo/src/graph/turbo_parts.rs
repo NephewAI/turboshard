@@ -12,12 +12,14 @@ impl TurboParts<'_> {
     pub(crate) fn to_plan_parts(&self) -> TaskHashParts {
         let TurboHashParts {
             global_hash,
+            global_inputs_hash,
             external_deps_hash,
             definition_hash,
             env,
         } = self.0;
         TaskHashParts::from_full_hashes(
             global_hash,
+            global_inputs_hash,
             external_deps_hash.as_deref(),
             definition_hash,
             env.iter().map(String::as_str),

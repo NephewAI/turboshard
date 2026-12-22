@@ -108,6 +108,7 @@ fn build_task(hash: &str, definition: &str) -> TurboTask {
         hash: Some(TaskHash::from(hash)),
         parts: Some(TaskHashParts {
             global: ShortHash::from("g"),
+            global_inputs: ShortHash::from("g"),
             external: None,
             definition: ShortHash::from(definition),
             env: BTreeMap::new(),
@@ -150,6 +151,7 @@ fn resolve(name: &str, version: &str) -> PackageResolution {
 fn record_trace(source: &str, run: u64, definition: &str, hash: &str) -> Trace {
     let basis = TaskBasis {
         definition: ShortHash::from(definition),
+        global_inputs: ShortHash::from("g"),
         env: BTreeMap::new(),
     };
     Trace {

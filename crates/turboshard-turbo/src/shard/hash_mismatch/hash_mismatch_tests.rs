@@ -43,6 +43,7 @@ const DEPENDENCIES: &str =
 fn plan_parts(base: [&str; 3], env: &[&str]) -> TaskHashParts {
     TaskHashParts::from_full_hashes(
         base[0],
+        "inputs",
         Some(base[2]),
         base[1],
         env.iter().copied(),
@@ -58,6 +59,7 @@ fn base_parts() -> SummaryHashParts {
 fn summary_parts(base: [&str; 3], env: &[&str]) -> SummaryHashParts {
     SummaryHashParts {
         global_hash: base[0].to_owned(),
+        global_inputs_hash: "inputs".to_owned(),
         external_deps_hash: Some(base[2].to_owned()),
         definition_hash: base[1].to_owned(),
         env: env.iter().map(|pair| (*pair).to_owned()).collect(),

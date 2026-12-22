@@ -97,6 +97,7 @@ const ONE_EACH: PartLimits = PartLimits {
 fn build_trace(run: u64, keyed: bool) -> Trace {
     let basis = TaskBasis {
         definition: ShortHash::from("abcd1234"),
+        global_inputs: ShortHash::from("g"),
         env: BTreeMap::new(),
     };
     Trace {
@@ -133,6 +134,7 @@ fn judge_missed(names: &[&str]) -> TraceJudging<MemoryHead> {
         hash: Some(TaskHash::from("h")),
         parts: Some(TaskHashParts {
             global: ShortHash::from("g"),
+            global_inputs: ShortHash::from("g"),
             external: None,
             definition: ShortHash::from("abcd1234"),
             env: BTreeMap::new(),

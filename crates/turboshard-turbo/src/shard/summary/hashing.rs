@@ -61,6 +61,8 @@ impl TaskHashing {
 pub struct SummaryHashParts {
     /// The global hash that the task's package folds in.
     pub global_hash: String,
+    /// The global hash without the root's dependencies.
+    pub global_inputs_hash: String,
     /// The hash of the package's external dependencies, when it has one.
     pub external_deps_hash: Option<String>,
     /// The hash of the rest of the task's definition.
@@ -78,6 +80,7 @@ impl SummaryHashParts {
     pub fn to_plan_parts(&self) -> TaskHashParts {
         TaskHashParts::from_full_hashes(
             &self.global_hash,
+            &self.global_inputs_hash,
             self.external_deps_hash.as_deref(),
             &self.definition_hash,
             self.env.iter().map(String::as_str),

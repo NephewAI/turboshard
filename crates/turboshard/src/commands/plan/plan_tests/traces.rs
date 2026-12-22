@@ -3,8 +3,7 @@
 
 use rstest::rstest;
 use serde_json::Value;
-use std::collections::BTreeMap;
-use turboshard_plan::{RunAttempt, RunId, ShardName, ShortHash, TaskKey};
+use turboshard_plan::{RunAttempt, RunId, ShardName, TaskHashParts, TaskKey};
 use turboshard_turbo::{
     BlobId, FileRead, PathIndex, TaskBasis, Trace, TraceIdentity, TraceVersion,
     WeakKey,
@@ -23,11 +22,9 @@ fn record_trace(case: &PlanCase, task: &Value) -> Trace {
     let blob: BlobId =
         serde_json::from_value(Value::String(hash_blob(&text))).expect("blob");
     let first_path: PathIndex = serde_json::from_value(0.into()).unwrap();
-    let definition = task.pointer("/parts/definition").and_then(Value::as_str);
-    let basis = TaskBasis {
-        definition: ShortHash::from(definition.expect("a definition")),
-        env: BTreeMap::new(),
-    };
+    let parts: TaskHashParts =
+        serde_json::from_value(task["parts"].clone()).expect("parts");
+    let basis = TaskBasis::from_parts(&parts);
     let id = task.get("id").and_then(Value::as_str).expect("an id");
     Trace {
         version: TraceVersion::One,

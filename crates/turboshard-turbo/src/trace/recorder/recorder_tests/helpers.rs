@@ -286,6 +286,7 @@ fn open_keyed_recorder(
         hash: None,
         basis: Some(TaskBasis {
             definition: ShortHash::from("abcd1234"),
+            global_inputs: ShortHash::from("g"),
             env: std::collections::BTreeMap::new(),
         }),
     };

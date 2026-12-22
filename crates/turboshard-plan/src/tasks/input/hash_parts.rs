@@ -23,6 +23,7 @@ use crate::names::{EnvVar, ShortHash};
 ///
 /// let parts = TaskHashParts::from_full_hashes(
 ///     "0123456789abcdef",
+///     "bbbbbbbbbbbbbbbb",
 ///     Some("fedcba9876543210"),
 ///     "aaaaaaaaaaaaaaaa",
 ///     ["NEPHEW_TEST_SEED=3f79bb7b435b0532"],
@@ -36,6 +37,9 @@ use crate::names::{EnvVar, ShortHash};
 pub struct TaskHashParts {
     /// The global hash that the task's package folds in.
     pub global: ShortHash,
+    /// The global hash without the root's dependencies: the global dependency
+    /// files, the global environment values and the engines.
+    pub global_inputs: ShortHash,
     /// The hash of the package's external dependencies; `None` when turbo has
     /// none, as in a single-package repository.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -73,6 +77,7 @@ impl TaskHashParts {
     #[must_use]
     pub fn from_full_hashes<'a>(
         global: &str,
+        global_inputs: &str,
         external: Option<&str>,
         definition: &str,
         env: impl IntoIterator<Item = &'a str>,
@@ -80,6 +85,7 @@ impl TaskHashParts {
         let pairs = env.into_iter().filter_map(|pair| pair.split_once('='));
         Self {
             global: ShortHash::from_full_hash(global),
+            global_inputs: ShortHash::from_full_hash(global_inputs),
             external: external.map(ShortHash::from_full_hash),
             definition: ShortHash::from_full_hash(definition),
             env: pairs

@@ -19,13 +19,17 @@ const RECORDER_VERSION: &str = "2";
 ///
 /// What decides whether two runs of a task execute the same thing: the hash of
 /// its resolved definition, which turbo folds its command, outputs, arguments
-/// and environment settings into, and the hash of the value of each variable
-/// the task hashes. The plan job and a shard both read it from turbo's task
+/// and environment settings into, the hash of the global inputs, and the hash
+/// of the value of each variable the task hashes. The plan job and a shard
+/// both read it from turbo's task
 /// hash parts, shortened the same way.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TaskBasis {
     /// The shortened hash of the task's resolved definition.
     pub definition: ShortHash,
+    /// The shortened hash of what every task takes from the root: the global
+    /// dependency files, the global environment values and the engines.
+    pub global_inputs: ShortHash,
     /// The shortened hash of each hashed variable's value.
     pub env: BTreeMap<EnvVar, ShortHash>,
 }
@@ -38,6 +42,7 @@ impl TaskBasis {
     pub fn from_parts(parts: &TaskHashParts) -> Self {
         Self {
             definition: parts.definition.clone(),
+            global_inputs: parts.global_inputs.clone(),
             env: parts.env.clone(),
         }
     }
@@ -82,6 +87,7 @@ impl WeakKey {
         let fixed = [
             "trace-weak",
             &basis.definition.0,
+            &basis.global_inputs.0,
             env!("CARGO_PKG_VERSION"),
             RECORDER_VERSION,
             std::env::consts::OS,

@@ -57,11 +57,13 @@ fn parts_keep_eight_characters_of_each_hash() {
         .for_each(|(global, external, definition)| {
             let parts = TaskHashParts::from_full_hashes(
                 global,
+                global,
                 external.as_deref(),
                 definition,
                 std::iter::empty(),
             );
             assert_eq!(parts.global.0, first_eight(global));
+            assert_eq!(parts.global_inputs.0, first_eight(global));
             let external = external.as_deref().map(first_eight);
             assert_eq!(parts.external.map(|hash| hash.0), external);
             assert_eq!(parts.definition.0, first_eight(definition));
@@ -77,7 +79,8 @@ fn parts_keep_the_name_and_eight_characters_of_each_env_pair() {
                 vars.iter().map(|(name, hash)| format!("{name}={hash}"));
             let env: Vec<String> = joined.chain(junk.iter().cloned()).collect();
             let pairs = env.iter().map(String::as_str);
-            let parts = TaskHashParts::from_full_hashes("", None, "", pairs);
+            let parts =
+                TaskHashParts::from_full_hashes("", "", None, "", pairs);
             let named: BTreeMap<_, _> = env
                 .iter()
                 .filter_map(|pair| pair.split_once('='))

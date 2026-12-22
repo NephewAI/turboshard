@@ -18,6 +18,7 @@ use crate::trace::{
 };
 
 const TURBO_JSON: &str = r#"{
+  "globalDependencies": [".node-version"],
   "tasks": {
     "build": {},
     "test": {
@@ -39,6 +40,7 @@ fn write_tool_workspace(script: &str) -> WrittenWorkspace {
     std::fs::write(package.join("package.json"), manifest).unwrap();
     std::fs::write(package.join("run.sh"), script).unwrap();
     std::fs::write(package.join("src/a.ts"), "a\n").unwrap();
+    std::fs::write(written.root_dir().join(".node-version"), "24\n").unwrap();
     commit_all(&written.root_dir());
     written
 }
@@ -127,4 +129,14 @@ async fn a_trace_is_a_candidate_only_under_the_environment_it_ran_with(
         "{:?}",
         found.missed
     );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_changed_global_dependency_leaves_a_trace_no_candidate() {
+    let written = write_tool_workspace("cat src/a.ts > /dev/null\n");
+    let ran = record_run(&written, &[]).await;
+    change_file(&written, ".node-version", "26\n");
+    let found = judge_at_head(&written, &ran.trace).await;
+    let key = written.key_task(0, "test");
+    assert!(!found.matched.contains_key(&key), "{found:?}");
 }
