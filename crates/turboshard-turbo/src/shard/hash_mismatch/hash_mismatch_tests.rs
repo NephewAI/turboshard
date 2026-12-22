@@ -235,12 +235,7 @@ fn the_first_task_that_does_not_inherit_its_difference_is_named_with_its_causes(
     #[case] tasks: Vec<SummaryTask>,
     #[case] expected: Expected<'_>,
 ) {
-    let found = HashMismatch::find_in_summary(
-        &entry,
-        &RunSummary {
-            tasks,
-        },
-    );
+    let found = HashMismatch::find_in_summary(&entry, &RunSummary { tasks });
     let actual = found
         .as_ref()
         .map(|mismatch| (mismatch.task.to_string(), read_headlines(mismatch)));
@@ -464,9 +459,7 @@ async fn a_checkout_that_cannot_be_cloned_is_named_as_unreadable_inputs() {
     let walk = SharedWalk::new(&root, &settings);
     let entry = build_entry(&[("a#build", "h1", None)], &[]);
     let tasks = vec![build_summary_task("a#build", "h2", &[], None)];
-    let summary = RunSummary {
-        tasks,
-    };
+    let summary = RunSummary { tasks };
     let found = HashMismatch::find_in_summary(&entry, &summary).unwrap();
     let mismatch = found.with_input_changes(&walk, &summary).await;
     assert!(

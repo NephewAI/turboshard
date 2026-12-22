@@ -3,33 +3,22 @@
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
-use std::thread::JoinHandle;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use tokio::sync::mpsc::UnboundedSender;
 use turborepo_process::Command;
-use turborepo_query_api::QueryRun as _;
 use turborepo_run::Run;
-use turboshard_plan::{TaskHash, TaskKey};
+use turboshard_plan::TaskKey;
 
+mod fingerprints;
+mod outbox;
+
+use self::fingerprints::TaskFingerprints;
+use self::outbox::TraceOutbox;
 use super::finish::TraceFinisher;
-use super::format::TraceIdentity;
-use super::hazard::RecordedTrace;
-use super::key::TaskBasis;
 use super::paths::PathClassifier;
 use super::settings::{ShardTracing, TraceSettings, TraceUnavailable};
 use super::watched::WatchedTask;
 use crate::TurboError;
-use crate::graph::{TurboParts, to_task_key};
-
-/// What turbo's hashing says of one task.
-#[derive(Debug, Clone, Default)]
-struct TaskFingerprint {
-    /// The task's hash.
-    hash: Option<TaskHash>,
-    /// What the task runs, which its weak key comes from.
-    basis: Option<TaskBasis>,
-}
 
 /// What a recorder tracks while the run goes on.
 #[derive(Default)]
@@ -38,10 +27,8 @@ struct RecorderState {
     watching: BTreeMap<TaskKey, WatchedTask>,
     /// How many times each task's command was spawned.
     spawns: BTreeMap<TaskKey, usize>,
-    /// The traces that are being finished off the scheduler's thread.
-    finishing: Vec<JoinHandle<()>>,
-    /// Where finished traces go; `None` once the recorder is closed.
-    finished: Option<UnboundedSender<RecordedTrace>>,
+    /// The traces on their way out.
+    outbox: TraceOutbox,
 }
 
 /// # Trace Recorder
@@ -61,7 +48,7 @@ pub struct TraceRecorder {
     /// Builds each trace when its task exits.
     finisher: TraceFinisher,
     /// The hash and definition of each task, set once turbo's run is built.
-    hashes: OnceLock<BTreeMap<TaskKey, TaskFingerprint>>,
+    hashes: TaskFingerprints,
     /// The tasks being watched and the traces being finished.
     #[debug(skip)]
     state: Mutex<RecorderState>,
@@ -93,9 +80,9 @@ impl TraceRecorder {
             finisher: TraceFinisher::new(resolved),
             shim,
             settings,
-            hashes: OnceLock::new(),
+            hashes: TaskFingerprints::default(),
             state: Mutex::new(RecorderState {
-                finished: Some(finished),
+                outbox: TraceOutbox::open_outbox(finished),
                 ..RecorderState::default()
             }),
         }))
@@ -106,15 +93,9 @@ impl TraceRecorder {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// Whether the settings trace the task.
-    fn is_traced(&self, task: &TaskKey) -> bool {
-        self.settings.tasks.is_empty()
-            || self.settings.tasks.contains(&task.task)
-    }
-
     /// Makes `command` run with the shim when the task is traced.
     pub(crate) fn watch_task(&self, task: &TaskKey, command: &mut Command) {
-        if !self.is_traced(task) {
+        if !self.settings.is_traced(task) {
             return;
         }
         let watched = WatchedTask::start_watching(
@@ -138,16 +119,7 @@ impl TraceRecorder {
     /// Hashes the tasks of `run`, as the plan does, so that each trace is
     /// keyed when its task ends. Only the first call takes effect.
     pub(crate) async fn key_tasks(&self, run: &Run) -> Result<(), TurboError> {
-        let hashed = run.task_hashes().await?;
-        let keyed = hashed.iter().map(|(id, task)| {
-            let basis = task.parts.as_ref().map(|parts| TaskBasis {
-                definition: TurboParts(parts).to_plan_parts().definition,
-            });
-            let hash = task.hash.clone().map(TaskHash::from);
-            (to_task_key(id), TaskFingerprint { hash, basis })
-        });
-        self.hashes.set(keyed.collect()).ok();
-        Ok(())
+        self.hashes.record_hashes(run).await
     }
 
     /// Finishes the trace of a task whose command exited, off the thread that
@@ -157,43 +129,16 @@ impl TraceRecorder {
         let Some(watched) = state.watching.remove(task) else {
             return;
         };
-        let Some(finished) = state.finished.clone() else {
-            return;
-        };
         let spawns = state.spawns.get(task).copied().unwrap_or_default();
         let finisher = self.finisher.clone();
         let classifier = self.classifier.clone();
-        let identity = self.build_identity(task);
-        let fingerprint = self
-            .hashes
-            .get()
-            .and_then(|hashes| hashes.get(task))
-            .cloned()
-            .unwrap_or_default();
-        state.finishing.push(std::thread::spawn(move || {
+        let identity = self.settings.build_identity(task);
+        let fingerprint = self.hashes.find_fingerprint(task);
+        state.outbox.send_finished(move || {
             let log = watched.replay_logs(&classifier);
-            let recorded = finisher
-                .finish_trace(&log, succeeded, identity)
-                .complete_identity(
-                    fingerprint.hash,
-                    fingerprint.basis.as_ref(),
-                )
-                .mark_retries(spawns);
-            finished.send(recorded).ok();
-        }));
-    }
-
-    /// Builds the identity of a trace of `task`, without its hash and weak
-    /// key.
-    fn build_identity(&self, task: &TaskKey) -> TraceIdentity {
-        TraceIdentity {
-            task: task.clone(),
-            task_hash: None,
-            weak_key: None,
-            run: self.settings.run,
-            attempt: self.settings.attempt,
-            shard: self.settings.shard.clone(),
-        }
+            let recorded = finisher.finish_trace(&log, succeeded, identity);
+            fingerprint.complete_trace(recorded).mark_retries(spawns)
+        });
     }
 
     /// # Close Trace Stream
@@ -201,18 +146,8 @@ impl TraceRecorder {
     /// Waits for the traces still being finished, so that each is sent, then
     /// drops the sender. Tasks that end later go untraced.
     pub async fn close_traces(&self) {
-        let (handles, finished) = {
-            let mut state = self.lock_state();
-            (std::mem::take(&mut state.finishing), state.finished.take())
-        };
-        tokio::task::spawn_blocking(move || {
-            handles.into_iter().for_each(|handle| {
-                handle.join().ok();
-            });
-            drop(finished);
-        })
-        .await
-        .ok();
+        let closing = self.lock_state().outbox.take_outbox();
+        closing.close_outbox().await;
     }
 }
 

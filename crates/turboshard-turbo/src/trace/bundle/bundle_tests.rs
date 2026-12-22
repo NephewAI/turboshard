@@ -3,7 +3,6 @@
 use bolero::check;
 
 use super::*;
-use crate::trace::hazard::Hazard;
 
 #[test]
 fn a_bundle_reads_back_as_written() {
@@ -11,21 +10,6 @@ fn a_bundle_reads_back_as_written() {
         let text = bundle.encode_bundle().unwrap();
         assert_eq!(&TraceBundle::decode_bundle(&text).unwrap(), bundle);
     });
-}
-
-#[test]
-fn only_keyed_traces_without_hazards_are_bundled() {
-    check!().with_type::<(Trace, Vec<Hazard>)>().for_each(
-        |(trace, hazards)| {
-            let recorded = RecordedTrace {
-                trace: trace.clone(),
-                hazards: hazards.clone(),
-            };
-            let bundle = TraceBundle::bundle_uploadable(&[recorded]);
-            let kept = hazards.is_empty() && trace.identity.weak_key.is_some();
-            assert_eq!(bundle.traces.len(), usize::from(kept));
-        },
-    );
 }
 
 #[test]

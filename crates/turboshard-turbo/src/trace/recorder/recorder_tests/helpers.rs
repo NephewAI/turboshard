@@ -9,16 +9,15 @@ use tempfile::TempDir;
 use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
 use turbopath::AbsoluteSystemPathBuf;
 use turborepo_process::Command;
-use turboshard_plan::{
-    RunAttempt, RunId, ShardName, ShortHash, TaskKey, TaskName,
-};
+use turboshard_plan::{RunAttempt, RunId, ShardName, ShortHash, TaskKey};
 
 use crate::trace::RecordedTrace;
 use crate::trace::ShardTracing;
+use crate::trace::TaskBasis;
 use crate::trace::TestShim;
 use crate::trace::TraceSettings;
-use crate::trace::TaskBasis;
-use crate::trace::recorder::{TaskFingerprint, TraceRecorder};
+use crate::trace::recorder::TraceRecorder;
+use crate::trace::recorder::fingerprints::TaskFingerprint;
 
 /// The task every scenario runs.
 pub(super) const TASK: &str = "app#check";
@@ -121,7 +120,7 @@ impl TracedRepository {
         commit_all_tracked(dir.path());
         let shim = TestShim::build_test_shim().expect("the shim builds");
         let settings = TraceSettings {
-            tasks: tasks.iter().map(|name| TaskName::from(*name)).collect(),
+            tasks: tasks.iter().map(|name| (*name).into()).collect(),
             run: RunId(7),
             attempt: RunAttempt(1),
             shard: ShardName::from("linux-1"),
@@ -129,18 +128,7 @@ impl TracedRepository {
             scratch: scratch.path().to_path_buf(),
             tool_cache: tool_cache.map(Path::to_path_buf),
         };
-        let (finished, arriving) = unbounded_channel();
-        let tracing = ShardTracing { settings, finished };
-        let recorder = TraceRecorder::open_recorder(dir.path(), tracing)
-            .expect("the recorder opens");
-        let fingerprint = TaskFingerprint {
-            hash: None,
-            basis: Some(TaskBasis {
-                definition: ShortHash::from("abcd1234"),
-            }),
-        };
-        let task = TASK.parse::<TaskKey>().expect("a task");
-        recorder.hashes.set([(task, fingerprint)].into()).ok();
+        let (recorder, arriving) = open_keyed_recorder(dir.path(), settings);
         Self {
             dir,
             scratch,
@@ -279,6 +267,30 @@ impl TracedRepository {
             .expect("the recorder sends the task's trace");
         TracedRun { recorded }
     }
+}
+
+/// The traces a recorder sends.
+type Arriving = UnboundedReceiver<RecordedTrace>;
+
+/// Opens a recorder on `root`, with the scenarios' task keyed as turbo's
+/// hashing would key it.
+fn open_keyed_recorder(
+    root: &Path,
+    settings: TraceSettings,
+) -> (Arc<TraceRecorder>, Arriving) {
+    let (finished, arriving) = unbounded_channel();
+    let tracing = ShardTracing { settings, finished };
+    let recorder = TraceRecorder::open_recorder(root, tracing);
+    let recorder = recorder.expect("the recorder opens");
+    let fingerprint = TaskFingerprint {
+        hash: None,
+        basis: Some(TaskBasis {
+            definition: ShortHash::from("abcd1234"),
+        }),
+    };
+    let task = TASK.parse::<TaskKey>().expect("a task");
+    recorder.hashes.0.set([(task, fingerprint)].into()).ok();
+    (recorder, arriving)
 }
 
 /// Runs `git` with `args` in `dir`, and fails the test when it fails.

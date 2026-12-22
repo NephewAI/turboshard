@@ -2,8 +2,8 @@
 
 mod helpers;
 
-use turborepo_process::Command;
 use rstest::rstest;
+use turborepo_process::Command;
 
 use self::helpers::{TracedRepository, TracedRun};
 use crate::trace::{

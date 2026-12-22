@@ -70,10 +70,29 @@ impl std::fmt::Display for WeakKey {
     }
 }
 
+/// # Bundle Part Number
+///
+/// The place of a bundle among those that one shard stored, counted from 0
+/// without gaps, so that a reader takes parts until one is missing.
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, TypeGenerator,
+)]
+pub struct BundlePart(pub u32);
+
+impl BundlePart {
+    /// # Next Part Number
+    ///
+    /// The number that follows this one, which stays at the largest.
+    #[must_use]
+    pub const fn next_part(self) -> Self {
+        Self(self.0.saturating_add(1))
+    }
+}
+
 /// # Bundle Key
 ///
-/// Identifies one stored bundle of traces: the traces that one shard of one run
-/// attempt recorded.
+/// Identifies one stored bundle of traces: one part of the traces that one
+/// shard of one run attempt recorded.
 #[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
 pub struct BundleKey {
     /// The repository in `owner/name` form.
@@ -84,6 +103,8 @@ pub struct BundleKey {
     pub attempt: RunAttempt,
     /// The shard that recorded them.
     pub shard: ShardName,
+    /// Which of the shard's parts.
+    pub part: BundlePart,
 }
 
 impl BundleKey {
@@ -98,6 +119,7 @@ impl BundleKey {
             &self.run.0.to_string(),
             &self.attempt.0.to_string(),
             &self.shard.to_string(),
+            &self.part.0.to_string(),
         ])
     }
 }

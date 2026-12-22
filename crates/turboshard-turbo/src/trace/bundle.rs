@@ -1,18 +1,17 @@
-//! The traces of one shard, stored as a single entry so that a plan reads a
-//! run's traces with one request per shard.
+//! Several traces stored as a single entry, so that a plan reads a run's
+//! traces with few requests.
 
 use bolero_generator::{TypeGenerator, produce};
 use serde::{Deserialize, Serialize};
 
 use super::format::Trace;
-use super::hazard::RecordedTrace;
 use super::key::WeakKey;
 
 /// # Trace Bundle
 ///
-/// Every trace that one shard of one run attempt recorded and found fit to
-/// upload, plus the traces the plan carried forward into the run. It is stored
-/// as one JSON entry under a bundle key.
+/// Traces that one shard of one run attempt recorded and found fit to upload,
+/// or the traces the plan carried forward into the run. It is stored as one
+/// JSON entry under a bundle key.
 ///
 /// # Examples
 ///
@@ -33,21 +32,6 @@ pub struct TraceBundle {
 }
 
 impl TraceBundle {
-    /// # Bundle Uploadable Traces
-    ///
-    /// Bundles the traces of `recorded` that have no hazard and a weak key.
-    #[must_use]
-    pub fn bundle_uploadable(recorded: &[RecordedTrace]) -> Self {
-        Self {
-            traces: recorded
-                .iter()
-                .filter(|found| found.is_uploadable())
-                .filter(|found| found.trace.identity.weak_key.is_some())
-                .map(|found| found.trace.clone())
-                .collect(),
-        }
-    }
-
     /// # Encode Bundle
     ///
     /// Writes the bundle as compact JSON.

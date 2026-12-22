@@ -5,6 +5,7 @@ mod finish;
 mod report;
 mod run;
 mod settlement;
+mod traces;
 
 pub use self::report::ShardReport;
 pub(in crate::commands) use self::run::ShardRun;

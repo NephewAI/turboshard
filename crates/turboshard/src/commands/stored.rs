@@ -17,6 +17,7 @@ mod shard_entry;
 mod trace_store;
 
 pub(crate) use self::plan_caches::PlanCache;
+pub(crate) use self::trace_store::PartLimits;
 pub use self::trace_store::{RecentShards, TraceStore, UploadTally};
 
 use crate::environment::ProcessEnvironment;

@@ -60,10 +60,7 @@ impl<'a, Head: HeadView> TraceFinder<'a, Head> {
     #[must_use]
     pub fn find_in_bundle(mut self, bundle: StoredBundle) -> Self {
         let judging = self.judging;
-        self.read = bundle.traces.iter().fold(self.read, |read, trace| {
-            let length = u64::try_from(trace.text.get().len());
-            TraceBytes(read.0.saturating_add(length.unwrap_or(u64::MAX)))
-        });
+        self.read = bundle.traces.iter().fold(self.read, TraceBytes::add_trace);
         match judging.head.as_ref() {
             Some(head) => bundle
                 .traces

@@ -56,6 +56,11 @@ fn a_bundle_hash_tells_apart_every_part_of_the_key() {
             repository: format!("{}x", key.repository),
             ..key.clone()
         };
+        let other_part = BundleKey {
+            part: BundlePart(key.part.0.wrapping_add(1)),
+            ..key.clone()
+        };
+        assert_ne!(base, other_part.derive_bundle_hash());
         assert_ne!(base, other_run.derive_bundle_hash());
         assert_ne!(base, other_attempt.derive_bundle_hash());
         assert_ne!(base, other_repo.derive_bundle_hash());

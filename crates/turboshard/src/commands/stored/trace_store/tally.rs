@@ -1,7 +1,6 @@
 //! What became of the traces a shard offered to the cache.
 
 use bolero_generator::TypeGenerator;
-use turboshard_turbo::RecordedTrace;
 
 use crate::logging::PHASE_TARGET;
 
@@ -40,27 +39,12 @@ impl std::fmt::Display for UploadTally {
 }
 
 impl UploadTally {
-    /// Tallies a bundle that kept `kept` of the `traces` offered, and logs the
-    /// traces that stayed out.
-    pub(super) fn tally_bundle(traces: &[RecordedTrace], kept: usize) -> Self {
-        traces
-            .iter()
-            .filter(|recorded| !recorded.is_uploadable())
-            .for_each(|recorded| {
-                let hazards = recorded.describe_hazards();
-                tracing::info!(
-                    target: PHASE_TARGET,
-                    "trace of {} held back: {hazards}",
-                    recorded.trace.identity.task,
-                );
-            });
-        (0..traces.len()).fold(Self::default(), |tally, position| {
-            tally.count(if position < kept {
-                UploadOutcome::Stored
-            } else {
-                UploadOutcome::HeldBack
-            })
-        })
+    /// Logs the counts, unless no trace was offered.
+    pub(super) fn log_counts(self) -> Self {
+        if self != Self::default() {
+            tracing::info!(target: PHASE_TARGET, "{self}");
+        }
+        self
     }
 
     /// Counts one more trace with `outcome`.

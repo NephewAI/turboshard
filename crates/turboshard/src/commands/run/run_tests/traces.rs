@@ -4,7 +4,7 @@ use rstest::rstest;
 use tracing_subscriber::filter::LevelFilter;
 use turboshard_plan::PlanStore;
 
-use super::helpers::{CONFIG, PASS, RunCase, RunEvent};
+use super::helpers::{CONFIG, PASS, RunCase, RunEvent, WAITS};
 use crate::lib_tests::helpers::CaptureBuffer;
 use crate::logging::LoggingSetup;
 
@@ -57,4 +57,15 @@ fn a_shard_run_stores_the_traces_of_a_sampled_run_only(
     assert_eq!(mocks.commit.calls(), stored);
     let tally = format!("traces: {stored} stored, 0 held back, 0 failed");
     assert_eq!(seen.written_text().contains(&tally), stored > 0);
+}
+
+#[test]
+fn a_shard_still_running_has_stored_the_traces_of_its_finished_tasks() {
+    let config = format!("{CONFIG}traces:\n  record: 1/1\n");
+    let case = RunCase::open_with_config(&[PASS, WAITS], &config);
+    let entry = case.entry(&[]);
+    let finished = case.tasks(&[0]).pop_first().expect("a task");
+    let (found, ran) = case.read_traces_midway(&entry, &finished);
+    ran.expect("the shard passes");
+    assert!(found.matched.contains_key(&finished), "{:?}", found.missed);
 }

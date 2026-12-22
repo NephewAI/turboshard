@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use httpmock::{Method, Mock};
 use serde::Serialize;
@@ -16,7 +16,8 @@ use turboshard_plan::{
 };
 use turboshard_setups::protocol::{EntryFile, NameComparison};
 use turboshard_turbo::{
-    AbsoluteSystemPathBuf, GraphWalk, LoadOptions, TaskGraph, TestShim,
+    AbsoluteSystemPathBuf, GitHead, GraphWalk, LoadOptions, LoadedGraph,
+    TaskGraph, TestShim, TraceBytes, TraceFindings, TraceJudging,
     TurboSettings,
 };
 
@@ -25,6 +26,7 @@ use crate::commands::commands_tests::helpers::{
     run_case_on_runtime,
 };
 use crate::commands::run::shard::ShardRun;
+use crate::commands::stored::{PartLimits, RecentShards, TraceStore};
 use crate::commands::{
     CheckoutSetInputs, CheckoutWorkspace, PlanInputs, RunInputs, StoredPlan,
 };
@@ -108,6 +110,8 @@ pub(crate) enum Check {
     Fail,
     /// The script sleeps for three seconds, then succeeds.
     Slow,
+    /// The script succeeds once [`RunCase::release_waiting`] is called.
+    Waits,
 }
 
 /// What the tasks of a package need.
@@ -149,6 +153,12 @@ pub(crate) const FAIL: Package = Package {
 /// A package whose script takes three seconds and whose tasks need nothing.
 pub(crate) const SLOW: Package = Package {
     check: Check::Slow,
+    need: Need::Nothing,
+};
+
+/// A package whose script waits to be released and whose tasks need nothing.
+pub(crate) const WAITS: Package = Package {
+    check: Check::Waits,
     need: Need::Nothing,
 };
 
@@ -282,19 +292,7 @@ impl RunCase {
     /// first, with the hashes that turbo gives the committed workspace and the
     /// setups that it `needs`.
     pub(crate) fn entry(&self, needs: &[(&str, CapFlag)]) -> MatrixEntry {
-        let root = AbsoluteSystemPathBuf::try_from(self.origin.path())
-            .expect("an absolute path");
-        let options = LoadOptions {
-            tasks: vec![String::from("check")],
-            walk: GraphWalk::Shared,
-            affected_base: None,
-            settings: self.turbo_settings(),
-            staging: self.origin.path().to_path_buf(),
-            connections: None,
-        };
-        let loaded = run_case_on_runtime(TaskGraph::load_graph(root, options))
-            .expect("the runtime runs")
-            .expect("the graph loads");
+        let loaded = self.load_graph();
         let tasks = (0..self.packages)
             .flat_map(|at| self.tasks(&[at]))
             .zip((1..=self.packages).rev())
@@ -369,6 +367,23 @@ impl RunCase {
         fs::read_to_string(temp.join("late")).ok()
     }
 
+    /// Loads turbo's graph of the committed workspace.
+    pub(crate) fn load_graph(&self) -> LoadedGraph {
+        let root = AbsoluteSystemPathBuf::try_from(self.origin.path())
+            .expect("an absolute path");
+        let options = LoadOptions {
+            tasks: vec![String::from("check")],
+            walk: GraphWalk::Shared,
+            affected_base: None,
+            settings: self.turbo_settings(),
+            staging: self.origin.path().to_path_buf(),
+            connections: None,
+        };
+        run_case_on_runtime(TaskGraph::load_graph(root, options))
+            .expect("the runtime runs")
+            .expect("the graph loads")
+    }
+
     /// Builds the entry of a shard that runs every task and holds the `late`
     /// setup back for the tasks of the packages at `held`.
     pub(crate) fn entry_holding_late(&self, held: &[usize]) -> MatrixEntry {
@@ -390,6 +405,70 @@ impl RunCase {
     pub(crate) fn has_task_run(&self, at: usize) -> bool {
         let package = self.checkout_root().join(format!("packages/p{at}"));
         package.join("out/ok.txt").exists()
+    }
+
+    /// Opens what reads the traces of the shard that `entry` is.
+    fn open_watch(
+        &self,
+        environment: &ProcessEnvironment,
+        entry: &MatrixEntry,
+        loaded: LoadedGraph,
+    ) -> PlanWatch {
+        let staging = tempfile::tempdir().expect("a temporary directory");
+        let path = staging.path().to_owned();
+        let store = environment.open_trace_store(PlanStore::Turbo, path);
+        let run = &environment.guaranteed;
+        PlanWatch {
+            store: store.expect("a store"),
+            recent: [RecentShards {
+                run: run.run_id,
+                attempt: run.run_attempt,
+                shards: vec![entry.name.clone()],
+            }],
+            root: self.checkout_root(),
+            loaded,
+            _staging: staging,
+        }
+    }
+
+    /// Lets the scripts of [`WAITS`] packages end.
+    fn release_waiting(&self) {
+        let go = self.checkout_root().with_file_name("go");
+        fs::write(go, "").expect("the release file");
+    }
+
+    /// Runs `entry` with every trace in a part of its own, and reads the
+    /// stored traces as a plan does while the run still has a [`WAITS`] task
+    /// to finish. Gives what that found once it holds the task `wanted`, or
+    /// after half a minute, then releases the task and ends the run.
+    pub(crate) fn read_traces_midway(
+        &self,
+        entry: &MatrixEntry,
+        wanted: &TaskKey,
+    ) -> (TraceFindings, eyre::Result<()>) {
+        let variables = self.runner_variables(RunEvent::Unlisted);
+        let environment = self.build_environment(variables).expect("an env");
+        let inputs =
+            Self::build_inputs(entry, ShardList::Shards, PlanStore::Turbo);
+        let loaded = self.load_graph();
+        run_case_on_runtime(async {
+            let watch = self.open_watch(&environment, entry, loaded);
+            let workspace =
+                CheckoutWorkspace::try_from(&environment).expect("a workspace");
+            let mut shard =
+                ShardRun::new(&inputs, entry.clone(), workspace, &environment)
+                    .expect("a shard");
+            shard.part_limits = ONE_TRACE_PARTS;
+            let reading = async {
+                let found = watch.read_until_held(wanted).await;
+                self.release_waiting();
+                found
+            };
+            let (ran, found) =
+                futures::future::join(shard.execute_shard(), reading).await;
+            (found, ran)
+        })
+        .expect("a runtime")
     }
 
     /// Runs `entry` in the checkout with the step's `variables`, handing the
@@ -784,6 +863,10 @@ impl Package {
             Check::Pass => "mkdir -p out && echo ok > out/ok.txt",
             Check::Fail => "echo FAIL boom; exit 1",
             Check::Slow => "sleep 3 && mkdir -p out && echo ok > out/ok.txt",
+            Check::Waits => {
+                "until [ -e ../../../go ]; do sleep 0.05; done && \
+                 mkdir -p out && echo ok > out/ok.txt"
+            }
         };
         serde_json::json!({
             "name": name,
@@ -791,5 +874,50 @@ impl Package {
             "scripts": { "check": script },
         })
         .to_string()
+    }
+}
+
+/// Limits that store every trace in a part of its own.
+const ONE_TRACE_PARTS: PartLimits = PartLimits {
+    traces: 1,
+    bytes: TraceBytes(u64::MAX),
+};
+
+/// What a plan of a case's checkout reads the traces of its run with.
+struct PlanWatch {
+    /// The traces in the cache, staged apart from the shard's own.
+    store: TraceStore,
+    /// The run and shard to read.
+    recent: [RecentShards; 1],
+    /// The checkout.
+    root: PathBuf,
+    /// The graph of the workspace.
+    loaded: LoadedGraph,
+    /// Where the store stages what it fetches.
+    _staging: TempDir,
+}
+
+impl PlanWatch {
+    /// Reads the traces as a plan that missed `wanted` does, until they hold
+    /// for it or half a minute passed.
+    async fn read_until_held(&self, wanted: &TaskKey) -> TraceFindings {
+        let missed = BTreeSet::from([wanted.clone()]);
+        let began = Instant::now();
+        loop {
+            let judging = async {
+                TraceJudging::list_judging(
+                    GitHead::read_index(&self.root).ok(),
+                    self.loaded.packages.clone(),
+                    &self.loaded.graph.tasks,
+                    &missed,
+                )
+            };
+            let found =
+                self.store.read_recent_traces(&self.recent, judging).await;
+            let late = began.elapsed() > Duration::from_secs(30);
+            if found.matched.contains_key(wanted) || late {
+                return found;
+            }
+        }
     }
 }

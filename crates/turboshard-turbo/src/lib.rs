@@ -34,11 +34,11 @@ pub use tag_literal::{TaskTagLiteral, TurboJsonScope};
 #[cfg(feature = "mock")]
 pub use trace::TestShim;
 pub use trace::{
-    BlobId, BundleKey, DirectoryListing, FileRead, GitHead, Hazard, HeadView,
-    InstalledSets, LockClosures, ManifestFingerprint, ManifestRead,
+    BlobId, BundleKey, BundlePart, DirectoryListing, FileRead, GitHead, Hazard,
+    HeadView, InstalledSets, LockClosures, ManifestFingerprint, ManifestRead,
     MatchContext, MemoryHead, MissKind, MissPath, PackageResolution,
-    PackageVersion, PathIndex, RecordedTrace, StoredBundle, StoredTrace,
-    ShardTracing, TaskBasis, Trace, TraceBundle, TraceBytes, TraceFinder,
+    PackageVersion, PathIndex, RecordedTrace, ShardTracing, StoredBundle,
+    StoredTrace, TaskBasis, Trace, TraceBundle, TraceBytes, TraceFinder,
     TraceFindings, TraceIdentity, TraceJson, TraceJudging, TraceMatcher,
     TraceMiss, TraceRecorder, TraceSettings, TraceUnavailable, TraceVersion,
     WeakKey,

@@ -12,10 +12,12 @@ use crate::logging::LoggingSetup;
 /// Judges `total` bundles, the first `found` of which the cache held, and
 /// gives the log lines written.
 async fn log_progress(total: usize, found: usize) -> Vec<String> {
-    let (sender, receiver) = mpsc::channel(total.max(1));
+    let (sender, receiver) = mpsc::channel(total.saturating_mul(2).max(1));
     (0..total).for_each(|at| {
-        let bundle = (at < found).then(StoredBundle::default);
-        sender.try_send(bundle).unwrap();
+        if at < found {
+            sender.try_send(Some(StoredBundle::default())).unwrap();
+        }
+        sender.try_send(None).unwrap();
     });
     drop(sender);
     let seen = CaptureBuffer::default();

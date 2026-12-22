@@ -16,7 +16,7 @@ use crate::commands::run::setup_gate::SetupGate;
 use turboshard_setups::RunningSetups;
 use turboshard_turbo::{
     RecordedTrace, ShardOptions, ShardOutcome, ShardSignals, ShardTracing,
-    ShardTurboRun, TraceSettings,
+    ShardTurboRun,
 };
 
 /// The name of the environment variable that gives every task the shard's name.
@@ -40,14 +40,7 @@ impl ShardRun<'_> {
             &self.plan, &on, &provided, holds, contexts,
         );
         log.add_started_lines(&on);
-        let (finished, mut arriving) = mpsc::unbounded_channel();
-        let ran = self.run_tasks(&setups, &signals, finished).await;
-        setups.close_waiting_holds();
-        let mut traces = Vec::new();
-        while let Some(recorded) = arriving.recv().await {
-            traces.push(recorded);
-        }
-        self.store_traces(&traces).await;
+        let ran = Box::pin(self.run_storing_traces(&setups, &signals)).await;
         let settled = ShardSettlement::settle_shard(&ran, &setups, &on).await;
         let posts = setups.finish_posts(settled.status).await;
         let timings = setups.setup_timings().await;
@@ -58,43 +51,9 @@ impl ShardRun<'_> {
             .await
     }
 
-    /// Gives what the run traces when this run is one of the sampled ones, so
-    /// that every shard of a sampled run records together; `None` otherwise.
-    fn trace_settings(&self) -> Option<TraceSettings> {
-        let run = &self.environment.guaranteed;
-        self.traces.is_recording(run.run_id).then(|| TraceSettings {
-            tasks: self.traces.tasks.clone(),
-            run: run.run_id,
-            attempt: run.run_attempt,
-            shard: self.shard_entry().name.clone(),
-            shim: self.environment.trace_shim(),
-            scratch: self.workspace.temp.clone(),
-            tool_cache: self.environment.runner.tool_cache.clone(),
-        })
-    }
-
-    /// Stores the traces the shard recorded in the cache that holds the run's
-    /// plan. Storing is best effort: a cache that fails is logged, and the
-    /// shard's verdict does not change.
-    async fn store_traces(&self, traces: &[RecordedTrace]) {
-        if traces.is_empty() {
-            return;
-        }
-        let store = self.inputs.shard.0.plan.store;
-        let staging = self.workspace.temp.clone();
-        self.environment
-            .store_traces(
-                store,
-                staging,
-                &self.shard_entry().name,
-                traces,
-            )
-            .await;
-    }
-
     /// Runs the matrix entry's tasks in process, with the shard name in every
     /// task's environment.
-    async fn run_tasks(
+    pub(super) async fn run_tasks(
         &self,
         setups: &RunningSetups,
         signals: &ShardSignals,

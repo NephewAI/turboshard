@@ -3,8 +3,9 @@
 use std::path::PathBuf;
 
 use tokio::sync::mpsc::UnboundedSender;
-use turboshard_plan::{RunAttempt, RunId, ShardName, TaskName};
+use turboshard_plan::{RunAttempt, RunId, ShardName, TaskKey, TaskName};
 
+use super::format::TraceIdentity;
 use super::hazard::RecordedTrace;
 
 /// # Trace Unavailable Error
@@ -51,6 +52,24 @@ pub struct ShardTracing {
 }
 
 impl TraceSettings {
+    /// Whether the settings trace the task.
+    pub(super) fn is_traced(&self, task: &TaskKey) -> bool {
+        self.tasks.is_empty() || self.tasks.contains(&task.task)
+    }
+
+    /// Builds the identity of a trace of `task`, without its hash and weak
+    /// key.
+    pub(super) fn build_identity(&self, task: &TaskKey) -> TraceIdentity {
+        TraceIdentity {
+            task: task.clone(),
+            task_hash: None,
+            weak_key: None,
+            run: self.run,
+            attempt: self.attempt,
+            shard: self.shard.clone(),
+        }
+    }
+
     /// Returns the preload library, which fails when no library is named or
     /// the file is missing.
     pub(super) fn find_shim(&self) -> Result<PathBuf, TraceUnavailable> {

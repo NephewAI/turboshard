@@ -19,9 +19,9 @@ use turboshard_setups::protocol::{
     SourceLine,
 };
 use turboshard_turbo::{
-    AbsoluteSystemPathBuf, BundleKey, CapabilityReadiness, ExportsFuture,
-    RemoteCache, RunKey, SetupExports, ShardExit, ShardOptions, ShardSignals,
-    ShardTurboRun, StoredTrace, Trace, TurboSettings,
+    AbsoluteSystemPathBuf, BundleKey, BundlePart, CapabilityReadiness,
+    ExportsFuture, RemoteCache, RunKey, SetupExports, ShardExit, ShardOptions,
+    ShardSignals, ShardTurboRun, StoredTrace, Trace, TurboSettings,
 };
 
 use super::outcome::PlanOutcome;
@@ -405,6 +405,7 @@ impl PlanCase {
             run: run.run,
             attempt: run.attempt,
             shard: ShardName::from("(carried)"),
+            part: BundlePart::default(),
         };
         let bundle = run_case_on_runtime(async {
             let cache = PlanCache::Turbo(self.stored_cache());

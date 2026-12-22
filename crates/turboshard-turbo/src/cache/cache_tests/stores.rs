@@ -10,8 +10,8 @@ use crate::cache::{RemoteCache, RunKey};
 use crate::lib_tests::helpers::WrittenWorkspace;
 use crate::settings::TurboSettings;
 use crate::trace::{
-    BundleKey, StoredBundle, TaskBasis, Trace, TraceBundle, TraceIdentity,
-    TraceVersion, WeakKey,
+    BundleKey, BundlePart, StoredBundle, TaskBasis, Trace, TraceBundle,
+    TraceIdentity, TraceVersion, WeakKey,
 };
 
 #[rstest]
@@ -119,6 +119,17 @@ fn build_trace(run: RunId) -> Trace {
     }
 }
 
+/// Builds the key of the first part that a shard of run 42 stores.
+fn build_first_key(written: &WrittenWorkspace) -> BundleKey {
+    BundleKey {
+        repository: format!("owner/repo-{}", written.case),
+        run: RunId(42),
+        attempt: RunAttempt(1),
+        shard: ShardName::from("linux 1/2"),
+        part: BundlePart::default(),
+    }
+}
+
 /// Decodes every trace of `bundle`.
 fn decode_all(bundle: &StoredBundle) -> Vec<Trace> {
     bundle
@@ -134,12 +145,7 @@ async fn a_stored_bundle_reads_back_from_another_cache_under_its_own_key() {
     let bundle = TraceBundle {
         traces: vec![build_trace(RunId(42))],
     };
-    let key = BundleKey {
-        repository: format!("owner/repo-{}", written.case),
-        run: RunId(42),
-        attempt: RunAttempt(1),
-        shard: ShardName::from("linux 1/2"),
-    };
+    let key = build_first_key(&written);
     let first = RemoteCache::connect_remote_cache(
         &written.turbo_settings(),
         written.root_dir(),

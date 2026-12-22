@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 use turboshard_plan::{TaskKey, TaskList, WorkspaceLayout};
 
 use super::head::HeadView;
+use super::stored::StoredTrace;
 use super::wanted::TraceWanted;
 
 /// # Trace Bytes
@@ -12,6 +13,17 @@ use super::wanted::TraceWanted;
 /// A size in bytes of the JSON text of traces.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct TraceBytes(pub u64);
+
+impl TraceBytes {
+    /// # Add Trace Text
+    ///
+    /// Adds the size of the trace's JSON text, and stays at the largest.
+    #[must_use]
+    pub fn add_trace(self, trace: &StoredTrace) -> Self {
+        let length = u64::try_from(trace.text.get().len());
+        Self(self.0.saturating_add(length.unwrap_or(u64::MAX)))
+    }
+}
 
 /// # Trace Judging
 ///

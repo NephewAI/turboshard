@@ -11,9 +11,7 @@ use super::helpers::{
     run_quietly,
 };
 use crate::shard::ShardOptions;
-use crate::trace::{
-    ShardTracing, TaskBasis, TestShim, TraceSettings, WeakKey,
-};
+use crate::trace::{ShardTracing, TaskBasis, TestShim, TraceSettings, WeakKey};
 
 /// Settings that trace the tasks named `tasks`, or every task when empty, with
 /// shim logs under `scratch`.

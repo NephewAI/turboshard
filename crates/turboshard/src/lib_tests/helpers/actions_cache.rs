@@ -99,6 +99,32 @@ impl MockGithub {
         )
     }
 
+    /// Serves the lookup of the entry named `name` as a hit whose bytes are
+    /// `text`, and every other lookup as a miss.
+    pub(crate) fn serve_actions_cache_entry(
+        self,
+        name: &str,
+        text: &str,
+    ) -> Mock<'static> {
+        let archive = format!("/{}/archive", self.owner());
+        let location = format!("{}{archive}", Self::base_url());
+        Self::serve_route(Method::GET, &archive, |_, then| {
+            then.status(200).body(text);
+        });
+        let lookup = Self::serve_route(
+            Method::GET,
+            &self.actions_cache_path("/cache"),
+            |when, then| {
+                when.query_param_includes("keys", name);
+                then.status(200).json_body(
+                    serde_json::json!({ "archiveLocation": location }),
+                );
+            },
+        );
+        self.serve_actions_cache_miss();
+        lookup
+    }
+
     /// Serves the lookup of an entry as a miss.
     pub(crate) fn serve_actions_cache_miss(self) -> Mock<'static> {
         Self::serve_route(

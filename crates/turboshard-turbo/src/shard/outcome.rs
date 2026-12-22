@@ -2,6 +2,8 @@
 //! hash mismatched.
 
 use futures::future::OptionFuture;
+use turborepo_run::Run;
+use turborepo_signals::{ShutdownReason, SignalHandler};
 use turboshard_plan::{MatrixEntry, TaskHash};
 
 use super::hash_mismatch::{CauseReport, HashMismatch};
@@ -108,4 +110,22 @@ pub enum ShardExit {
     Interrupted,
     /// The plan's hashes differ from the ones turbo computed.
     HashMismatch,
+}
+
+impl ShardExit {
+    /// Runs turbo to completion, then reads whether a signal stopped it.
+    pub(super) async fn run_to_exit(
+        run: &Run,
+        signals: &SignalHandler,
+    ) -> Result<Self, TurboError> {
+        let code = run.run(None, false).await?;
+        signals.close().await;
+        let signalled =
+            signals.shutdown_reason() == Some(ShutdownReason::Signal);
+        Ok(match (code, signalled) {
+            (_, true) => Self::Interrupted,
+            (0, false) => Self::Passed,
+            _ => Self::TaskFailed,
+        })
+    }
 }

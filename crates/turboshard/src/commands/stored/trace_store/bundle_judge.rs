@@ -15,8 +15,8 @@ const PROGRESS_PARTS: usize = 10;
 
 /// # Bundle Progress
 ///
-/// How many of the bundles the reading is to settle have been dealt with, and
-/// when that crosses a tenth of them.
+/// How many of the shards' bundles the reading is to settle have been dealt
+/// with to their last part, and when that crosses a tenth of them.
 #[derive(Debug, Clone, Copy)]
 struct BundleProgress {
     /// The bundles dealt with, found or not.
@@ -71,11 +71,11 @@ impl BundleProgress {
 
 /// # Judge Arriving Bundles
 ///
-/// Takes the bundles from `receiver`, in the order they were sent, and judges
-/// each as `judging` resolves; a bundle that the cache does not hold arrives as
-/// `None`. Each bundle is dropped once judged, so only the bundles in flight
-/// are in memory. About every tenth of the `total` bundles it logs how much
-/// trace text it has read and how many tasks are settled.
+/// Takes the parts from `receiver`, in the order they were sent, and judges
+/// each as `judging` resolves; `None` ends a shard's bundle. Each part is
+/// dropped once judged, so only the parts in flight are in memory. About every
+/// tenth of the `total` bundles it logs how much trace text it has read and how
+/// many tasks are settled.
 pub(super) async fn judge_arriving<Head: HeadView>(
     receiver: mpsc::Receiver<Option<StoredBundle>>,
     total: usize,
@@ -89,13 +89,15 @@ pub(super) async fn judge_arriving<Head: HeadView>(
         })
         .fold(
             (TraceFinder::open_finder(&judging), progress),
-            |(finder, progress), bundle| {
-                let finder = bundle
-                    .into_iter()
-                    .fold(finder, TraceFinder::find_in_bundle);
-                let progress = progress.with_one_more();
-                progress.log_reached_tenth(&finder);
-                futures::future::ready((finder, progress))
+            |(finder, progress), part| {
+                let next = if let Some(part) = part {
+                    (finder.find_in_bundle(part), progress)
+                } else {
+                    let progress = progress.with_one_more();
+                    progress.log_reached_tenth(&finder);
+                    (finder, progress)
+                };
+                futures::future::ready(next)
             },
         )
         .await;

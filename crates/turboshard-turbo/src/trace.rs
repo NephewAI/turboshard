@@ -68,7 +68,7 @@ pub use hazard::{Hazard, RecordedTrace};
 pub use head::{GitHead, HeadView};
 pub use installed::InstalledSets;
 pub use judging::{TraceBytes, TraceJudging};
-pub use key::{BundleKey, TaskBasis, WeakKey};
+pub use key::{BundleKey, BundlePart, TaskBasis, WeakKey};
 pub use lock::LockClosures;
 pub use manifest::ManifestFingerprint;
 pub use matching::{MatchContext, TraceMatcher};

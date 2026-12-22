@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use turbopath::AbsoluteSystemPathBuf;
 use turborepo_run::{Run, builder::RunBuilder};
-use turborepo_signals::{ShutdownReason, SignalHandler};
+use turborepo_signals::SignalHandler;
 use turborepo_telemetry::events::command::CommandEventBuilder;
 use turboshard_plan::{EnvVar, MatrixEntry};
 
@@ -112,7 +112,7 @@ impl<'a> ShardTurboRun<'a> {
         self.open_batching(&run)
             .into_iter()
             .for_each(|broker| scheduler.set_batching(broker));
-        let exit = Box::pin(run_turbo_to_exit(&run, &signals.0)).await?;
+        let exit = Box::pin(ShardExit::run_to_exit(&run, &signals.0)).await?;
         let summary =
             SummaryPaths::list_summary_paths(self.root.as_std_path())?
                 .read_newest_since(&before)?;
@@ -142,19 +142,4 @@ impl<'a> ShardTurboRun<'a> {
         let (run, _analytics) = Box::pin(building).await?;
         Ok(run)
     }
-}
-
-/// Runs turbo to completion, then reads whether a signal stopped it.
-async fn run_turbo_to_exit(
-    run: &Run,
-    signals: &SignalHandler,
-) -> Result<ShardExit, TurboError> {
-    let code = run.run(None, false).await?;
-    signals.close().await;
-    let signalled = signals.shutdown_reason() == Some(ShutdownReason::Signal);
-    Ok(match (code, signalled) {
-        (_, true) => ShardExit::Interrupted,
-        (0, false) => ShardExit::Passed,
-        _ => ShardExit::TaskFailed,
-    })
 }
