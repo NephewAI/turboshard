@@ -38,6 +38,7 @@ turboshard-config = { path = "crates/turboshard-config" }
 turboshard-setups = { path = "crates/turboshard-setups" }
 turboshard-turbo = { path = "crates/turboshard-turbo" }
 # turborepo's crates, from the patched tree that the dev shell links.
+wax = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-wax" }
 turbopath = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-paths" }
 turborepo-api-client = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-api-client", default-features = false, features = ["rustls-tls"] }
 turborepo-cache = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-cache", default-features = false, features = ["rustls-tls"] }

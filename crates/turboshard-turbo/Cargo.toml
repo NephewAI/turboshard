@@ -33,6 +33,7 @@ turborepo-turbo-json = { workspace = true }
 turborepo-types = { workspace = true }
 turborepo-ui = { workspace = true }
 turborepo-vercel-api-mock = { workspace = true, optional = true }
+wax = { workspace = true }
 turboshard-plan = { workspace = true }
 
 [dev-dependencies]

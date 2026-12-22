@@ -36,6 +36,9 @@ pub enum MissKind {
     Lockfile,
     /// The task read a file that git does not track.
     UntrackedRead,
+    /// The task looked for, or saw, a path that another task declares as an
+    /// output, which the commit cannot vouch for.
+    UncheckedOutput,
 }
 
 impl std::fmt::Display for MissKind {
@@ -47,6 +50,7 @@ impl std::fmt::Display for MissKind {
             Self::PathAppeared => "path appeared",
             Self::Lockfile => "lockfile",
             Self::UntrackedRead => "untracked read",
+            Self::UncheckedOutput => "another task's output",
         })
     }
 }

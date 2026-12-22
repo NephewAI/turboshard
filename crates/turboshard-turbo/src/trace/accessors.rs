@@ -46,6 +46,13 @@ impl Trace {
         self.absent.iter().filter_map(|path| self.find_path(*path))
     }
 
+    /// # Hidden Paths
+    ///
+    /// Lists the paths the task listed that git ignores.
+    pub fn hidden_paths(&self) -> impl Iterator<Item = &str> {
+        self.hidden.iter().filter_map(|path| self.find_path(*path))
+    }
+
     /// # Executed Programs
     ///
     /// Lists the programs of the repository that the task ran.

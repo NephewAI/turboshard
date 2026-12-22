@@ -66,6 +66,20 @@ impl ListingCheck {
         self.ignored.is_ignored(path)
     }
 
+    /// Lists the directories of `log` that git ignores, and the listed names
+    /// it ignores, which a trace leaves out; not those the task wrote.
+    pub(super) fn list_hidden(&self, log: &AccessLog) -> BTreeSet<String> {
+        log.listings
+            .iter()
+            .flat_map(|(path, names)| {
+                let names = names.iter().map(|n| join_child(&path.0, n));
+                names.chain(std::iter::once(path.0.clone()))
+            })
+            .filter(|path| self.ignored.is_ignored(path))
+            .filter(|path| !log.written.contains(path))
+            .collect()
+    }
+
     /// Returns the log without the listings of ignored directories and with
     /// each other listing's ignored names left out.
     pub(super) fn drop_ignored(&self, log: &AccessLog) -> AccessLog {

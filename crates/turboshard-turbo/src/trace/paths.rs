@@ -103,20 +103,21 @@ impl PathClassifier {
 /// Whether the path runs through a `v<digits>/links` directory of pnpm's
 /// store into a `node_modules`.
 fn is_shared_store(parts: &[&str]) -> bool {
-    parts.windows(2).any(|pair| {
-        let [version, links] = pair else {
-            return false;
-        };
-        let numbered =
-            version.strip_prefix(STORE_VERSION).is_some_and(|rest| {
-                !rest.is_empty() && rest.chars().all(|c| c.is_ascii_digit())
-            });
-        numbered && *links == STORE_LINKS
-    }) && parts.contains(&MODULES_DIRECTORY)
+    parts
+        .iter()
+        .zip(parts.iter().skip(1))
+        .any(|(version, links)| {
+            let numbered =
+                version.strip_prefix(STORE_VERSION).is_some_and(|rest| {
+                    !rest.is_empty() && rest.chars().all(|c| c.is_ascii_digit())
+                });
+            numbered && *links == STORE_LINKS
+        })
+        && parts.contains(&MODULES_DIRECTORY)
 }
 
 /// Splits `text` into its components, resolving `.`, `..` and empty parts.
-fn normalise_components(text: &str) -> Vec<&str> {
+pub(super) fn normalise_components(text: &str) -> Vec<&str> {
     text.split('/')
         .filter(|part| !part.is_empty() && *part != CURRENT_DIRECTORY)
         .fold(Vec::new(), |mut parts, part| {

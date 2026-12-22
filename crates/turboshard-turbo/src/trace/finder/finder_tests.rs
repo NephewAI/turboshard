@@ -122,6 +122,7 @@ fn build_task(hash: &str, definition: &str) -> TurboTask {
         listing: ListingStatus::Listed,
         scope: AffectedScope::Affected,
         pass_through_env: Vec::new(),
+        outputs: Vec::new(),
     }
 }
 
@@ -171,6 +172,7 @@ fn record_trace(source: &str, run: u64, definition: &str, hash: &str) -> Trace {
         )],
         listings: Vec::new(),
         absent: Vec::new(),
+        hidden: Vec::new(),
         executables: Vec::new(),
         resolutions: vec![resolve("is-odd", "3.0.1"), resolve("ms", "2.1.3")],
     }

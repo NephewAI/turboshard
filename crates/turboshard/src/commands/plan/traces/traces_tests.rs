@@ -34,6 +34,7 @@ fn build_trace(name: &str, run: u64) -> Trace {
         reads: Vec::new(),
         listings: Vec::new(),
         absent: Vec::new(),
+        hidden: Vec::new(),
         executables: Vec::new(),
         resolutions: Vec::new(),
     }

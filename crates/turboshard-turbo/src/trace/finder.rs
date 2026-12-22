@@ -127,7 +127,11 @@ impl<'a, Head: HeadView> TraceFinder<'a, Head> {
                     self.judged.remove(&task).unwrap_or_else(Judged::start);
                 let layout = &self.judging.layout;
                 let judged = judged.judge_candidate(trace, |decoded| {
-                    self.checker.check_decoded(head, layout, &task, decoded)
+                    let outputs = &self.judging.outputs;
+                    let checker = &mut self.checker;
+                    checker
+                        .check_decoded(head, layout, &task, decoded)
+                        .and_then(|()| outputs.check_unseen(&task, decoded))
                 });
                 self.judged.insert(task, judged);
             }

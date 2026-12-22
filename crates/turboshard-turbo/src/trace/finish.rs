@@ -47,6 +47,7 @@ impl TraceFinisher {
         };
         let written = tracked.find_tracked(&log.written);
         let listings = ListingCheck::read_listings(&self.root, head, log);
+        let hidden = listings.list_hidden(log);
         let log = &tracked.drop_created(&listings.drop_ignored(log));
         let changed = self
             .find_changed_files(log)
@@ -55,7 +56,7 @@ impl TraceFinisher {
             .collect::<BTreeSet<String>>();
         let log = &log.with_tracked_listings(head);
         let failed = (!succeeded).then_some(Hazard::TaskFailed);
-        let (trace, unreadable) = self.build_trace(log, identity);
+        let (trace, unreadable) = self.build_trace(log, identity, &hidden);
         let inputs: BTreeSet<String> = changed
             .into_iter()
             .chain(unreadable)
@@ -92,6 +93,7 @@ impl TraceFinisher {
         &self,
         log: &AccessLog,
         identity: TraceIdentity,
+        hidden: &BTreeSet<String>,
     ) -> (Trace, Vec<String>) {
         let (hashed, unreadable): (Vec<_>, Vec<_>) = log
             .files
@@ -107,7 +109,7 @@ impl TraceFinisher {
             .collect();
         let unreadable = unreadable.into_iter().map(|(path, _)| path.0);
         (
-            TraceBuilder::new(identity).build_trace(log, blobs),
+            TraceBuilder::new(identity).build_trace(log, blobs, hidden),
             unreadable.collect(),
         )
     }

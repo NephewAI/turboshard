@@ -40,6 +40,7 @@ fn record_trace(case: &PlanCase, task: &Value) -> Trace {
         reads: vec![FileRead(first_path, blob)],
         listings: Vec::new(),
         absent: Vec::new(),
+        hidden: Vec::new(),
         executables: Vec::new(),
         resolutions: Vec::new(),
     }

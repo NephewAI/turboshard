@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 use turboshard_plan::{TaskKey, TaskList, WorkspaceLayout};
 
 use super::head::HeadView;
+use super::outputs::DeclaredOutputs;
 use super::stored::StoredTrace;
 use super::wanted::TraceWanted;
 
@@ -38,6 +39,8 @@ pub struct TraceJudging<Head> {
     pub(super) layout: WorkspaceLayout,
     /// The traces each task wants.
     pub(super) wanted: TraceWanted,
+    /// The outputs the tasks declare.
+    pub(super) outputs: DeclaredOutputs,
 }
 
 impl<Head> Default for TraceJudging<Head> {
@@ -46,6 +49,7 @@ impl<Head> Default for TraceJudging<Head> {
             head: None,
             layout: WorkspaceLayout::default(),
             wanted: TraceWanted::default(),
+            outputs: DeclaredOutputs::default(),
         }
     }
 }
@@ -62,7 +66,9 @@ impl<Head: HeadView> TraceJudging<Head> {
         tasks: &TaskList,
         missed: &BTreeSet<TaskKey>,
     ) -> Self {
+        let outputs = DeclaredOutputs::list_outputs(tasks, &layout);
         Self {
+            outputs,
             head,
             layout,
             wanted: TraceWanted::list_wanted(tasks, missed),

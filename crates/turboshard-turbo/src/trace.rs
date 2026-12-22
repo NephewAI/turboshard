@@ -28,6 +28,7 @@ mod log_hazards;
 mod matching;
 mod memory_head;
 mod miss;
+mod outputs;
 mod outside;
 mod paths;
 mod probe;

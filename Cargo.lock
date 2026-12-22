@@ -8236,6 +8236,7 @@ dependencies = [
  "turborepo-vercel-api-mock",
  "turboshard-plan",
  "turboshard-turbo",
+ "wax",
 ]
 
 [[package]]

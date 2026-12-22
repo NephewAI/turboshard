@@ -101,6 +101,7 @@ impl PlanRequest {
             tags: tags.clone(),
             package_tags: Vec::new(),
             pass_through_env: Vec::new(),
+            outputs: Vec::new(),
             ..task
         };
         let mut request = Self {

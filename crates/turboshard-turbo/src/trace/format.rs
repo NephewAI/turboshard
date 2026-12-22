@@ -134,6 +134,11 @@ pub struct Trace {
     /// The repository paths the task probed and found missing.
     #[generator(produce::<Vec<_>>().with().len(0usize..=3))]
     pub absent: Vec<PathIndex>,
+    /// The directories the task listed that git ignores, and the names git
+    /// ignores in them, which `listings` leaves out.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
+    pub hidden: Vec<PathIndex>,
     /// The programs of the repository that the task ran.
     #[generator(produce::<Vec<_>>().with().len(0usize..=3))]
     pub executables: Vec<PathIndex>,

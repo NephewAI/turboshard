@@ -50,6 +50,7 @@ fn build_task(
         listing: ListingStatus::Listed,
         scope: AffectedScope::Affected,
         pass_through_env: Vec::new(),
+        outputs: Vec::new(),
     }
 }
 
@@ -75,6 +76,7 @@ fn build_stored(
         reads: Vec::new(),
         listings: Vec::new(),
         absent: Vec::new(),
+        hidden: Vec::new(),
         executables: Vec::new(),
         resolutions: Vec::new(),
     };

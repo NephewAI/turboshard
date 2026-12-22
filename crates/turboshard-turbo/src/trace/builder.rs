@@ -51,6 +51,7 @@ impl TraceBuilder {
         mut self,
         log: &AccessLog,
         files: Vec<(RepoPath, BlobId)>,
+        hidden: &BTreeSet<String>,
     ) -> Trace {
         let reads = self.intern_files(files);
         let listings = log
@@ -64,6 +65,7 @@ impl TraceBuilder {
             })
             .collect();
         let absent = self.intern_all(&log.absent);
+        let hidden = self.intern_all(hidden);
         let executables = self.intern_all(&log.executables);
         Trace {
             version: TraceVersion::One,
@@ -72,6 +74,7 @@ impl TraceBuilder {
             reads,
             listings,
             absent,
+            hidden,
             executables,
             resolutions: log.resolutions.iter().cloned().collect(),
         }

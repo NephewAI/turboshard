@@ -146,6 +146,10 @@ pub struct TurboTask {
     /// overlay may set.
     #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
     pub pass_through_env: Vec<EnvVar>,
+    /// The globs of the files the task writes, from its package's directory
+    /// or from `$TURBO_ROOT$`.
+    #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
+    pub outputs: Vec<String>,
     /// The components of the task's hash, which a shard compares with its own
     /// to explain a hash mismatch. `None` means that turbo has no hash for the
     /// task.

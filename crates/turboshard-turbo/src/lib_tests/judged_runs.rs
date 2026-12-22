@@ -20,8 +20,9 @@ use crate::trace::{
 const TURBO_JSON: &str = r#"{
   "globalDependencies": [".node-version"],
   "tasks": {
-    "build": {},
+    "build": { "outputs": ["dist/**"] },
     "test": {
+      "outputs": ["coverage/**"],
       "inputs": ["src/**", "package.json", "run.sh"],
       "env": ["MODE"]
     }
@@ -40,6 +41,7 @@ fn write_tool_workspace(script: &str) -> WrittenWorkspace {
     std::fs::write(package.join("package.json"), manifest).unwrap();
     std::fs::write(package.join("run.sh"), script).unwrap();
     std::fs::write(package.join("src/a.ts"), "a\n").unwrap();
+    std::fs::write(package.join(".gitignore"), "dist/\n").unwrap();
     std::fs::write(written.root_dir().join(".node-version"), "24\n").unwrap();
     commit_all(&written.root_dir());
     written
@@ -153,4 +155,35 @@ async fn any_edit_of_another_manifest_leaves_a_trace_unmatched() {
     let found = judge_at_head(&written, &ran.trace).await;
     let key = written.key_task(0, "test");
     assert!(!found.matched.contains_key(&key), "{found:?}");
+}
+
+#[rstest]
+#[case::another_tasks_missing_output("test -e dist/x.js || true", false)]
+#[case::another_tasks_missing_output_directory("test -d dist || true", false)]
+#[case::its_own_missing_output("test -e coverage/x || true", true)]
+#[case::a_path_no_task_declares("test -e gone.js || true", true)]
+#[case::an_output_it_wrote_first(
+    "mkdir -p coverage && echo > coverage/y && cat coverage/y",
+    true
+)]
+#[case::a_listing_that_holds_an_ignored_output(
+    "mkdir dist && ls . > /dev/null",
+    false
+)]
+#[tokio::test(flavor = "multi_thread")]
+async fn another_tasks_output_that_is_not_in_the_commit_blocks_the_match(
+    #[case] script: &str,
+    #[case] holds: bool,
+) {
+    let written = write_tool_workspace(&format!("{script}\n"));
+    let ran = record_run(&written, &[]).await;
+    assert!(ran.is_uploadable(), "{:?}", ran.hazards);
+    let found = judge_at_head(&written, &ran.trace).await;
+    let key = written.key_task(0, "test");
+    assert_eq!(
+        found.matched.contains_key(&key),
+        holds,
+        "{:?}",
+        found.missed
+    );
 }

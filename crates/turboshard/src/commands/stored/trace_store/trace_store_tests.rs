@@ -114,6 +114,7 @@ fn build_trace(run: u64, keyed: bool) -> Trace {
         reads: Vec::new(),
         listings: Vec::new(),
         absent: Vec::new(),
+        hidden: Vec::new(),
         executables: Vec::new(),
         resolutions: Vec::new(),
     }
@@ -146,6 +147,7 @@ fn judge_missed(names: &[&str]) -> TraceJudging<MemoryHead> {
         listing: ListingStatus::Listed,
         scope: AffectedScope::Affected,
         pass_through_env: Vec::new(),
+        outputs: Vec::new(),
     };
     let keys: BTreeSet<TaskKey> =
         names.iter().map(|name| name.parse().unwrap()).collect();

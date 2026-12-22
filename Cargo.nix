@@ -27849,6 +27849,10 @@ rec {
             name = "turboshard-plan";
             packageId = "turboshard-plan";
           }
+          {
+            name = "wax";
+            packageId = "wax";
+          }
         ];
         devDependencies = [
           {

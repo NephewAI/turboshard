@@ -9,8 +9,8 @@ use turborepo_repository::package_graph::PackageName as TurboPackage;
 use turborepo_run::Run;
 use turborepo_task_id::TaskId;
 use turboshard_plan::{
-    CachePolicy, EnvVar, HashReason, ScriptPresence, TaskHash, TaskIndex,
-    TaskKey, TaskList, TaskTag, TurboTask,
+    CachePolicy, EnvVar, HashReason, ScriptPresence, TaskHash, TaskHashParts,
+    TaskIndex, TaskKey, TaskList, TaskTag, TurboTask,
 };
 
 use super::scope::RunScope;
@@ -97,10 +97,15 @@ impl<'a> RunReader<'a> {
             listing: self.scope.listing_status(id),
             scope: self.scope.affected_scope(&id.package),
             pass_through_env: passed.cloned().map(EnvVar::from).collect(),
-            parts: hash
-                .and_then(|hash| hash.parts.as_ref())
-                .map(|parts| TurboParts(parts).to_plan_parts()),
+            outputs: definition.outputs.inclusions.clone(),
+            parts: self.read_parts(id),
         })
+    }
+
+    /// Reads the components of the task's hash, when turbo has one.
+    fn read_parts(&self, id: &QueryTaskId) -> Option<TaskHashParts> {
+        let parts = self.hashes.get(id)?.parts.as_ref()?;
+        Some(TurboParts(parts).to_plan_parts())
     }
 
     /// Finds the positions in `keys` of the tasks that this task waits for.
