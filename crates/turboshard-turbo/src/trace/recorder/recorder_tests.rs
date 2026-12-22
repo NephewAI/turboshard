@@ -392,3 +392,26 @@ fn listing_tracked_files_records_what_git_tracks_below_where_it_started(
     assert_eq!(run.list_names("pkg"), Some(vec!["a.txt", "sub"]));
     assert!(wanted.iter().all(|path| trace.is_listing_whole(path)));
 }
+
+/// A program that asks for the type of a file it opened, naming no path.
+const TYPE_SOURCE: &str = r#"
+#define _GNU_SOURCE
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+int main(void) {
+  struct statx found;
+  int file = open("src/a.txt", O_RDONLY);
+  return (int)syscall(SYS_statx, file, "", AT_EMPTY_PATH, STATX_TYPE, &found);
+}
+"#;
+
+#[test]
+fn asking_about_an_open_file_is_no_blind_spot() {
+    let files = [("src/a.txt", "x\n"), ("type.c", TYPE_SOURCE)];
+    let repository = TracedRepository::open(&files, &[]);
+    let run = repository.run_script("cc -o type type.c && ./type");
+    assert_eq!(run.recorded.hazards, Vec::<Hazard>::new());
+    assert!(run.has_read("src/a.txt"));
+}

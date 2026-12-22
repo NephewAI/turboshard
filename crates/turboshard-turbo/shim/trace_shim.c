@@ -801,18 +801,25 @@ static int read_remote(pid_t pid, uint64_t at, void* out, size_t size) {
   return (int)n;
 }
 
-static void join_path(const struct seccomp_notif* req, int dirfd, uint64_t at,
-                      char* full, size_t size) {
+// Writes the absolute path that a call names, which stays empty when it cannot
+// be read. Returns 0 for a call that names no path: it asks about an open
+// descriptor, whose path the open logged.
+static int join_path(const struct seccomp_notif* req, int dirfd, uint64_t at,
+                     char* full, size_t size) {
   char path[PATH_MAX];
   full[0] = 0;
+  if (at == 0)
+    return 0;
   int n = read_remote(req->pid, at, path, sizeof path - 1);
   if (n <= 0)
-    return;
+    return 1;
   path[n] = 0;
   path[strnlen(path, (size_t)n)] = 0;
+  if (path[0] == 0)
+    return 0;
   if (path[0] == '/') {
     snprintf(full, size, "%s", path);
-  } else if (path[0]) {
+  } else {
     char link[64], base[PATH_MAX];
     if (dirfd == AT_FDCWD)
       snprintf(link, sizeof link, "/proc/%u/cwd", (unsigned)req->pid);
@@ -825,6 +832,7 @@ static void join_path(const struct seccomp_notif* req, int dirfd, uint64_t at,
       snprintf(full, size, "%s/%s", base, path);
     }
   }
+  return 1;
 }
 
 static void fd_path(const struct seccomp_notif* req, int fd, char* full,
@@ -897,8 +905,7 @@ static char decode_call(const struct seccomp_notif* req, char* full,
   } else {
     return 0;
   }
-  join_path(req, dirfd, path, full, size);
-  return kind;
+  return join_path(req, dirfd, path, full, size) ? kind : 0;
 }
 
 // Logs the next call that the filter paused, and lets it go on. Each new line
