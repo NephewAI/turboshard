@@ -1,5 +1,0 @@
----
-source: crates/turboshard/src/commands/plan/plan_tests/fleets.rs
-expression: "lines.join(\"\\n\")"
----
- INFO fleet f0: 0 runners visible: check the token's scope, reserve 0 → 0 free (token from the run)
