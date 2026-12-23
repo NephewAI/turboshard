@@ -89,7 +89,7 @@ impl TraceBuilder {
         let hidden = self.intern_all(&extras.hidden);
         let executables = self.intern_all(&log.executables);
         Trace {
-            version: TraceVersion::Three,
+            version: TraceVersion::Four,
             identity: self.identity,
             paths: self.table.into_paths(),
             reads,
@@ -103,7 +103,6 @@ impl TraceBuilder {
                 .as_ref()
                 .map(|read| read.manifest.clone()),
             executables,
-            resolutions: log.resolutions.iter().cloned().collect(),
         }
     }
 }

@@ -1,10 +1,11 @@
 //! What a pnpm lockfile says each link leads to.
 
 use super::blob::BlobId;
+use super::declared_programs::DeclaredPrograms;
 use super::hoisted_links::HoistedLinks;
 use super::link_read::LinkBase;
 use super::lock_document::{EntryKey, LockDocument};
-use super::lookup::EVERY_NAME;
+use super::lookup::{EVERY_NAME, PROGRAMS};
 
 /// # Lock Edges
 ///
@@ -15,21 +16,28 @@ pub(super) struct LockEdges {
     document: LockDocument,
     /// What pnpm hoists.
     pub(super) hoisted: HoistedLinks,
+    /// Which packages have programs.
+    programs: DeclaredPrograms,
     /// The id of the lockfile's text.
     text: BlobId,
 }
 
 impl LockEdges {
-    /// Reads the last document that lists importers, or `None` when the text
-    /// is not a lockfile.
-    pub(super) fn parse_edges(text: &str) -> Option<Self> {
+    /// Reads the last document that lists importers, whose manifests `read`
+    /// gives by their path in the repository. The result is `None` when the
+    /// text is not a lockfile.
+    pub(super) fn parse_edges(
+        text: &str,
+        read: impl Fn(&str) -> Option<String>,
+    ) -> Option<Self> {
         let options = serde_saphyr::options! { budget: None };
         serde_saphyr::from_multiple_with_options::<LockDocument>(text, options)
             .ok()?
             .into_iter()
             .rfind(|document| !document.importers.is_empty())
-            .map(|document| Self {
+            .map(|mut document| Self {
                 hoisted: HoistedLinks::from_document(&document),
+                programs: DeclaredPrograms::take_programs(&mut document, read),
                 document,
                 text: BlobId::hash_bytes(text.as_bytes()),
             })
@@ -71,6 +79,14 @@ impl LockEdges {
             LinkBase::WholeLockfile => Some(self.text.to_string()),
             LinkBase::HoistedChoice => {
                 self.hoisted.find_choice(name).map(str::to_owned)
+            }
+            LinkBase::Importer(_)
+            | LinkBase::Snapshot(_)
+            | LinkBase::Hoisted
+                if name == PROGRAMS =>
+            {
+                let declared = self.document.list_declared(base);
+                self.programs.join_declared(base, declared)
             }
             LinkBase::Importer(_)
             | LinkBase::Snapshot(_)

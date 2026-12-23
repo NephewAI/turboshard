@@ -35,8 +35,7 @@ pub use tag_literal::{TaskTagLiteral, TurboJsonScope};
 pub use trace::TestShim;
 pub use trace::{
     BlobId, BundleKey, BundlePart, DirectoryListing, FileRead, GitHead, Hazard,
-    HeadView, InstalledSets, LockClosures, MemoryHead, MissKind, MissPath,
-    PackageResolution, PackageVersion, PathIndex, RecordedTrace,
+    HeadView, MemoryHead, MissKind, MissPath, PathIndex, RecordedTrace,
     RunnerManifest, ShardTracing, StoredBundle, StoredTrace, TaskBasis, Trace,
     TraceBytes, TraceFinder, TraceFindings, TraceIdentity, TraceJson,
     TraceJudging, TraceMiss, TraceRecorder, TraceSettings, TraceUnavailable,

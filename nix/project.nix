@@ -118,7 +118,6 @@ _: {
       "turborepo-cache"
       "turborepo-config"
       "turborepo-engine"
-      "turborepo-lockfiles"
       "turborepo-log"
       "turborepo-process"
       "turborepo-query-api"

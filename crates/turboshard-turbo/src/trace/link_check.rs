@@ -6,7 +6,7 @@ use std::path::Path;
 use super::disk_link::DiskLink;
 use super::installed_lock::InstalledLock;
 use super::link_read::{LINKED, LinkBase, LinkRead};
-use super::lookup::{EVERY_NAME, LinkLookup};
+use super::lookup::{LinkLookup, PROGRAMS};
 
 /// What of the lockfile decides a link.
 enum LinkScope {
@@ -71,6 +71,9 @@ impl InstalledLock {
         if !link.is_present {
             return Some(LinkScope::Directory(from));
         }
+        if name == PROGRAMS {
+            return Some(LinkScope::from_listing(from, true));
+        }
         if let Some(version) = self.edges.find_declared(&from, name) {
             version
                 .strip_prefix(LINKED)
@@ -120,7 +123,9 @@ impl InstalledLock {
             LinkScope::Package(directory) => {
                 return LinkRead::from_package(name, &directory);
             }
-            LinkScope::WholeLockfile => (LinkBase::WholeLockfile, EVERY_NAME),
+            LinkScope::WholeLockfile => {
+                return LinkRead::from_lockfile(&self.edges);
+            }
         };
         let answer = self.edges.answer_lookup(&from, name);
         let name = name.to_owned();

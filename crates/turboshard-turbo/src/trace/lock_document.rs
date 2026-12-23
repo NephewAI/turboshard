@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 
 use serde::Deserialize;
 
+use super::declared_programs::PackageEntry;
 use super::link_read::LinkBase;
 
 /// The key of the root in the lockfile's importers.
@@ -67,6 +68,8 @@ pub(super) struct InstalledLink<'a> {
 pub(super) struct LockDocument {
     /// The workspace's directories.
     pub(super) importers: BTreeMap<EntryKey, ImporterEntry>,
+    /// The package versions, by key without patch and peers.
+    pub(super) packages: BTreeMap<EntryKey, PackageEntry>,
     /// The installed instances.
     pub(super) snapshots: BTreeMap<EntryKey, SnapshotEntry>,
 }

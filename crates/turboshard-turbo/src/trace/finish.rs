@@ -83,10 +83,12 @@ impl TraceFinisher {
         listings: &ListingCheck,
     ) -> (TraceExtras, Vec<Hazard>) {
         let read = || InstalledLock::read_installed(&self.root);
-        let lock = (!log.links.is_empty())
+        let has_loaded = !log.links.is_empty() || !log.resolutions.is_empty();
+        let lock = has_loaded
             .then(|| self.lock.get_or_init(read).as_ref())
             .flatten();
-        let looked = RecordedLinks::record_links(lock, &self.root, &log.links);
+        let looked = RecordedLinks::record_links(lock, &self.root, &log.links)
+            .with_unexplained(lock, &log.resolutions);
         let mut hidden = listings.list_hidden(log);
         hidden.extend(log.written.iter().cloned());
         let extras = TraceExtras {

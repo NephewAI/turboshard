@@ -45,7 +45,6 @@ turborepo-cache = { path = ".enter-the-dev-shell/turborepo-patched/crates/turbor
 turborepo-config = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-config" }
 turborepo-engine = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-engine" }
 globwalk = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-globwalk" }
-turborepo-lockfiles = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-lockfiles" }
 turborepo-log = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-log" }
 turborepo-query-api = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-query-api" }
 turborepo-repository = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-repository" }

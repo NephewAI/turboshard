@@ -1,70 +1,72 @@
-//! Which installed packages a recorded link leads to.
+//! Which installed instances a recorded link leads to.
 
 use super::*;
-use crate::trace::resolution::PackageVersion;
+
+/// The directory of links of the package in `app`.
+fn app_base() -> LinkBase {
+    LinkBase::Importer("app".to_owned())
+}
 
 #[rstest::rstest]
-#[case::declared(LinkBase::Importer("app".into()), "a=1.0.0", true)]
+#[case::declared(app_base(), "a=1.0.0", &["a@1.0.0"])]
 #[case::declared_with_peers(
-    LinkBase::Snapshot("b@1.0.0".into()),
+    LinkBase::Snapshot("b@1.0.0".to_owned()),
     "a=1.0.0(c@2.0.0(d@1.0.0))",
-    true
+    &["a@1.0.0(c@2.0.0(d@1.0.0))"]
 )]
-#[case::among_all_that_is_declared(
-    LinkBase::Importer("app".into()),
+#[case::all_that_is_declared(
+    app_base(),
     "@x/b=3.0.0 a=1.0.0",
-    true
+    &["@x/b@3.0.0", "a@1.0.0"]
 )]
 #[case::declared_under_another_name(
-    LinkBase::Importer("app".into()),
+    app_base(),
     "b=a@1.0.0(c@2.0.0)",
-    true
-)]
-#[case::hoisted_by_choice(LinkBase::HoistedChoice, "a@1.0.0(c@2.0.0)", true)]
-#[case::whatever_the_lockfile_installs(LinkBase::WholeLockfile, "f00d", true)]
-#[case::another_version(LinkBase::Importer("app".into()), "a=1.0.1", false)]
-#[case::another_choice(LinkBase::HoistedChoice, "a@1.0.1", false)]
-#[case::another_name(LinkBase::Importer("app".into()), "b=1.0.0", false)]
-#[case::another_package_under_its_name(
-    LinkBase::Importer("app".into()),
-    "a=b@1.0.0",
-    false
-)]
-#[case::only_a_peer_of_the_link(
-    LinkBase::Importer("app".into()),
-    "b=2.0.0(a@1.0.0)",
-    false
+    &["a@1.0.0(c@2.0.0)"]
 )]
 #[case::a_patched_one(
-    LinkBase::Importer("app".into()),
-    "a=1.0.0(patch_hash=0123456789abcdef0)",
-    false
+    app_base(),
+    "a=1.0.0(patch_hash=0123)",
+    &["a@1.0.0(patch_hash=0123)"]
 )]
-#[case::one_of_several_instances(LinkBase::Hoisted, "a@1.0.0 a@2.0.0", false)]
-#[case::a_patched_instance_of_several(
+#[case::hoisted_by_choice(
+    LinkBase::HoistedChoice,
+    "a@1.0.0(c@2.0.0)",
+    &["a@1.0.0(c@2.0.0)"]
+)]
+#[case::the_whole_lockfile(LinkBase::WholeLockfile, "f00d", &[])]
+#[case::one_of_several(LinkBase::Hoisted, "a@1.0.0 a@2.0.0", &[])]
+#[case::one_of_several_patched(
     LinkBase::Hoisted,
     "a@1.0.0(patch_hash=ab) a@2.0.0",
-    false
+    &[]
 )]
-#[case::a_workspace_package(LinkBase::HoistedChoice, "link:libs/a", false)]
-fn a_link_leads_to_the_version_it_names(
+fn a_link_leads_to_the_instances_it_names(
     #[case] from: LinkBase,
     #[case] answer: &str,
-    #[case] leads: bool,
+    #[case] targets: &[&str],
 ) {
     let link = LinkRead {
         from,
         name: "a".to_owned(),
         answer: Some(answer.to_owned()),
     };
-    let package = PackageResolution {
-        name: "a".to_owned(),
-        version: PackageVersion("1.0.0".to_owned()),
-    };
-    assert_eq!(link.leads_to(&package), leads);
-    let absent = LinkRead {
-        answer: None,
-        ..link
-    };
-    assert!(!absent.leads_to(&package));
+    assert_eq!(link.list_targets(), targets);
+    let answer = None;
+    let absent = LinkRead { answer, ..link };
+    assert_eq!(absent.list_targets(), Vec::<String>::new());
+}
+
+#[rstest::rstest]
+#[case::beside("app", "../lib", "lib")]
+#[case::below("libs/ui", "./parts", "libs/ui/parts")]
+#[case::from_the_root("", "libs/ui", "libs/ui")]
+#[case::to_the_root("libs/ui", "../..", "")]
+fn a_link_into_the_workspace_leads_to_a_directory(
+    #[case] from: &str,
+    #[case] path: &str,
+    #[case] wanted: &str,
+) {
+    let base = LinkBase::Importer(from.to_owned());
+    assert_eq!(base.resolve_link(path).0, wanted);
 }

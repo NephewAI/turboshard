@@ -66,7 +66,7 @@ snapshots:
   a@{version}: {{}}
 "
     );
-    let edges = LockEdges::parse_edges(&lockfile);
+    let edges = LockEdges::parse_edges(&lockfile, |_| None);
     let trace = build_trace(vec![LinkRead {
         from: LinkBase::HoistedChoice,
         name: "a".to_owned(),
@@ -137,7 +137,7 @@ fn check_workspace(
 snapshots: {{a@1.0.0: {{}}}}
 "
     );
-    let edges = LockEdges::parse_edges(&lockfile);
+    let edges = LockEdges::parse_edges(&lockfile, |_| None);
     let layout = WorkspaceLayout {
         dirs: [(package.into(), directory.to_owned())].into(),
         ..WorkspaceLayout::default()

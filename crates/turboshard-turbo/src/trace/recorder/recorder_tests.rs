@@ -7,11 +7,9 @@ use rstest::rstest;
 use turborepo_process::Command;
 
 use self::helpers::{TracedRepository, TracedRun};
+use crate::trace::link_read::{LinkBase, LinkRead};
 use crate::trace::test_shim::TestShim;
-use crate::trace::{
-    Hazard, PackageResolution, PackageVersion, ShardTracing, TraceRecorder,
-    TraceSettings,
-};
+use crate::trace::{Hazard, ShardTracing, TraceRecorder, TraceSettings};
 use turboshard_plan::{RunAttempt, RunId, ShardName, TaskKey};
 
 /// The blob id git gives the text `hello` and a newline.
@@ -171,6 +169,11 @@ fn a_task_leaves_the_trace_of_what_it_touched(
     "cat src/a.txt > /dev/null; exit 3",
     &[Hazard::TaskFailed],
 )]
+#[case::loads_a_package_that_no_lockfile_lists(
+    &[(STORED_PROGRAM, "module.exports = 1;\n")], &[],
+    "cat node_modules/.pnpm/x@1.0.0/node_modules/x/run.js > /dev/null",
+    &[Hazard::UnansweredLink("pnpm-lock.yaml".to_owned())],
+)]
 fn a_trace_is_uploadable_only_without_hazards(
     #[case] files: &[(&str, &str)],
     #[case] tracked: &[&str],
@@ -183,34 +186,63 @@ fn a_trace_is_uploadable_only_without_hazards(
     assert_eq!(run.recorded.is_uploadable(), wanted.is_empty());
 }
 
-#[test]
-fn node_modules_reads_collapse_to_the_package_version() {
-    let package = "node_modules/.pnpm/x@1.0.0/node_modules/x";
-    let manifest = format!("{package}/package.json");
-    let entry = format!("{package}/index.js");
+/// A program of an installed package.
+const STORED_PROGRAM: &str = "node_modules/.pnpm/x@1.0.0/node_modules/x/run.js";
+
+/// A lockfile whose `app` declares `tool`, of which there are two instances.
+const TOOL_LOCKFILE: &str = "importers:
+  app: {dependencies: {tool: {version: 1.0.0(p@1.0.0)}}}
+  other: {dependencies: {tool: {version: 1.0.0(p@2.0.0)}}}
+packages: {tool@1.0.0: {hasBin: true}}
+snapshots: {tool@1.0.0(p@1.0.0): {}, tool@1.0.0(p@2.0.0): {}}
+";
+/// The program of the instance that `app` declares.
+const TOOL_PROGRAM: &str =
+    "node_modules/.pnpm/tool@1.0.0_p@1.0.0/node_modules/tool/run.js";
+
+#[rstest]
+#[case::through_its_link(
+    "node app/node_modules/tool/run.js",
+    LinkBase::Importer("app".to_owned()),
+    "tool"
+)]
+#[case::through_its_launcher(
+    "sh app/node_modules/.bin/tool",
+    LinkBase::Importer("app".to_owned()),
+    ".bin"
+)]
+#[case::by_its_path_in_the_store(
+    "node node_modules/.pnpm/tool@1.0.0_p@1.0.0/node_modules/tool/run.js",
+    LinkBase::WholeLockfile,
+    "*"
+)]
+fn a_loaded_package_leaves_the_link_that_leads_to_it(
+    #[case] script: &str,
+    #[case] from: LinkBase,
+    #[case] name: &str,
+) {
+    let launcher = format!("exec node {TOOL_PROGRAM}\n");
     let files = [
-        (
-            &*manifest,
-            r#"{"name":"x","version":"1.0.0","main":"index.js"}"#,
-        ),
-        (&*entry, "module.exports = 1;\n"),
-        ("app/index.js", "require('x');\n"),
+        ("pnpm-lock.yaml", TOOL_LOCKFILE),
+        (TOOL_PROGRAM, "module.exports = 1;\n"),
+        ("app/node_modules/.bin/tool", &*launcher),
     ];
     let repository = TracedRepository::open(&files, &[]);
-    let installed = "../../node_modules/.pnpm/x@1.0.0/node_modules/x";
-    repository.link_file(installed, "app/node_modules/x");
-    let run = repository.run_script("node app/index.js");
+    let store = "../../node_modules/.pnpm/tool@1.0.0_p@1.0.0";
+    let target = format!("{store}/node_modules/tool");
+    repository.link_file(&target, "app/node_modules/tool");
+    let run = repository.run_script(script);
     let trace = &run.recorded.trace;
-    let wanted = PackageResolution {
-        name: "x".to_owned(),
-        version: PackageVersion("1.0.0".to_owned()),
-    };
-    assert_eq!(trace.resolutions, vec![wanted]);
+    assert!(run.recorded.is_uploadable(), "{:?}", run.recorded.hazards);
+    let found = |link: &LinkRead| link.from == from && link.name == name;
+    assert!(trace.links.iter().any(found), "{:?}", trace.links);
+    let is_whole = |link: &LinkRead| link.from == LinkBase::WholeLockfile;
+    let whole = trace.links.iter().any(is_whole);
+    assert_eq!(whole, from == LinkBase::WholeLockfile);
     let inside = |path: &str| path.contains("node_modules");
     assert!(trace.read_files().all(|(path, _)| !inside(path)));
     assert!(trace.absent_paths().all(|path| !inside(path)));
     assert!(trace.listed_directories().all(|(path, _)| !inside(path)));
-    assert!(trace.read_files().any(|(path, _)| path == "app/index.js"));
 }
 
 #[test]

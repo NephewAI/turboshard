@@ -9,6 +9,10 @@ use super::resolution::{MODULES_DIRECTORY, PNPM_STORE, PackageResolution};
 /// The name that stands for every link of a directory, or of a scope.
 pub(super) const EVERY_NAME: &str = "*";
 
+/// The directory of links that holds a launcher for each program of what is
+/// declared there. As a name, it stands for all of them.
+pub(super) const PROGRAMS: &str = ".bin";
+
 /// The `node_modules` directory a link was looked for in.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, TypeGenerator)]
 pub(crate) enum LookupBase {
@@ -28,7 +32,8 @@ type BasedPath<'a, 'b> = (LookupBase, &'a [&'b str]);
 pub(crate) struct LinkLookup {
     /// The directory of links.
     pub(crate) base: LookupBase,
-    /// The package's name, `*` for all, or `@scope/*` for a whole scope.
+    /// The package's name, `*` for all, `@scope/*` for a whole scope, or `.bin`
+    /// for the programs.
     pub(crate) name: String,
 }
 
@@ -66,11 +71,13 @@ impl LinkLookup {
     }
 
     /// Reads the name a path below a directory of links asks for; none for
-    /// the tools' own dot entries.
+    /// the tools' own dot entries but the programs.
     fn read_name(rest: &[&str]) -> Option<String> {
         match rest {
             [] => Some(EVERY_NAME.to_owned()),
-            [first, ..] if first.starts_with('.') => None,
+            [first, ..] if first.starts_with('.') => {
+                (*first == PROGRAMS).then(|| PROGRAMS.to_owned())
+            }
             [scope] if scope.starts_with('@') => {
                 Some(format!("{scope}/{EVERY_NAME}"))
             }

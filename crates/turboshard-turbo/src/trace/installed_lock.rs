@@ -45,7 +45,8 @@ impl InstalledLock {
     /// Reads the lockfile of the repository at `root`.
     pub(super) fn read_installed(root: &Path) -> Option<Self> {
         let text = std::fs::read_to_string(root.join(LOCKFILE)).ok()?;
-        let edges = LockEdges::parse_edges(&text)?;
+        let read = |path: &str| std::fs::read_to_string(root.join(path)).ok();
+        let edges = LockEdges::parse_edges(&text, read)?;
         let state = std::fs::read_to_string(root.join(MODULES_STATE))
             .ok()
             .and_then(|text| {

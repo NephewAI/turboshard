@@ -21,8 +21,8 @@ use crate::trace::format::{
 use crate::trace::head::GitHead;
 use crate::trace::judging::TraceJudging;
 use crate::trace::key::{TaskBasis, WeakKey};
+use crate::trace::link_read::{LinkBase, LinkRead};
 use crate::trace::miss::{MissKind, TraceMiss};
-use crate::trace::resolution::{PackageResolution, PackageVersion};
 use crate::trace::stored::{StoredBundle, StoredTrace};
 use turboshard_plan::{TaskList, WorkspaceLayout};
 
@@ -140,15 +140,16 @@ fn build_layout() -> WorkspaceLayout {
     }
 }
 
-fn resolve(name: &str, version: &str) -> PackageResolution {
-    PackageResolution {
-        name: name.to_owned(),
-        version: PackageVersion(version.to_owned()),
+/// The link through which `ui` loads `is-odd` at `version`.
+fn link_odd(version: &str) -> LinkRead {
+    LinkRead {
+        from: LinkBase::Importer("libs/ui".to_owned()),
+        name: "is-odd".to_owned(),
+        answer: Some(format!("is-odd={version}")),
     }
 }
 
-/// A trace of the task that read `src/a.ts` as `source` and loaded `is-odd`
-/// and the root's `ms`.
+/// A trace of the task that read `src/a.ts` as `source` and loaded `is-odd`.
 fn record_trace(source: &str, run: u64, definition: &str, hash: &str) -> Trace {
     let basis = TaskBasis {
         definition: ShortHash::from(definition),
@@ -156,7 +157,7 @@ fn record_trace(source: &str, run: u64, definition: &str, hash: &str) -> Trace {
         env: BTreeMap::new(),
     };
     Trace {
-        version: TraceVersion::Three,
+        version: TraceVersion::Four,
         identity: TraceIdentity {
             task: key(),
             task_hash: Some(TaskHash::from(hash)),
@@ -174,10 +175,9 @@ fn record_trace(source: &str, run: u64, definition: &str, hash: &str) -> Trace {
         searched: Vec::new(),
         absent: Vec::new(),
         hidden: Vec::new(),
-        links: Vec::new(),
+        links: vec![link_odd("3.0.1")],
         runner_manifest: None,
         executables: Vec::new(),
-        resolutions: vec![resolve("is-odd", "3.0.1"), resolve("ms", "2.1.3")],
     }
 }
 
@@ -239,12 +239,12 @@ fn judge_change(
     ("3.0.1", "1.3.0", "y"),
     Some(MissKind::FileChanged),
 )]
-#[case::a_loaded_package_was_bumped_in_the_closure(
+#[case::a_loaded_package_was_bumped(
     ("3.0.1", "1.3.0", "x"),
     ("3.0.2", "1.3.0", "x"),
     Some(MissKind::Lockfile),
 )]
-#[case::a_package_outside_the_closure_was_bumped(
+#[case::a_package_it_did_not_load_was_bumped(
     ("3.0.1", "1.3.0", "x"),
     ("3.0.1", "1.3.1", "x"),
     None,
@@ -317,7 +317,7 @@ fn a_checkout_without_a_lockfile_matches_only_tasks_that_loaded_nothing() {
         Some(MissKind::Lockfile)
     );
     let bare = Trace {
-        resolutions: Vec::new(),
+        links: Vec::new(),
         ..loaded
     };
     let found = judge(dir.path(), false, &[bare]);
@@ -408,7 +408,7 @@ fn the_miss_reported_is_the_first_candidates() {
     run_git(dir.path(), &["init", "-q"]);
     write_commit(dir.path(), "3.0.1", "1.3.0", "x");
     let newest = Trace {
-        resolutions: vec![resolve("is-odd", "9.9.9")],
+        links: vec![link_odd("9.9.9")],
         ..record_trace("x", 9, "d1", "b")
     };
     let older = record_trace("y", 8, "d1", "b");

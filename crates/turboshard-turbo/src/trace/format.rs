@@ -8,7 +8,6 @@ use turboshard_plan::{RunAttempt, RunId, ShardName, TaskHash, TaskKey};
 use super::blob::BlobId;
 use super::key::WeakKey;
 use super::link_read::LinkRead;
-use super::resolution::PackageResolution;
 use super::runner_manifest::RunnerManifest;
 
 /// # Trace Format Version
@@ -19,10 +18,9 @@ use super::runner_manifest::RunnerManifest;
     Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TypeGenerator,
 )]
 pub enum TraceVersion {
-    /// The format that tells a directory whose names the task listed from one
-    /// in which it only looked up names.
-    #[serde(rename = "3")]
-    Three,
+    /// The format whose links account for every package that the task loaded.
+    #[serde(rename = "4")]
+    Four,
 }
 
 /// # Interned Path Index
@@ -101,19 +99,19 @@ pub struct TraceIdentity {
 ///
 /// Everything one task run's process tree read, as repository-relative paths
 /// that index into one shared table. Reads inside `node_modules` are collapsed
-/// into package resolutions. A task that read outside the repository leaves no
-/// usable trace, so nothing here names such a path.
+/// into the links that lead to what was read. A task that read outside the
+/// repository leaves no usable trace, so nothing here names such a path.
 ///
 /// # Examples
 ///
 /// ```
 /// use turboshard_turbo::TraceJson;
 ///
-/// let text = r#"{"version":"3","identity":{"task":"app#test",
+/// let text = r#"{"version":"4","identity":{"task":"app#test",
 ///     "task_hash":null,"weak_key":null,"run":7,"attempt":1,
 ///     "shard":"linux-1"},"paths":["src/a.ts"],
 ///     "reads":[[0,"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"]],
-///     "listings":[],"absent":[],"executables":[],"resolutions":[]}"#;
+///     "listings":[],"absent":[],"executables":[]}"#;
 /// let trace = TraceJson::from(text.to_owned()).decode_trace().unwrap();
 /// assert_eq!(trace.read_files().count(), 1);
 /// ```
@@ -148,7 +146,8 @@ pub struct Trace {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
     pub hidden: Vec<PathIndex>,
-    /// The pnpm links the task looked through.
+    /// The pnpm links the task looked through. They lead to every package that
+    /// the task loaded, or one of them is the whole lockfile.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
     pub links: Vec<LinkRead>,
@@ -160,9 +159,6 @@ pub struct Trace {
     /// The programs of the repository that the task ran.
     #[generator(produce::<Vec<_>>().with().len(0usize..=3))]
     pub executables: Vec<PathIndex>,
-    /// The package versions the task's `node_modules` reads resolved to.
-    #[generator(produce::<Vec<_>>().with().len(0usize..=3))]
-    pub resolutions: Vec<PackageResolution>,
 }
 
 #[cfg(test)]

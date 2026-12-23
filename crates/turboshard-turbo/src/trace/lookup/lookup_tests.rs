@@ -24,7 +24,8 @@ fn root_base() -> LookupBase {
     &["@s", "a", "x.js"],
     Some(ask_link(root_base(), "@s/a"))
 )]
-#[case::a_tools_entry(&[".bin", "tsc"], None)]
+#[case::a_program(&[".bin", "tsc"], Some(ask_link(root_base(), ".bin")))]
+#[case::a_tools_entry(&[".cache", "tsc"], None)]
 #[case::the_store(&[".pnpm"], Some(ask_link(LookupBase::Hoisted, "*")))]
 #[case::the_hoisted_links(
     &[".pnpm", "node_modules", "a"], Some(ask_link(LookupBase::Hoisted, "a"))

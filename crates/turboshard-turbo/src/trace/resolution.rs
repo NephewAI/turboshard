@@ -1,7 +1,6 @@
 //! The package versions that reads inside `node_modules` collapse to.
 
 use bolero_generator::TypeGenerator;
-use serde::{Deserialize, Serialize};
 
 use super::lock_key::LockKey;
 
@@ -20,19 +19,8 @@ const PATCH_LENGTH: usize = 16;
 /// The installed version of a package and the start of the hash of the patch
 /// applied to it, without the suffix that lists the peers it was installed
 /// with.
-#[derive(
-    Debug,
-    Clone,
-    PartialEq,
-    Eq,
-    PartialOrd,
-    Ord,
-    Serialize,
-    Deserialize,
-    TypeGenerator,
-)]
-#[serde(transparent)]
-pub struct PackageVersion(pub String);
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, TypeGenerator)]
+pub(crate) struct PackageVersion(pub(crate) String);
 
 impl PackageVersion {
     /// # Add Patch Hash
@@ -60,32 +48,12 @@ impl PackageVersion {
 /// a path of the form
 /// `node_modules/.pnpm/<name>@<version>.../node_modules/<name>/`. It stands
 /// for every file, probe and listing below that directory.
-///
-/// # Examples
-///
-/// ```
-/// use turboshard_turbo::PackageResolution;
-///
-/// let json = r#"{"name":"@types/node","version":"20.1.0"}"#;
-/// let resolution: PackageResolution = serde_json::from_str(json).unwrap();
-/// assert_eq!(resolution.name, "@types/node");
-/// ```
-#[derive(
-    Debug,
-    Clone,
-    PartialEq,
-    Eq,
-    PartialOrd,
-    Ord,
-    Serialize,
-    Deserialize,
-    TypeGenerator,
-)]
-pub struct PackageResolution {
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, TypeGenerator)]
+pub(crate) struct PackageResolution {
     /// The package name, with its scope when it has one.
-    pub name: String,
+    pub(crate) name: String,
     /// The installed version, with its patch and without its peers.
-    pub version: PackageVersion,
+    pub(crate) version: PackageVersion,
 }
 
 impl PackageResolution {

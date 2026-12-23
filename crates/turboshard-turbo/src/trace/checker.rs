@@ -1,47 +1,39 @@
-//! Checks one decoded trace of a task against the commit, with what its
-//! package installs.
+//! Checks one decoded trace of a task against the commit.
 
-use turboshard_plan::{TaskKey, WorkspaceLayout};
+use turboshard_plan::WorkspaceLayout;
 
 use super::commit_links::CommitLinks;
 use super::format::Trace;
 use super::head::HeadView;
-use super::installed::{InstallSource, InstalledByPackage};
-use super::lock::LockClosures;
 use super::lock_edges::LockEdges;
 use super::matching::TraceMatcher;
 use super::miss::{MissKind, TraceMiss};
 use super::reads::LOCKFILE;
 use super::runner_manifest::{ROOT_MANIFEST, RunnerManifest};
 
-/// What the lockfile installs, read once and kept for every task.
+/// What the commit's lockfile and root manifest say, read once for every task.
 #[derive(Debug)]
 pub(super) struct CommitChecker {
-    /// The lockfile, or `None` when the commit has none that parses.
-    lock: Option<LockClosures>,
-    /// What the lockfile declares each link leads to.
+    /// What the lockfile declares each link leads to, or `None` when the commit
+    /// has none that parses.
     edges: Option<LockEdges>,
     /// The root manifest as a script runner uses it, or `None` when the commit
     /// has none that parses.
     manifest: Option<RunnerManifest>,
-    /// What the installs of each package are.
-    installed: InstalledByPackage,
 }
 
 impl CommitChecker {
     /// Reads the lockfile and the root manifest from `head`.
     pub(super) fn read_commit<Head: HeadView>(head: Option<&Head>) -> Self {
-        let text = head.and_then(|head| head.read_text(LOCKFILE));
-        let lock = text
-            .as_deref()
-            .and_then(|text| LockClosures::parse_lockfile(text).ok());
+        let edges = head.and_then(|head| {
+            let text = head.read_text(LOCKFILE)?;
+            LockEdges::parse_edges(&text, |path| head.read_text(path))
+        });
         Self {
-            edges: text.as_deref().and_then(LockEdges::parse_edges),
-            lock,
+            edges,
             manifest: head
                 .and_then(|head| head.read_text(ROOT_MANIFEST))
                 .and_then(|text| RunnerManifest::parse_manifest(&text)),
-            installed: InstalledByPackage::default(),
         }
     }
 
@@ -70,23 +62,16 @@ impl CommitChecker {
         }
     }
 
-    /// Checks a decoded trace of `task` against the commit at `head`.
+    /// Checks a decoded trace against the commit at `head`.
     pub(super) fn check_decoded<Head: HeadView>(
-        &mut self,
+        &self,
         head: &Head,
         layout: &WorkspaceLayout,
-        task: &TaskKey,
         decoded: &Trace,
     ) -> Result<(), TraceMiss> {
-        let source = InstallSource {
-            lock: self.lock.as_ref(),
-            head,
-            layout,
-        };
-        let installed = self.installed.find_for(&source, &task.package);
         let edges = self.edges.as_ref();
         TraceMatcher::new(head)
-            .check_trace(decoded, installed.0.as_deref())
+            .check_trace(decoded)
             .and_then(|()| Self::check_edges(edges, layout, decoded))
             .and_then(|()| self.check_runner(decoded))
     }

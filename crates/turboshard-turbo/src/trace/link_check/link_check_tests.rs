@@ -6,7 +6,7 @@ use rstest::rstest;
 
 use super::super::blob::BlobId;
 use super::super::installed_lock::MODULES_STATE;
-use super::super::lookup::LookupBase;
+use super::super::lookup::{EVERY_NAME, LookupBase};
 use super::super::reads::LOCKFILE;
 use super::super::recorded_links::RecordedLinks;
 use super::*;

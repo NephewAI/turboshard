@@ -1,8 +1,13 @@
 //! A link a task looked for, and where it looked.
 
+use std::path::{Component, Path, PathBuf};
+
 use bolero_generator::TypeGenerator;
 use serde::{Deserialize, Serialize};
 
+use super::lock_edges::LockEdges;
+use super::lookup::EVERY_NAME;
+use super::repo_path::RepoPath;
 use super::resolution::PackageResolution;
 
 /// # Link Base
@@ -53,6 +58,25 @@ impl LinkBase {
         }
     }
 
+    /// The directory in the repository that the relative `path` of a `link:`
+    /// version declared there leads to.
+    pub(super) fn resolve_link(&self, path: &str) -> RepoPath {
+        let joined = Path::new(self.link_origin()).join(path);
+        let walked = joined.components().fold(
+            PathBuf::new(),
+            |walked, part| match part {
+                Component::ParentDir => {
+                    walked.parent().map(Path::to_path_buf).unwrap_or_default()
+                }
+                Component::Normal(name) => walked.join(name),
+                Component::CurDir
+                | Component::RootDir
+                | Component::Prefix(_) => walked,
+            },
+        );
+        RepoPath(walked.to_string_lossy().into_owned())
+    }
+
     /// Whether pnpm may link names there that the lockfile does not declare.
     pub(super) fn is_open(&self) -> bool {
         matches!(self, Self::Hoisted) || *self == Self::Importer(String::new())
@@ -76,13 +100,24 @@ impl LinkBase {
 pub struct LinkRead {
     /// Where the task looked.
     pub from: LinkBase,
-    /// The name it looked for, `*` for all, or `@scope/*` for a scope.
+    /// The name it looked for, `*` for all, `@scope/*` for a scope, or `.bin`
+    /// for the programs of what is declared there.
     pub name: String,
     /// The lockfile's answer, or `None` when nothing is declared there.
     pub answer: Option<String>,
 }
 
 impl LinkRead {
+    /// A look that only the whole lockfile answers for.
+    pub(super) fn from_lockfile(edges: &LockEdges) -> Self {
+        let from = LinkBase::WholeLockfile;
+        Self {
+            answer: edges.answer_lookup(&from, EVERY_NAME),
+            name: EVERY_NAME.to_owned(),
+            from,
+        }
+    }
+
     /// A look at the hoisted link `name` that leads to the workspace's package
     /// in `directory`.
     pub(super) fn from_package(name: &str, directory: &str) -> Self {
@@ -93,35 +128,35 @@ impl LinkRead {
         }
     }
 
-    /// Whether the link leads to `package` for as long as its answer stays the
-    /// same. An answer that lists several instances does not say which one.
-    pub(super) fn leads_to(&self, package: &PackageResolution) -> bool {
-        self.answer
-            .as_deref()
-            .is_some_and(|answer| match self.from {
-                LinkBase::WholeLockfile => true,
-                LinkBase::HoistedChoice => {
-                    PackageResolution::from_lock_key(answer).as_ref()
-                        == Some(package)
-                }
-                LinkBase::Importer(_)
-                | LinkBase::Snapshot(_)
-                | LinkBase::Hoisted => answer
-                    .split(' ')
-                    .filter_map(Self::read_declared)
-                    .any(|declared| declared == *package),
-            })
+    /// Lists the keys of the instances that the link leads to for as long as
+    /// its answer stays the same. An answer that lists several instances of a
+    /// name does not say which one, so it leads to none.
+    pub(super) fn list_targets(&self) -> Vec<String> {
+        let answers = self.answer.iter();
+        match self.from {
+            LinkBase::WholeLockfile => Vec::new(),
+            LinkBase::HoistedChoice => answers.cloned().collect(),
+            LinkBase::Importer(_)
+            | LinkBase::Snapshot(_)
+            | LinkBase::Hoisted => answers
+                .flat_map(|answer| answer.split(' '))
+                .filter_map(Self::read_declared)
+                .collect(),
+        }
     }
 
-    /// Reads the package that one declared link, such as `a=1.0.0`, leads to.
-    /// The version of a package linked under another name begins with its own.
+    /// Reads the key of the instance that one declared link, such as `a=1.0.0`,
+    /// leads to. The version of a package linked under another name is its key.
     /// An instance's key can hold the `=` of a patch, after its parenthesis.
-    fn read_declared(declared: &str) -> Option<PackageResolution> {
+    fn read_declared(declared: &str) -> Option<String> {
         let (name, version) = declared
             .split_once('=')
             .filter(|(name, _)| !name.contains('('))?;
-        PackageResolution::from_lock_key(version).or_else(|| {
-            PackageResolution::from_lock_key(&format!("{name}@{version}"))
+        let is_key = PackageResolution::from_lock_key(version).is_some();
+        Some(if is_key {
+            version.to_owned()
+        } else {
+            format!("{name}@{version}")
         })
     }
 }

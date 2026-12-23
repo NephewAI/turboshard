@@ -27,7 +27,7 @@ fn record_trace(case: &PlanCase, task: &Value) -> Trace {
     let basis = TaskBasis::from_parts(&parts);
     let id = task.get("id").and_then(Value::as_str).expect("an id");
     Trace {
-        version: TraceVersion::Three,
+        version: TraceVersion::Four,
         identity: TraceIdentity {
             task: id.parse::<TaskKey>().expect("a task key"),
             task_hash: None,
@@ -45,7 +45,6 @@ fn record_trace(case: &PlanCase, task: &Value) -> Trace {
         links: Vec::new(),
         runner_manifest: None,
         executables: Vec::new(),
-        resolutions: Vec::new(),
     }
 }
 

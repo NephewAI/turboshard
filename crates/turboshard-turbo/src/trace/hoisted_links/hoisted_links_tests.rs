@@ -78,6 +78,6 @@ fn pnpm_hoists(
     let text = format!(
         "importers:\n  {importers}\nsnapshots:\n  {snapshots}\n{named}"
     );
-    let edges = LockEdges::parse_edges(&text).unwrap();
+    let edges = LockEdges::parse_edges(&text, |_| None).unwrap();
     assert_eq!(edges.hoisted.find_choice("d"), wanted);
 }

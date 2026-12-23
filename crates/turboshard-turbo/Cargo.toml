@@ -19,7 +19,6 @@ turborepo-api-client = { workspace = true }
 turborepo-cache = { workspace = true }
 turborepo-config = { workspace = true }
 turborepo-engine = { workspace = true }
-turborepo-lockfiles = { workspace = true }
 turborepo-log = { workspace = true }
 turborepo-process = { workspace = true }
 turborepo-query-api = { workspace = true }
