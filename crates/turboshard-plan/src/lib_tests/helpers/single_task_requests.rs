@@ -124,6 +124,22 @@ impl PlanRequest {
         build_example_request(vec![trx, starsling], tasks.collect(), &free)
     }
 
+    /// Builds a class pinned to `StarSling` and one that may also run on a trx
+    /// with some free runners.
+    pub(crate) fn from_shared_pool(
+        pinned: ReportCount,
+        loose: ReportCount,
+        trx_free: FreeRunners,
+    ) -> PlanRequest {
+        let trx = build_example_pool("trx", FleetKind::Fixed, 100);
+        let starsling =
+            build_example_pool("starsling", FleetKind::Unlimited, 50);
+        let tasks = build_example_tasks("s", pinned, Some("starsling"))
+            .chain(build_example_tasks("p", loose, None));
+        let free = [("trx", trx_free)];
+        build_example_request(vec![trx, starsling], tasks.collect(), &free)
+    }
+
     /// Builds a big class pinned to a box and a small class pinned to a trx,
     /// each with free runners.
     pub(crate) fn from_pinned_classes(

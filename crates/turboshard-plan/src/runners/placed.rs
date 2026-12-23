@@ -1,6 +1,8 @@
 //! Runner placement: which pool each runner of each routing class comes from.
 
+mod group_load;
 mod group_wants;
+mod joined;
 mod more_rounds;
 mod queueing;
 mod runner_rounds;

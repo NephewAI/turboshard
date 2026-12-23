@@ -2,6 +2,7 @@
 
 mod failure_order;
 mod helpers;
+mod joined_classes;
 mod long_tasks;
 mod min_work;
 mod sparse;
