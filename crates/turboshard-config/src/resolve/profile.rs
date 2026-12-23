@@ -7,10 +7,11 @@ use std::time::Duration;
 use crate::model::capacity::RunnerCapacity;
 use crate::model::overlay::TaskOverlay;
 use turboshard_plan::{
-    CapabilitySet, EnvOverlay, EnvTemplates, FailureRates, FailureThreshold,
-    JobGroup, MaxRunners, OverlayMap, OverlayName, PlanError, PoolName,
-    RunContext, SelectSettings, ShardIndex, ShardProfile, SparseCheckout,
-    TaskRam, TemplateContext, TemplateVars, UnitRules, WeightRules,
+    BatchRules, CapabilitySet, EnvOverlay, EnvTemplates, FailureRates,
+    FailureThreshold, JobGroup, MaxRunners, OverlayMap, OverlayName, PlanError,
+    PoolName, RunContext, SelectSettings, ShardIndex, ShardProfile,
+    SparseCheckout, TaskRam, TemplateContext, TemplateVars, UnitRules,
+    WeightRules,
 };
 
 mod choice;
@@ -32,6 +33,8 @@ pub struct SelectedProfile<'a> {
     pub selection: SelectSettings,
     /// Fallback durations for tasks that turbo has no recorded duration for.
     pub weights: &'a WeightRules,
+    /// The tasks that run in batches, by name.
+    pub batch: &'a BatchRules,
     /// The chance that each task fails, which decides the tasks that start
     /// first.
     pub failure_rates: &'a FailureRates,

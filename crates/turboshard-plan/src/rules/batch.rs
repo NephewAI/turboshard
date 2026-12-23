@@ -156,7 +156,7 @@ pub struct BatchDefinition {
 #[serde(transparent)]
 pub struct BatchRules(
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=2))]
-    BTreeMap<TaskName, BatchDefinition>,
+    pub(crate) BTreeMap<TaskName, BatchDefinition>,
 );
 
 impl BatchRules {

@@ -25,6 +25,7 @@ pub(super) fn build_request(
         capabilities: selected.capabilities.clone(),
         selection: selected.selection.with_run(inputs.scope),
         weights: selected.weights.clone(),
+        batch: selected.batch.clone(),
         failure_rates: selected.failure_rates.clone(),
         failure_threshold: selected.failure_threshold,
         task_ram: selected.task_ram.cloned(),

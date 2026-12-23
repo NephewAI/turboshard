@@ -47,6 +47,7 @@ impl RawConfig {
             capabilities: CapabilitySet::from(self),
             selection: SelectSettings::from(&self.select),
             weights: &self.weights,
+            batch: &self.batch,
             failure_rates: &self.failure_rates,
             failure_threshold: self.failure_threshold,
             task_ram: self.task_ram.as_ref(),

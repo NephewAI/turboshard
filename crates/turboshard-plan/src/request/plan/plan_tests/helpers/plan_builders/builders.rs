@@ -9,6 +9,7 @@ use crate::names::OverlayName;
 use crate::request::cache::{CacheForce, OtherPlan};
 use crate::request::overlay::EnvOverlay;
 use crate::request::plan::PlanRequest;
+use crate::rules::batch::BatchRules;
 use crate::rules::select::{SelectRun, SelectSettings, UncacheableRule};
 use crate::rules::weights::WeightRules;
 use crate::shards::plan::ShardPlan;
@@ -79,7 +80,7 @@ impl PlanRequest {
     }
 
     /// Returns the request with default weights at `seconds` and with no
-    /// recordings or max.
+    /// batches, recordings or max.
     pub(crate) fn weigh_all_at(&self, seconds: Duration) -> Self {
         let weights = WeightRules {
             fallback: Vec::new(),
@@ -87,6 +88,7 @@ impl PlanRequest {
         };
         Self {
             weights,
+            batch: BatchRules::default(),
             durations: BTreeMap::new(),
             max: None,
             ..self.clone()

@@ -15,6 +15,7 @@ use crate::request::overlay::{EnvTemplates, OverlayMap};
 use crate::request::prepared::PreparedRequest;
 use crate::request::sparse::{SparseCheckout, WorkspaceLayout};
 use crate::request::traces::TraceMatches;
+use crate::rules::batch::BatchRules;
 use crate::rules::datalog::DeferLayer;
 use crate::rules::failure::{FailureRates, FailureThreshold};
 use crate::rules::select::SelectSettings;
@@ -60,6 +61,9 @@ pub struct PlanRequest {
     /// The rules that give weights to tasks that turbo has no recorded duration
     /// for.
     pub weights: WeightRules,
+    /// The tasks that run in batches, by name. Turbo times each as long as its
+    /// whole batch, so a task weighs its share of a full one.
+    pub batch: BatchRules,
     /// The chance that each task fails, which with the threshold decides the
     /// tasks that start first.
     pub failure_rates: FailureRates,

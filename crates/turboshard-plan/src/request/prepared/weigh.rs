@@ -1,5 +1,5 @@
 //! The weight of each task: a recorded duration, a name mean, the first
-//! matching fallback rule or the default.
+//! matching fallback rule or the default, shared out among a batch.
 
 use std::collections::BTreeMap;
 use std::time::Duration;
@@ -58,7 +58,9 @@ impl PreparedRequest<'_> {
         let means = NameMeans::from_recorded(self);
         let tasks = self.tasks.iter();
         tasks
-            .map(|(id, task)| self.weigh_task(&means, id, task))
+            .map(|(id, task)| {
+                self.share_batch(id, self.weigh_task(&means, id, task))
+            })
             .collect()
     }
 
@@ -76,6 +78,17 @@ impl PreparedRequest<'_> {
                 duration: self.request.weights.default_seconds,
                 source: WeightSource::Default,
             })
+    }
+
+    /// Returns the task's share of `weight` when tasks of its name run in
+    /// batches, since turbo times each member as long as its whole batch.
+    fn share_batch(&self, id: &TaskKey, weight: TaskWeight) -> TaskWeight {
+        let batch = self.request.batch.find_definition(&id.task);
+        let duration = batch.map_or(weight.duration, |batch| {
+            let members = u16::from(batch.max_members);
+            average_over(weight.duration, usize::from(members))
+        });
+        TaskWeight { duration, ..weight }
     }
 
     /// Returns the duration that the cache recorded for the task itself.

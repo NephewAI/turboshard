@@ -5,6 +5,7 @@ use bolero_generator::TypeGenerator;
 use std::time::Duration;
 
 use super::*;
+use crate::rules::batch::{BatchDefinition, BatchRules};
 use crate::tasks::weight::{RuleIndex, WeightSource};
 
 /// A built-in host capability that a task may need.
@@ -60,10 +61,51 @@ fn tasks_sharing_a_heavy_prerequisite_share_a_unit_only_when_hosts_match() {
         });
 }
 
+/// Plans the request with tasks that never run in batches.
+fn solve_unbatched(request: &PlanRequest) -> Option<(PlanRequest, ShardPlan)> {
+    let batch = BatchRules::default();
+    PlanRequest {
+        batch,
+        ..request.clone()
+    }
+    .solve_repaired()
+}
+
+#[test]
+fn a_task_that_runs_in_batches_weighs_its_share_of_one() {
+    check!()
+        .with_type::<(PlanRequest, BatchDefinition)>()
+        .for_each(|(request, definition)| {
+            let Some((request, alone)) = solve_unbatched(request) else {
+                return;
+            };
+            let Some(name) = alone.tasks.first().map(|task| &task.id.task)
+            else {
+                return;
+            };
+            let rules = [(name.clone(), definition.clone())];
+            let batched = PlanRequest {
+                batch: BatchRules(rules.into()),
+                ..request
+            };
+            let batched = batched.plan_shards().unwrap();
+            let members = u32::from(u16::from(definition.max_members));
+            for (task, whole) in batched.tasks.iter().zip(&alone.tasks) {
+                assert_eq!(task.id, whole.id);
+                assert_eq!(task.weight.source, whole.weight.source);
+                let share = if task.id.task == *name { members } else { 1 };
+                let part = task.weight.duration.saturating_mul(share);
+                let whole = whole.weight.duration;
+                let rounding = Duration::from_millis(1).saturating_mul(share);
+                assert!(part.abs_diff(whole) <= rounding);
+            }
+        });
+}
+
 #[test]
 fn a_recorded_duration_beats_any_fallback() {
     check!().with_type::<PlanRequest>().for_each(|request| {
-        let Some((request, plan)) = request.solve_repaired() else {
+        let Some((request, plan)) = solve_unbatched(request) else {
             return;
         };
         let recorded = plan.tasks.iter().filter_map(|task| {
@@ -99,7 +141,7 @@ fn list_recorded_times(
 #[test]
 fn a_task_named_like_a_recorded_one_takes_the_rounded_mean() {
     check!().with_type::<PlanRequest>().for_each(|request| {
-        let Some((request, plan)) = request.solve_repaired() else {
+        let Some((request, plan)) = solve_unbatched(request) else {
             return;
         };
         let unrecorded = plan
@@ -124,7 +166,7 @@ fn a_task_named_like_a_recorded_one_takes_the_rounded_mean() {
 #[test]
 fn the_first_matching_fallback_wins_then_the_default() {
     check!().with_type::<PlanRequest>().for_each(|request| {
-        let Some((request, plan)) = request.solve_repaired() else {
+        let Some((request, plan)) = solve_unbatched(request) else {
             return;
         };
         let weights = &request.weights;
