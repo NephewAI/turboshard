@@ -1,5 +1,0 @@
----
-source: crates/turboshard/src/commands/plan/plan_tests/fleets.rs
-expression: "lines.join(\"\\n\")"
----
- INFO fleet f0: 2 online, 2 busy, 0 idle, 0 queued, reserve 0 → 0 free (token from the run)
