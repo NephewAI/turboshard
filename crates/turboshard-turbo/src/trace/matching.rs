@@ -8,6 +8,7 @@ use super::ignored::GIT_DIRECTORY;
 use super::installed::InstalledSets;
 use super::miss::{MissKind, TraceMiss};
 use super::reads::ReadCheck;
+use super::searched_names::SearchedNames;
 
 /// # Trace Matcher
 ///
@@ -28,11 +29,11 @@ impl<'a, Head: HeadView> TraceMatcher<'a, Head> {
     ///
     /// Passes when everything the task read is as the commit has it: every
     /// tracked file has the same blob id, every listed directory the same
-    /// names, every missing path is still missing and every package the task
-    /// loaded is one of `installed`, what the lockfile installs for the task's
-    /// package and the workspace packages it depends on. `None` means that
-    /// nobody could work that out. A trace that read an untracked file never
-    /// passes.
+    /// names, every searched one the same names that count, every missing path
+    /// is still missing and every package the task loaded is one of
+    /// `installed`, what the lockfile installs for the task's package and the
+    /// workspace packages it depends on. `None` means that nobody could work
+    /// that out. A trace that read an untracked file never passes.
     pub(super) fn check_trace(
         &self,
         trace: &Trace,
@@ -47,19 +48,24 @@ impl<'a, Head: HeadView> TraceMatcher<'a, Head> {
 
     /// Fails on a listed directory whose names differ.
     fn check_listings(&self, trace: &Trace) -> Result<(), TraceMiss> {
-        trace
+        let listed = trace
             .listed_directories()
-            .try_for_each(|(directory, names)| {
+            .map(|(at, names)| (at, names, self.head.list_names(at)));
+        let searched = trace.searched_directories().map(|(at, names)| {
+            let now = SearchedNames::list_committed(self.head, at);
+            (at, names, now.map(|now| now.0))
+        });
+        listed
+            .chain(searched)
+            .try_for_each(|(directory, names, now)| {
                 let recorded: BTreeSet<String> = names
                     .iter()
                     .filter(|name| **name != GIT_DIRECTORY)
                     .map(|name| (*name).to_owned())
                     .collect();
-                (self.head.list_names(directory) == Some(recorded))
-                    .then_some(())
-                    .ok_or_else(|| {
-                        TraceMiss::about(MissKind::ListingChanged, directory)
-                    })
+                (now == Some(recorded)).then_some(()).ok_or_else(|| {
+                    TraceMiss::about(MissKind::ListingChanged, directory)
+                })
             })
     }
 

@@ -1,7 +1,7 @@
 //! Tells which touches of a path an access log still has a use for.
 
 use super::access::AccessLog;
-use super::paths::PathClass;
+use super::paths::{PathClass, RepoPath};
 use super::probe::AccessKind;
 
 impl AccessLog {
@@ -12,32 +12,30 @@ impl AccessLog {
         class: &PathClass,
         kind: AccessKind,
     ) -> bool {
-        match (class, kind) {
-            (
-                PathClass::Dropped
-                | PathClass::SharedStore
-                | PathClass::Resolution(_)
-                | PathClass::Link(_),
-                _,
-            ) => false,
-            (PathClass::Repository(path), AccessKind::Write) => {
-                !self.written.contains(&path.0)
-            }
-            (PathClass::Repository(path), AccessKind::List) => {
+        match class {
+            PathClass::Dropped
+            | PathClass::SharedStore
+            | PathClass::Resolution(_)
+            | PathClass::Link(_) => false,
+            PathClass::Repository(path) => self.wants_repository(path, kind),
+            PathClass::Outside(path) => self.outside.wants_touch(path, kind),
+        }
+    }
+
+    /// Whether a probe of a repository path for `kind` would add anything.
+    fn wants_repository(&self, path: &RepoPath, kind: AccessKind) -> bool {
+        let is_new = !self.absent.contains(&path.0);
+        match kind {
+            AccessKind::Write => !self.written.contains(&path.0),
+            AccessKind::List => {
                 !self.listings.contains_key(path)
+                    || self.searched.contains(path)
             }
-            (PathClass::Repository(path), AccessKind::ListTracked) => {
-                !self.indexed.contains(path)
-            }
-            (PathClass::Repository(path), AccessKind::Observe) => {
-                !self.files.contains_key(path) && !self.absent.contains(&path.0)
-            }
-            (PathClass::Repository(path), AccessKind::Execute) => {
-                !self.executables.contains(&path.0)
-                    && !self.absent.contains(&path.0)
-            }
-            (PathClass::Outside(path), _) => {
-                self.outside.wants_touch(path, kind)
+            AccessKind::LookUp => !self.listings.contains_key(path),
+            AccessKind::ListTracked => !self.indexed.contains(path),
+            AccessKind::Observe => is_new && !self.files.contains_key(path),
+            AccessKind::Execute => {
+                is_new && !self.executables.contains(&path.0)
             }
         }
     }
@@ -49,6 +47,6 @@ impl AccessLog {
         class: &PathClass,
         kind: AccessKind,
     ) -> bool {
-        kind == AccessKind::List && self.wants_probe(class, kind)
+        kind.is_listing() && self.wants_probe(class, kind)
     }
 }

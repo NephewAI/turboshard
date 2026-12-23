@@ -140,9 +140,14 @@ Other commands that exist:
   compares every hoisted link on the runner with that answer. When one differs,
   the trace depends on the whole lockfile instead.
   A name there that leads to a package of the workspace depends on the
-  directory of that package. esbuild lists directories of the store only to look
-  up names, and the log has every name it looks up there, so `BundlerListings`
-  leaves its listings out.
+  directory of that package.
+  esbuild lists every directory above a file that it resolves, only to look up
+  names. It opens each directory it looks for, so the log has those names, and
+  the trace keeps only the names of the files. An import by pattern reads a
+  whole listing and enters every directory in it. So `BundlerListings` takes a
+  listing for a lookup only when the bundler left a directory in it unopened. The rule rests on
+  the source of esbuild 0.28.2, so check it again when esbuild changes how it
+  resolves a path.
 - **octocrab** is the GitHub client. There is no generated client and no
   client-regeneration check. Only the binary crate names it.
 - **turboshard runs setups as regular actions, unchanged.** A workflow's

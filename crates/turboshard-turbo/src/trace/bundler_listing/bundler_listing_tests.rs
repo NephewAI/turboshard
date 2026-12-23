@@ -1,45 +1,71 @@
-//! Which listings of a bundler say nothing.
+//! Which listings of a bundler only look up names.
 
 use rstest::rstest;
 
 use super::*;
 
-#[rstest]
-#[case::of_the_store_on_the_way_to_a_file("b $/.pnpm", "b $/.pnpm/a@1", true)]
-#[case::of_the_store_by_another_program("d $/.pnpm", "b $/.pnpm/a@1", false)]
-#[case::of_the_store_and_every_directory_in_it(
-    "b $/.pnpm",
-    "b $/.pnpm/a@1\nb $/.pnpm/node_modules",
-    false
-)]
-#[case::of_the_store_and_what_another_program_listed(
-    "b $/.pnpm",
-    "b $/.pnpm/a@1\nd $/.pnpm/node_modules",
-    true
-)]
-#[case::of_the_hoisted_links("b $/.pnpm/node_modules", "", true)]
-#[case::of_a_scope_with_only_links("b $/.pnpm/node_modules/@s", "", true)]
-#[case::of_the_links_of_a_package("b $/.pnpm/a@1/node_modules", "", false)]
-#[case::of_the_links_of_the_root("b $", "", false)]
-fn a_listing_says_nothing(
-    #[case] listing: &str,
-    #[case] others: &str,
-    #[case] says_nothing: bool,
-) {
+/// Tells how the log line `listing` touched its path in a repository with an
+/// install and three directories, where `$` stands for the root, `others` are
+/// the log's other lines, and `start` tells the time once all of that is there.
+fn tell_access(
+    listing: &str,
+    others: &str,
+    start: fn() -> SystemTime,
+) -> Option<AccessKind> {
     let dir = tempfile::tempdir().unwrap();
-    let modules = dir.path().join("node_modules");
-    let store = modules.join(".pnpm");
+    let store = dir.path().join("node_modules/.pnpm");
+    for made in ["src/a", "src/b", "flat"] {
+        std::fs::create_dir_all(dir.path().join(made)).unwrap();
+    }
     std::fs::create_dir_all(store.join("a@1/node_modules/a")).unwrap();
     std::fs::create_dir_all(store.join("node_modules/@s")).unwrap();
     let link = store.join("node_modules/@s/a");
     std::os::unix::fs::symlink(store.join("a@1/node_modules/a"), link).unwrap();
     std::fs::write(store.join("lock.yaml"), "").unwrap();
-    let modules = modules.to_string_lossy();
-    let read_line = |line: &str| line.replace('$', &modules).parse().unwrap();
-    let listing: ShimLine = read_line(listing);
-    let listings = BundlerListings {
-        classifier: &PathClassifier::new(&dir.path().to_string_lossy()),
+    let root = dir.path().to_string_lossy();
+    let read_line = |line: &str| line.replace('$', &root).parse().unwrap();
+    BundlerListings {
+        classifier: &PathClassifier::new(&root),
         lines: &others.lines().map(read_line).collect(),
-    };
-    assert_eq!(listings.is_passing_look(&listing), says_nothing);
+        started: start(),
+    }
+    .find_access(&read_line(listing))
+}
+
+#[rstest]
+#[case::with_a_directory_passed("$/src", "b $/src/a", true)]
+#[case::with_every_directory_entered("$/src", "b $/src/a\nb $/src/b", false)]
+#[case::with_a_directory_that_another_program_listed(
+    "$/src",
+    "b $/src/a\nd $/src/b",
+    true
+)]
+#[case::without_directories("$/flat", "", false)]
+#[case::of_the_store(
+    "$/node_modules/.pnpm",
+    "b $/node_modules/.pnpm/a@1",
+    true
+)]
+#[case::of_the_store_and_all_in_it(
+    "$/node_modules/.pnpm",
+    "b $/node_modules/.pnpm/a@1\nb $/node_modules/.pnpm/node_modules",
+    false
+)]
+#[case::of_hoisted_links("$/node_modules/.pnpm/node_modules", "", true)]
+#[case::of_links_alone("$/node_modules/.pnpm/node_modules/@s", "", true)]
+fn a_bundlers_listing_is_a_lookup(
+    #[case] path: &str,
+    #[case] others: &str,
+    #[case] is_lookup: bool,
+) {
+    let access = tell_access(&format!("b {path}"), others, SystemTime::now);
+    assert_eq!(access == Some(AccessKind::LookUp), is_lookup);
+    let by_another = tell_access(&format!("d {path}"), others, SystemTime::now);
+    assert_eq!(by_another, Some(AccessKind::List));
+}
+
+#[test]
+fn a_directory_younger_than_the_task_shows_nothing() {
+    let access = tell_access("b $/src", "b $/src/a", || SystemTime::UNIX_EPOCH);
+    assert_eq!(access, Some(AccessKind::List));
 }

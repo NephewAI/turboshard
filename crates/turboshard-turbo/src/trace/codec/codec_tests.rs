@@ -18,7 +18,7 @@ fn an_unknown_format_version_is_refused() {
         let text = TraceJson::encode_trace(trace).unwrap();
         let future =
             text.as_text()
-                .replacen(r#""version":"2""#, r#""version":"3""#, 1);
+                .replacen(r#""version":"3""#, r#""version":"4""#, 1);
         assert!(TraceJson::from(future).decode_trace().is_err());
     });
 }

@@ -2,7 +2,7 @@
 //! it would read.
 
 use super::blob::BlobId;
-use super::format::{DirectoryListing, FileRead, PathIndex, Trace};
+use super::format::{FileRead, PathIndex, Trace};
 
 impl Trace {
     /// # Find Interned Path
@@ -30,13 +30,8 @@ impl Trace {
     pub fn listed_directories(
         &self,
     ) -> impl Iterator<Item = (&str, Vec<&str>)> {
-        self.listings
-            .iter()
-            .filter_map(|DirectoryListing(path, names)| {
-                let names =
-                    names.iter().filter_map(|name| self.find_path(*name));
-                Some((self.find_path(*path)?, names.collect()))
-            })
+        let listings = self.listings.iter();
+        listings.filter_map(|listing| listing.resolve_names(self))
     }
 
     /// # Absent Paths

@@ -36,7 +36,7 @@ fn build_head(files: &Files) -> MemoryHead {
 /// Builds an empty trace.
 fn build_trace() -> Trace {
     Trace {
-        version: TraceVersion::Two,
+        version: TraceVersion::Three,
         identity: TraceIdentity {
             task: "app#test".parse::<TaskKey>().unwrap(),
             task_hash: None,
@@ -48,6 +48,7 @@ fn build_trace() -> Trace {
         paths: Vec::new(),
         reads: Vec::new(),
         listings: Vec::new(),
+        searched: Vec::new(),
         absent: Vec::new(),
         hidden: Vec::new(),
         links: Vec::new(),
@@ -85,6 +86,30 @@ fn a_trace_of_what_the_commit_holds_matches() {
         let matcher = TraceMatcher::new(&head);
         assert_eq!(matcher.check_trace(&trace, None), Ok(()));
     });
+}
+
+#[rstest]
+#[case::the_same(&["src/a.ts", "src/sub/x"], true)]
+#[case::another_directory(&["src/a.ts", "src/sub/x", "src/new/x"], true)]
+#[case::no_directory(&["src/a.ts"], true)]
+#[case::another_file(&["src/a.ts", "src/b.ts"], false)]
+#[case::a_file_in_place_of_a_directory(&["src/a.ts", "src/sub"], false)]
+#[case::a_directory_named_as_a_file(&["src/a.ts", "src/b.ts/x"], false)]
+#[case::no_such_file(&["src/sub/x"], false)]
+#[case::nothing(&["x"], false)]
+fn a_searched_directory_matches_a_commit_with_the_same_files(
+    #[case] files: &[&str],
+    #[case] matches: bool,
+) {
+    let mut trace = build_trace();
+    let directory = intern(&mut trace, "src");
+    let names = vec![intern(&mut trace, "a.ts")];
+    trace.searched.push(DirectoryListing(directory, names));
+    let head = files.iter().fold(MemoryHead::default(), |head, file| {
+        head.with_file(file, "x")
+    });
+    let checked = TraceMatcher::new(&head).check_trace(&trace, None);
+    assert_eq!(checked.is_ok(), matches);
 }
 
 #[test]

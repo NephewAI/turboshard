@@ -56,6 +56,25 @@ impl TraceBuilder {
             .collect()
     }
 
+    /// Interns the listings of the directories that the task listed, or of
+    /// those in which it only looked up names when `searched` is true.
+    fn intern_listings(
+        &mut self,
+        log: &AccessLog,
+        searched: bool,
+    ) -> Vec<DirectoryListing> {
+        log.listings
+            .iter()
+            .filter(|(path, _)| log.searched.contains(*path) == searched)
+            .map(|(path, names)| {
+                let names =
+                    names.iter().map(|name| self.table.intern_path(name));
+                let names = names.collect();
+                DirectoryListing(self.table.intern_path(&path.0), names)
+            })
+            .collect()
+    }
+
     /// Builds the trace of `log`, with `files` as the files it read.
     pub(crate) fn build_trace(
         mut self,
@@ -64,25 +83,18 @@ impl TraceBuilder {
         extras: &TraceExtras,
     ) -> Trace {
         let reads = self.intern_files(files);
-        let listings = log
-            .listings
-            .iter()
-            .map(|(path, names)| {
-                let names =
-                    names.iter().map(|name| self.table.intern_path(name));
-                let names = names.collect();
-                DirectoryListing(self.table.intern_path(&path.0), names)
-            })
-            .collect();
+        let listings = self.intern_listings(log, false);
+        let searched = self.intern_listings(log, true);
         let absent = self.intern_all(&log.absent);
         let hidden = self.intern_all(&extras.hidden);
         let executables = self.intern_all(&log.executables);
         Trace {
-            version: TraceVersion::Two,
+            version: TraceVersion::Three,
             identity: self.identity,
             paths: self.table.into_paths(),
             reads,
             listings,
+            searched,
             absent,
             hidden,
             links: extras.links.iter().cloned().collect(),

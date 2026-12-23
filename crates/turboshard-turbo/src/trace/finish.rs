@@ -55,7 +55,9 @@ impl TraceFinisher {
         let (extras, unlinked) = self.find_extras(log, &listings);
         let log = &tracked.drop_created(&listings.drop_ignored(log));
         let changed = self.find_changes(log, &listings);
-        let log = &log.with_tracked_listings(head);
+        let log = &log
+            .with_tracked_listings(head)
+            .keep_searched_names(&self.root);
         let failed = (!succeeded).then_some(Hazard::TaskFailed);
         let (trace, unreadable) = self.build_trace(log, identity, &extras);
         let inputs: BTreeSet<String> = changed

@@ -65,6 +65,7 @@ mod repo_path;
 mod repo_root;
 mod resolution;
 mod runner_manifest;
+mod searched_names;
 mod settings;
 mod shim_log;
 mod shim_replay;

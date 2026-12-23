@@ -27,7 +27,7 @@ fn record_trace(case: &PlanCase, task: &Value) -> Trace {
     let basis = TaskBasis::from_parts(&parts);
     let id = task.get("id").and_then(Value::as_str).expect("an id");
     Trace {
-        version: TraceVersion::Two,
+        version: TraceVersion::Three,
         identity: TraceIdentity {
             task: id.parse::<TaskKey>().expect("a task key"),
             task_hash: None,
@@ -39,6 +39,7 @@ fn record_trace(case: &PlanCase, task: &Value) -> Trace {
         paths: vec![READ_FILE.to_owned()],
         reads: vec![FileRead(first_path, blob)],
         listings: Vec::new(),
+        searched: Vec::new(),
         absent: Vec::new(),
         hidden: Vec::new(),
         links: Vec::new(),

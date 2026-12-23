@@ -17,10 +17,19 @@ pub(crate) enum AccessKind {
     Write,
     /// A listing of a directory.
     List,
+    /// A listing of a directory by a program that only looks up names in it.
+    LookUp,
     /// A listing of the tracked files below a directory, through git's index.
     ListTracked,
     /// The start of a program.
     Execute,
+}
+
+impl AccessKind {
+    /// Whether the call lists the names in a directory.
+    pub(crate) const fn is_listing(self) -> bool {
+        matches!(self, Self::List | Self::LookUp)
+    }
 }
 
 /// What a file looked like when the task first touched it.

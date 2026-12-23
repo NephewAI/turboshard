@@ -13,7 +13,7 @@ use crate::cache::hash::hash_parts;
 
 /// The version of the recorder and the trace format, which a different
 /// recorder's traces must not share a weak key with.
-const RECORDER_VERSION: &str = "2";
+const RECORDER_VERSION: &str = "3";
 
 /// # Task Command Basis
 ///

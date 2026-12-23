@@ -19,10 +19,10 @@ use super::runner_manifest::RunnerManifest;
     Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TypeGenerator,
 )]
 pub enum TraceVersion {
-    /// The format that tells the script runner's read of the root manifest
-    /// from the task's own.
-    #[serde(rename = "2")]
-    Two,
+    /// The format that tells a directory whose names the task listed from one
+    /// in which it only looked up names.
+    #[serde(rename = "3")]
+    Three,
 }
 
 /// # Interned Path Index
@@ -109,7 +109,7 @@ pub struct TraceIdentity {
 /// ```
 /// use turboshard_turbo::TraceJson;
 ///
-/// let text = r#"{"version":"2","identity":{"task":"app#test",
+/// let text = r#"{"version":"3","identity":{"task":"app#test",
 ///     "task_hash":null,"weak_key":null,"run":7,"attempt":1,
 ///     "shard":"linux-1"},"paths":["src/a.ts"],
 ///     "reads":[[0,"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"]],
@@ -134,6 +134,12 @@ pub struct Trace {
     /// The repository directories the task listed, with their name sets.
     #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
     pub listings: Vec<DirectoryListing>,
+    /// The repository directories in which the task only looked up names, with
+    /// the names of their files and of the directories that have a dot in
+    /// theirs. The task opened every other directory that it looked for.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
+    pub searched: Vec<DirectoryListing>,
     /// The repository paths the task probed and found missing.
     #[generator(produce::<Vec<_>>().with().len(0usize..=3))]
     pub absent: Vec<PathIndex>,

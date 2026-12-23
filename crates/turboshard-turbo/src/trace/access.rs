@@ -16,6 +16,9 @@ pub(crate) struct AccessLog {
     pub(crate) files: BTreeMap<RepoPath, FileStamp>,
     /// The repository directories listed, with their names.
     pub(crate) listings: BTreeMap<RepoPath, Vec<String>>,
+    /// The directories among those of `listings` in which the task only looked
+    /// up names.
+    pub(crate) searched: BTreeSet<RepoPath>,
     /// The repository directories below which tracked files were listed.
     pub(crate) indexed: BTreeSet<RepoPath>,
     /// The repository paths probed and missing.
@@ -91,7 +94,10 @@ impl AccessLog {
             AccessKind::ListTracked => {
                 self.indexed.insert(path);
             }
-            AccessKind::Execute | AccessKind::Observe | AccessKind::List => {
+            AccessKind::Execute
+            | AccessKind::Observe
+            | AccessKind::List
+            | AccessKind::LookUp => {
                 self.record_probe(path, kind, probe);
             }
         }
@@ -109,11 +115,27 @@ impl AccessLog {
                 }
                 self.files.entry(path).or_insert(stamp);
             }
-            Probe::Directory(Some(names)) if kind == AccessKind::List => {
-                self.listings.entry(path).or_insert(names);
+            Probe::Directory(Some(names)) if kind.is_listing() => {
+                self.record_listing(path, kind, names);
             }
             Probe::Directory(_) | Probe::Unknown => {}
         }
+    }
+
+    /// Records the names of a directory, which count in part as long as the
+    /// task only looks up names in it.
+    fn record_listing(
+        &mut self,
+        path: RepoPath,
+        kind: AccessKind,
+        names: Vec<String>,
+    ) {
+        if kind == AccessKind::List {
+            self.searched.remove(&path);
+        } else if !self.listings.contains_key(&path) {
+            self.searched.insert(path.clone());
+        }
+        self.listings.entry(path).or_insert(names);
     }
 }
 

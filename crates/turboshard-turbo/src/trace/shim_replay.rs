@@ -32,22 +32,34 @@ impl ShimReplay<'_> {
         let unreadable = lines.iter().filter(|line| line.is_err()).count();
         let lines: BTreeSet<ShimLine> = lines.into_iter().flatten().collect();
         let complete = lines.iter().any(|line| line.kind == ShimKind::Complete);
-        let mut log = AccessLog {
+        let started = AccessLog {
             started: Some(self.started),
             ..AccessLog::default()
         };
         let bundler = BundlerListings {
             classifier: self.classifier,
             lines: &lines,
+            started: self.started,
         };
-        lines
+        let mut log = lines
             .iter()
-            .filter(|line| !bundler.is_passing_look(line))
-            .for_each(|line| match self.read_for_runner(line) {
-                Some(read) => log.runner = Some(read),
-                None => self.record_line(&mut log, line),
-            });
+            .fold(started, |log, line| self.replay_line(log, &bundler, line));
         log.note_unseen(unreadable.saturating_add(usize::from(!complete)));
+        log
+    }
+
+    /// Returns the log with what one line says.
+    fn replay_line(
+        &self,
+        mut log: AccessLog,
+        bundler: &BundlerListings<'_>,
+        line: &ShimLine,
+    ) -> AccessLog {
+        if let Some(read) = self.read_for_runner(line) {
+            log.runner = Some(read);
+        } else if let Some(kind) = bundler.find_access(line) {
+            self.record_line(&mut log, kind, &line.path);
+        }
         log
     }
 
@@ -92,22 +104,19 @@ impl ShimReplay<'_> {
             .flatten()
     }
 
-    /// Records one touch of the line's path, and one of each path that its
-    /// links lead to.
-    fn record_line(&self, log: &mut AccessLog, line: &ShimLine) {
-        let path = &line.path;
-        line.kind.to_access().into_iter().for_each(|kind| {
-            let class = self.classifier.classify_path(path);
-            self.record_touch(log, class, kind, path);
-            LinkedPath(Path::new(path))
-                .list_hops()
-                .iter()
-                .for_each(|hop| {
-                    let hop = hop.to_string_lossy();
-                    let class = self.classifier.classify_path(&hop);
-                    self.record_touch(log, class, kind, &hop);
-                });
-        });
+    /// Records one touch of the path, and one of each path that its links lead
+    /// to.
+    fn record_line(&self, log: &mut AccessLog, kind: AccessKind, path: &str) {
+        let class = self.classifier.classify_path(path);
+        self.record_touch(log, class, kind, path);
+        LinkedPath(Path::new(path))
+            .list_hops()
+            .iter()
+            .for_each(|hop| {
+                let hop = hop.to_string_lossy();
+                let class = self.classifier.classify_path(&hop);
+                self.record_touch(log, class, kind, &hop);
+            });
     }
 
     /// Records a touch, looking at the file system only when the log has not

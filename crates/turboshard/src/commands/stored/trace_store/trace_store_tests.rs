@@ -101,7 +101,7 @@ fn build_trace(run: u64, keyed: bool) -> Trace {
         env: BTreeMap::new(),
     };
     Trace {
-        version: TraceVersion::Two,
+        version: TraceVersion::Three,
         identity: TraceIdentity {
             task: "app#check".parse::<TaskKey>().unwrap(),
             task_hash: None,
@@ -113,6 +113,7 @@ fn build_trace(run: u64, keyed: bool) -> Trace {
         paths: vec!["src/a.ts".to_owned()],
         reads: Vec::new(),
         listings: Vec::new(),
+        searched: Vec::new(),
         absent: Vec::new(),
         hidden: Vec::new(),
         links: Vec::new(),

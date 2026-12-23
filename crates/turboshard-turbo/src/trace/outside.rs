@@ -19,9 +19,10 @@ impl OutsideAccess {
         match kind {
             AccessKind::Write => !self.written.contains(path),
             AccessKind::ListTracked => false,
-            AccessKind::Observe | AccessKind::List | AccessKind::Execute => {
-                !self.read.contains(path)
-            }
+            AccessKind::Observe
+            | AccessKind::List
+            | AccessKind::LookUp
+            | AccessKind::Execute => !self.read.contains(path),
         }
     }
 
@@ -37,10 +38,11 @@ impl OutsideAccess {
             (_, AccessKind::Write) => {
                 self.written.insert(path);
             }
-            (Probe::File(_), _) | (Probe::Directory(_), AccessKind::List) => {
+            (Probe::Directory(_), kind) if !kind.is_listing() => {}
+            (Probe::File(_) | Probe::Directory(_), _) => {
                 self.read.insert(path);
             }
-            (Probe::Directory(_) | Probe::Absent | Probe::Unknown, _) => {}
+            (Probe::Absent | Probe::Unknown, _) => {}
         }
     }
 

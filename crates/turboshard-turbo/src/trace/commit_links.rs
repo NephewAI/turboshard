@@ -3,7 +3,7 @@
 use turboshard_plan::{PackageName, WorkspaceLayout};
 
 use super::format::Trace;
-use super::link_read::{LinkBase, LinkRead};
+use super::link_read::{LINKED, LinkBase, LinkRead};
 use super::lock_edges::LockEdges;
 use super::miss::{MissKind, TraceMiss};
 
@@ -32,9 +32,7 @@ impl CommitLinks<'_> {
             .filter(|_| {
                 matches!(from, LinkBase::Hoisted | LinkBase::HoistedChoice)
             })
-            .and_then(|directory| {
-                LinkRead::from_package(name, directory).answer
-            })
+            .map(|directory| format!("{LINKED}{directory}"))
             .or_else(|| self.edges.answer_lookup(from, name))
     }
 

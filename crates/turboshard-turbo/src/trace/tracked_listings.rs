@@ -23,8 +23,19 @@ impl AccessLog {
                 .flatten()
                 .chain(self.listings.clone())
                 .collect(),
+            searched: self
+                .searched
+                .iter()
+                .filter(|path| !self.has_indexed(path))
+                .cloned()
+                .collect(),
             ..self.clone()
         }
+    }
+
+    /// Whether the task listed what git tracks in the directory.
+    fn has_indexed(&self, directory: &RepoPath) -> bool {
+        self.indexed.iter().any(|above| directory.is_within(above))
     }
 
     /// Lists the names `head` tracks in each of the directories and in what

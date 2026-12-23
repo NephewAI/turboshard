@@ -69,7 +69,8 @@ impl ShimKind {
         match self {
             Self::Observe | Self::RunnerRead => Some(AccessKind::Observe),
             Self::Write => Some(AccessKind::Write),
-            Self::List | Self::BundlerList => Some(AccessKind::List),
+            Self::List => Some(AccessKind::List),
+            Self::BundlerList => Some(AccessKind::LookUp),
             Self::ListTracked => Some(AccessKind::ListTracked),
             Self::Exec => Some(AccessKind::Execute),
             Self::Complete => None,
