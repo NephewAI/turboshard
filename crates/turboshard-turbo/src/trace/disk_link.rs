@@ -27,6 +27,12 @@ impl DiskLink {
             .any(|part| part.to_str().is_some_and(&accepts))
     }
 
+    /// Whether it leads to the directory at the absolute `path`.
+    pub(super) fn leads_to(&self, path: &Path) -> bool {
+        let directory = std::fs::canonicalize(path).ok();
+        directory.is_some() && directory == self.target
+    }
+
     /// The directory it leads to, relative to `root`, when it lies below.
     pub(super) fn find_directory(&self, root: &Path) -> Option<&str> {
         self.target.as_ref()?.strip_prefix(root).ok()?.to_str()

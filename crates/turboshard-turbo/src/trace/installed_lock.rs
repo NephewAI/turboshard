@@ -16,8 +16,6 @@ use super::store_name::DependencyPath;
 pub(super) const MODULES_STATE: &str = "node_modules/.modules.yaml";
 /// The longest store directory name pnpm writes unless it is told otherwise.
 const LONGEST_NAME: usize = 120;
-/// What a version that names a workspace directory starts with.
-const LINKED: &str = "link:";
 
 /// What pnpm records of its install that the check needs.
 #[derive(Debug, Default, Deserialize)]
@@ -95,20 +93,16 @@ impl InstalledLock {
                 .is_some_and(|directory| self.edges.has_importer(directory))
     }
 
-    /// Whether the link leads to the `version` of `name`.
+    /// Whether the link leads to the installed `version` of `name`.
     pub(super) fn is_as_declared(
         &self,
         version: &str,
         name: &str,
         link: &DiskLink,
     ) -> bool {
-        if version.starts_with(LINKED) {
-            return true;
-        }
         // An alias's version names its own package.
-        let aliased = version.split('(').next().is_some_and(|v| {
-            v.char_indices().any(|(at, c)| at > 0 && c == '@')
-        });
+        let aliased =
+            version.split('(').next().is_some_and(|v| v.contains('@'));
         let spelled = if aliased {
             version.to_owned()
         } else {

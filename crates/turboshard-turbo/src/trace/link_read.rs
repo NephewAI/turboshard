@@ -31,6 +31,15 @@ pub enum LinkBase {
 }
 
 impl LinkBase {
+    /// The directory that the `link:` versions declared there start from,
+    /// relative to the root.
+    pub(super) fn link_origin(&self) -> &str {
+        match self {
+            Self::Importer(directory) => directory,
+            Self::Snapshot(_) | Self::Hoisted | Self::WholeLockfile => "",
+        }
+    }
+
     /// Whether pnpm may link names there that the lockfile does not declare.
     pub(super) fn is_open(&self) -> bool {
         matches!(self, Self::Hoisted) || *self == Self::Importer(String::new())

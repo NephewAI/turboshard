@@ -19,39 +19,45 @@ importers:
     dependencies:
       local: {specifier: workspace:*, version: link:../lib}
       renamed: {specifier: npm:a@1, version: a@1.0.0}
+      a: {specifier: ^1.0.0, version: 1.0.0}
 snapshots:
   a@1.0.0: {}
 ";
 /// Where the lockfile installs its one package.
 const INSTALLED: &str = "node_modules/.pnpm/a@1.0.0/node_modules/a";
+/// Where an older lockfile installed it.
+const OLDER: &str = "node_modules/.pnpm/a@0.9.0/node_modules/a";
 
 #[rstest]
-#[case::a_workspace_link("app", "local", true, true)]
-#[case::an_alias("app", "renamed", true, true)]
-#[case::an_undeclared_link("app", "stray", true, false)]
-#[case::an_absent_name("app", "stray", false, true)]
+#[case::a_workspace_link("local", Some("lib"), true)]
+#[case::a_workspace_link_that_leads_elsewhere("local", Some(INSTALLED), false)]
+#[case::a_package("a", Some(INSTALLED), true)]
+#[case::a_package_of_an_older_install("a", Some(OLDER), false)]
+#[case::an_alias("renamed", Some(INSTALLED), true)]
+#[case::an_alias_of_an_older_install("renamed", Some(OLDER), false)]
+#[case::an_undeclared_link("stray", Some(INSTALLED), false)]
+#[case::an_absent_name("stray", None, true)]
 fn a_link_must_be_what_the_lockfile_declares(
-    #[case] importer: &str,
     #[case] name: &str,
-    #[case] present: bool,
+    #[case] target: Option<&str>,
     #[case] answered: bool,
 ) {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     std::fs::write(root.join(LOCKFILE), LOCKFILE_TEXT).unwrap();
-    let store = root.join("node_modules/.pnpm/a@1.0.0/node_modules/a");
-    std::fs::create_dir_all(&store).unwrap();
+    std::fs::create_dir_all(root.join("node_modules")).unwrap();
     let state = "{\"virtualStoreDirMaxLength\": 60}";
     std::fs::write(root.join(MODULES_STATE), state).unwrap();
-    let modules = root.join(importer).join("node_modules");
+    let modules = root.join("app/node_modules");
     std::fs::create_dir_all(&modules).unwrap();
-    if present {
-        std::os::unix::fs::symlink(&store, modules.join(name)).unwrap();
+    if let Some(target) = target.map(|target| root.join(target)) {
+        std::fs::create_dir_all(&target).unwrap();
+        std::os::unix::fs::symlink(target, modules.join(name)).unwrap();
     }
     let lock = InstalledLock::read_installed(root).unwrap();
     assert_eq!(lock.longest, 60);
     let lookup = LinkLookup {
-        base: LookupBase::Importer(importer.to_owned()),
+        base: LookupBase::Importer("app".to_owned()),
         name: name.to_owned(),
     };
     let found = lock.record_lookup(root, &lookup, false);
@@ -82,12 +88,7 @@ fn a_hoisted_name_that_is_absent_is_answered() {
     true
 )]
 #[case::the_hoisted_directory(LookupBase::Hoisted, EVERY_NAME, INSTALLED, true)]
-#[case::a_package_of_an_older_install(
-    LookupBase::Hoisted,
-    "a",
-    "node_modules/.pnpm/a@0.9.0/node_modules/a",
-    false
-)]
+#[case::a_package_of_an_older_install(LookupBase::Hoisted, "a", OLDER, false)]
 fn a_link_that_pnpm_chose_depends_on_the_whole_lockfile(
     #[case] base: LookupBase,
     #[case] name: &str,
@@ -111,6 +112,20 @@ fn a_link_that_pnpm_chose_depends_on_the_whole_lockfile(
         answer: Some(BlobId::hash_bytes(LOCKFILE_TEXT.as_bytes()).to_string()),
     };
     assert_eq!(found, answered.then_some(whole));
+}
+
+#[test]
+fn a_listing_of_a_package_depends_on_what_the_package_declares() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join(LOCKFILE), LOCKFILE_TEXT).unwrap();
+    let lock = InstalledLock::read_installed(dir.path()).unwrap();
+    let lookup = LinkLookup {
+        base: LookupBase::Importer("app".to_owned()),
+        name: EVERY_NAME.to_owned(),
+    };
+    let found = lock.record_lookup(dir.path(), &lookup, true).ok().flatten();
+    let from = LinkBase::Importer("app".to_owned());
+    assert_eq!(found.map(|link| link.from), Some(from));
 }
 
 #[test]

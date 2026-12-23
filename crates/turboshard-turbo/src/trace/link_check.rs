@@ -8,6 +8,9 @@ use super::installed_lock::InstalledLock;
 use super::link_read::{LinkBase, LinkRead};
 use super::lookup::{EVERY_NAME, LinkLookup};
 
+/// What a version that names a directory starts with.
+const LINKED: &str = "link:";
+
 /// What of the lockfile decides a link.
 enum LinkScope {
     /// What it says of the directory of links that holds the link.
@@ -70,8 +73,15 @@ impl InstalledLock {
             return Some(LinkScope::Directory(from));
         }
         match self.edges.find_declared(&from, name) {
-            Some(version) => self
-                .is_as_declared(version, name, link)
+            Some(version) => version
+                .strip_prefix(LINKED)
+                .map_or_else(
+                    || self.is_as_declared(version, name, link),
+                    |path| {
+                        let origin = root.join(from.link_origin());
+                        link.leads_to(&origin.join(path))
+                    },
+                )
                 .then_some(LinkScope::Directory(from)),
             None => (from.is_open() && self.is_installed(link, root))
                 .then_some(LinkScope::WholeLockfile),
