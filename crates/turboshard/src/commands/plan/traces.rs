@@ -1,6 +1,7 @@
 //! The plan's use of recorded traces: finding the tasks whose trace still
 //! holds, and reporting what they would skip or skip.
 
+mod kept_tasks;
 pub(super) mod missed;
 
 use std::time::Duration;
@@ -8,6 +9,7 @@ use std::time::Duration;
 use turboshard_plan::{ShardPlan, TraceMatches, TraceSkip};
 use turboshard_turbo::{StoredTrace, TraceFindings};
 
+use self::kept_tasks::KeptTasks;
 use crate::commands::stored::{PlanCache, TraceStore};
 use crate::environment::ProcessEnvironment;
 use crate::logging::PHASE_TARGET;
@@ -110,6 +112,7 @@ impl TraceOutcome {
         );
         std::iter::once(total)
             .chain(self.findings.describe_misses())
+            .chain(KeptTasks::describe_plan(plan))
             .collect()
     }
 }

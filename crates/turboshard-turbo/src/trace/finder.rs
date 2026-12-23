@@ -106,7 +106,7 @@ impl<'a, Head: HeadView> TraceFinder<'a, Head> {
                 if missed {
                     let verdict =
                         judged.remove(key).unwrap_or_else(Judged::start);
-                    found.with_verdict(key, verdict.into_verdict())
+                    found.with_verdict(key, verdict.into_verdict(&key.task))
                 } else {
                     found.with_refreshed(recorded.remove(key))
                 }

@@ -21,7 +21,7 @@ use crate::trace::format::{
 use crate::trace::head::GitHead;
 use crate::trace::judging::TraceJudging;
 use crate::trace::key::{TaskBasis, WeakKey};
-use crate::trace::miss::MissKind;
+use crate::trace::miss::{MissKind, TraceMiss};
 use crate::trace::resolution::{PackageResolution, PackageVersion};
 use crate::trace::stored::{StoredBundle, StoredTrace};
 use turboshard_plan::{TaskList, WorkspaceLayout};
@@ -278,8 +278,8 @@ fn a_trace_of_another_definition_is_no_candidate() {
     let other = record_trace("x", 8, "d2", "b");
     let found = judge(dir.path(), false, &[other]);
     assert_eq!(
-        found.missed.get(&key()).map(|miss| miss.kind),
-        Some(MissKind::NoCandidate)
+        found.missed.get(&key()),
+        Some(&TraceMiss::about(MissKind::NoCandidate, &key().task.0))
     );
     assert_eq!(
         found.count_misses().get(&MissKind::NoCandidate),

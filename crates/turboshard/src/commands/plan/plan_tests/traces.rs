@@ -163,9 +163,12 @@ fn a_checkout_git_cannot_read_matches_no_trace() {
     let planned = case.attempt_plan(&PlanSetup::for_run(RECORDED));
     let outcome = planned.expect("the plan succeeds");
     assert!(outcome.phases.contains("couldn't read the checkout"));
-    assert!(
-        outcome.phases.contains("no candidate 2"),
-        "{}",
-        outcome.phases
-    );
+    let logged = [
+        "traces: misses: no candidate 2",
+        "traces: no candidate: build 1, test 1",
+        "traces: still run: build 1 (10 s), test 1 (10 s)",
+    ];
+    for line in logged {
+        assert!(outcome.phases.contains(line), "{}", outcome.phases);
+    }
 }

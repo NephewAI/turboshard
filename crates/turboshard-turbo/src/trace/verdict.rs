@@ -3,6 +3,7 @@
 use std::collections::BTreeSet;
 
 use sha2::{Digest as _, Sha256};
+use turboshard_plan::TaskName;
 
 use super::format::Trace;
 use super::miss::{MissKind, TraceMiss};
@@ -83,14 +84,17 @@ impl Judged {
         }
     }
 
-    /// Gives the trace that holds, or the miss that is reported: the first
-    /// candidate's, or no candidate when none decoded.
-    pub(super) fn into_verdict(self) -> Result<StoredTrace, TraceMiss> {
+    /// Gives the trace of `task` that holds, or the miss that is reported: the
+    /// first candidate's, or one about the task's name when none decoded.
+    pub(super) fn into_verdict(
+        self,
+        task: &TaskName,
+    ) -> Result<StoredTrace, TraceMiss> {
         match self {
             Self::Holds(trace) => Ok(trace),
             Self::Open { first_miss, .. } => {
                 Err(first_miss.unwrap_or_else(|| {
-                    TraceMiss::without_detail(MissKind::NoCandidate)
+                    TraceMiss::about(MissKind::NoCandidate, &task.0)
                 }))
             }
         }
