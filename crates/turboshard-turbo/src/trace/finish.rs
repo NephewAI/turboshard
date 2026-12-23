@@ -89,7 +89,8 @@ impl TraceFinisher {
             .flatten();
         let looked = RecordedLinks::record_links(lock, &self.root, &log.links)
             .with_unexplained(lock, &log.resolutions);
-        let mut hidden = listings.list_hidden(log);
+        let seen = log.keep_searched_names(&self.root);
+        let mut hidden = listings.list_hidden(&seen);
         hidden.extend(log.written.iter().cloned());
         let extras = TraceExtras {
             hidden,

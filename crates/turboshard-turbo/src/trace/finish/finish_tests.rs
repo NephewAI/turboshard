@@ -254,6 +254,39 @@ fn a_stored_listing_leaves_out_ignored_names() {
 }
 
 #[rstest]
+#[case::in_a_listing(AccessKind::List, &["src"], &["src/coverage"])]
+#[case::beside_a_name_looked_up(AccessKind::LookUp, &["src"], &[])]
+#[case::opened_by_a_look_up(
+    AccessKind::LookUp,
+    &["src", "src/coverage"],
+    &["src/coverage", "src/coverage/x.json"],
+)]
+fn an_ignored_directory_is_hidden_when_the_task_can_have_used_it(
+    #[case] kind: AccessKind,
+    #[case] seen: &[&str],
+    #[case] hidden: &[&str],
+) {
+    let dir = write_repository(&[
+        (".gitignore", "coverage/\n"),
+        ("src/a.txt", "x"),
+        ("src/coverage/x.json", "{}"),
+    ]);
+    init_repository(dir.path());
+    let mut log = AccessLog::default();
+    for path in seen {
+        let names = Probe::list_names(&dir.path().join(path));
+        log.record_access(
+            PathClass::Repository(RepoPath((*path).to_owned())),
+            kind,
+            Probe::Directory(names),
+        );
+    }
+    let finisher = TraceFinisher::new(dir.path().to_path_buf());
+    let trace = finisher.finish_trace(&log, true, build_identity()).trace;
+    assert_eq!(trace.hidden_paths().collect::<Vec<_>>(), hidden);
+}
+
+#[rstest]
 #[case::an_ignored_file_is_deleted(
     &["coverage/.tmp/part.json"], &[], "coverage", &[],
 )]
