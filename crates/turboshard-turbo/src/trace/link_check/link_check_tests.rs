@@ -79,7 +79,12 @@ fn a_hoisted_name_that_is_absent_is_answered() {
 }
 
 #[rstest]
-#[case::a_hoisted_workspace_package(LookupBase::Hoisted, "lib", "lib", true)]
+#[case::an_undeclared_workspace_package_of_the_root(
+    LookupBase::Importer(String::new()),
+    "lib",
+    "lib",
+    true
+)]
 #[case::an_undeclared_link_of_the_root(
     LookupBase::Importer(String::new()),
     "a",
@@ -157,6 +162,28 @@ fn a_hoisted_package_depends_on_what_pnpm_picked(
     assert_eq!(link.from, wanted);
 }
 
+#[rstest]
+#[case::as_its_own_name("lib", Some("link:lib"))]
+#[case::as_the_name_of_an_instance("a", None)]
+fn a_hoisted_workspace_package_depends_on_its_directory(
+    #[case] name: &str,
+    #[case] answer: Option<&str>,
+) {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().canonicalize().unwrap();
+    std::fs::write(root.join(LOCKFILE), LOCKFILE_TEXT).unwrap();
+    hoist_links(&root, &[(name, "lib")]);
+    let lock = InstalledLock::read_installed(&root).unwrap();
+    let lookup = LinkLookup {
+        base: LookupBase::Hoisted,
+        name: name.to_owned(),
+    };
+    let found = lock.record_lookup(&root, &lookup, false).ok().flatten();
+    let link = found.unwrap();
+    let is_named = link.from == LinkBase::HoistedChoice;
+    assert_eq!(link.answer.as_deref().filter(|_| is_named), answer);
+}
+
 #[test]
 fn a_listing_of_a_package_depends_on_what_the_package_declares() {
     let dir = tempfile::tempdir().unwrap();
@@ -178,7 +205,7 @@ fn many_links_that_pnpm_chose_are_recorded_once() {
     std::fs::write(root.join(LOCKFILE), LOCKFILE_TEXT).unwrap();
     let looks: BTreeMap<LinkLookup, bool> = [("app", "app"), ("lib", "lib")]
         .map(|(name, target)| {
-            let base = LookupBase::Hoisted;
+            let base = LookupBase::Importer(String::new());
             let name = name.to_owned();
             let lookup = LinkLookup { base, name };
             std::fs::create_dir_all(root.join(target)).unwrap();

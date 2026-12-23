@@ -585,6 +585,27 @@ fn a_position_independent_static_program_is_seen() {
 }
 
 #[rstest]
+#[case::by_esbuild("esbuild", true)]
+#[case::by_another_program("esbuild-wrapper", false)]
+fn a_look_at_the_store_is_passed_over(
+    #[case] name: &str,
+    #[case] is_passed: bool,
+) {
+    let files = [("node_modules/.pnpm/a@1/node_modules/a/i.js", "")];
+    let repository = TracedRepository::open(&files, &[]);
+    let entry = "
+        long raw_open(const char*);
+        void _start(void) {
+          raw_open(\"node_modules/.pnpm\"); __builtin_trap(); }";
+    let opening = RAW_OPEN.replace("O_RDONLY", "O_DIRECTORY");
+    let flags = ["-nostdlib", "-static-pie", "-fPIE", "-fno-stack-protector"];
+    let program = format!("{opening}{entry}");
+    compile_in(repository.root(), &program, name, &flags);
+    let run = repository.run_script(&format!("./{name}; true"));
+    assert_eq!(run.recorded.hazards.is_empty(), is_passed);
+}
+
+#[rstest]
 #[case::a_pattern("glob_t g; return glob(\"src/*.txt\", 0, 0, &g);")]
 #[case::a_word("wordexp_t w; return wordexp(\"src/*.txt\", &w, 0);")]
 #[case::a_shell("return system(\"ls src > /dev/null\");")]

@@ -95,7 +95,12 @@ struct HoistedLink {
 /// several as near, the one whose store directory sorts first. A name that the
 /// root declares is not hoisted.
 #[derive(Debug)]
-pub(super) struct HoistedLinks(BTreeMap<FoldedName, HoistedLink>);
+pub(super) struct HoistedLinks {
+    /// The link made under each name.
+    chosen: BTreeMap<FoldedName, HoistedLink>,
+    /// The names that the root declares.
+    declared: BTreeSet<FoldedName>,
+}
 
 impl HoistedLinks {
     /// Works out the links that an install of the lockfile makes.
@@ -120,19 +125,26 @@ impl HoistedLinks {
             })
             .filter(|(name, _)| !declared.contains(name))
             .collect();
-        Self(chosen)
+        Self { chosen, declared }
     }
 
     /// The snapshot key of the instance linked as `name`, or `None` when no
     /// package of the store is.
     pub(super) fn find_choice(&self, name: &str) -> Option<&str> {
-        let link = self.0.get(&FoldedName::from_name(name))?;
+        let link = self.chosen.get(&FoldedName::from_name(name))?;
         (link.name.0 == name).then_some(link.key.0.as_str())
+    }
+
+    /// Whether pnpm links an instance under the name, here or in the root, so
+    /// that a package of the workspace with that name may not be hoisted.
+    pub(super) fn has_name(&self, name: &str) -> bool {
+        let name = FoldedName::from_name(name);
+        self.chosen.contains_key(&name) || self.declared.contains(&name)
     }
 
     /// Every linked name with the snapshot key of its instance.
     pub(super) fn list_choices(&self) -> impl Iterator<Item = (&str, &str)> {
-        self.0
+        self.chosen
             .values()
             .map(|link| (link.name.0.as_str(), link.key.0.as_str()))
     }

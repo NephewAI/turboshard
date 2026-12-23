@@ -17,7 +17,7 @@
 //   o read   w write   d directory listing   i git's index opened, with the
 //   directory below which tracked files are listed   s stat   a access
 //   l readlink   x program started   p package manifest read by the program
-//   that runs the task's script, for itself
+//   that runs the task's script, for itself   b directory listed by esbuild
 //   c the listener saw all of the task, written last
 //
 // Needs glibc 2.34 or later at run time and uses no newer symbol versions.
@@ -676,13 +676,29 @@ static int is_first_call(const struct seccomp_notif* req) {
   return access(thread, F_OK) == 0;
 }
 
+// Reads the path of the program that a process runs and returns its name, empty
+// when it cannot be read.
+static const char* read_program(pid_t pid, char* out, size_t size) {
+  int found = read_proc_link(pid, "exe", out, size);
+  const char* name = found ? strrchr(out, '/') : NULL;
+  return name ? name + 1 : "";
+}
+
 // Whether the first process runs a program whose name begins with the runner's.
 static int is_named_runner(void) {
   char program[PATH_MAX];
-  if (!read_proc_link(program_pid, "exe", program, sizeof program))
-    return 0;
-  const char* name = strrchr(program, '/');
-  return name && strncmp(name + 1, runner, strlen(runner)) == 0;
+  const char* name = read_program(program_pid, program, sizeof program);
+  return strncmp(name, runner, strlen(runner)) == 0;
+}
+
+// Returns 'b' for a directory that esbuild lists, and `kind` for any other
+// call.
+static char tell_bundler(const struct seccomp_notif* req, char kind) {
+  char program[PATH_MAX];
+  if (kind != 'd')
+    return kind;
+  const char* name = read_program((pid_t)req->pid, program, sizeof program);
+  return strcmp(name, "esbuild") == 0 ? 'b' : kind;
 }
 
 // Returns 'p' for a manifest that the runner opens for itself, and `kind` for
@@ -741,7 +757,7 @@ static void log_row(const struct seccomp_notif* req,
   }
   if (found == 0)
     return;
-  record_seen(tell_runner(req, kind, full), full);
+  record_seen(tell_bundler(req, tell_runner(req, kind, full)), full);
   if (kind == 'o' && !log_index(full, ""))
     missed = 1;
   if (kind == 'x')

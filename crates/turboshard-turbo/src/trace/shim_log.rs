@@ -16,6 +16,8 @@ pub(super) enum ShimKind {
     Write,
     /// A directory was listed.
     List,
+    /// A directory was listed by esbuild, which looks up names in the listing.
+    BundlerList,
     /// Git's index was opened by a program that lists the tracked files below
     /// a directory.
     ListTracked,
@@ -31,13 +33,14 @@ pub(super) enum ShimKind {
 /// Each letter a log line may open with, and the kind it means; the shim
 /// writes a letter for each kind of observation, and all of them mean the
 /// same here.
-const LETTERS: [(char, ShimKind); 10] = [
+const LETTERS: [(char, ShimKind); 11] = [
     ('o', ShimKind::Observe),
     ('s', ShimKind::Observe),
     ('a', ShimKind::Observe),
     ('l', ShimKind::Observe),
     ('w', ShimKind::Write),
     ('d', ShimKind::List),
+    ('b', ShimKind::BundlerList),
     ('i', ShimKind::ListTracked),
     ('x', ShimKind::Exec),
     ('p', ShimKind::RunnerRead),
@@ -66,7 +69,7 @@ impl ShimKind {
         match self {
             Self::Observe | Self::RunnerRead => Some(AccessKind::Observe),
             Self::Write => Some(AccessKind::Write),
-            Self::List => Some(AccessKind::List),
+            Self::List | Self::BundlerList => Some(AccessKind::List),
             Self::ListTracked => Some(AccessKind::ListTracked),
             Self::Exec => Some(AccessKind::Execute),
             Self::Complete => None,

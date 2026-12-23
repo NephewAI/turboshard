@@ -22,6 +22,7 @@ mod accessors;
 mod blob;
 mod blob_reader;
 mod builder;
+mod bundler_listing;
 mod checker;
 mod codec;
 mod commit_links;

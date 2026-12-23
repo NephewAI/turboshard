@@ -26,12 +26,17 @@ pub enum LinkBase {
     /// The one pnpm hoists packages into.
     Hoisted,
     /// The same one, for a link in it that leads where pnpm's rule for picking
-    /// among the lockfile's instances of the name says.
+    /// among the lockfile's instances of the name says, or to a package of the
+    /// workspace.
     HoistedChoice,
     /// All of them at once, for a link whose target pnpm picks from the whole
     /// lockfile and that no entry of it names.
     WholeLockfile,
 }
+
+/// What the version of a link to a package of the workspace begins with, before
+/// the package's directory.
+pub(super) const LINKED: &str = "link:";
 
 impl LinkBase {
     /// The directory that the `link:` versions declared there start from,
@@ -73,4 +78,16 @@ pub struct LinkRead {
     pub name: String,
     /// The lockfile's answer, or `None` when nothing is declared there.
     pub answer: Option<String>,
+}
+
+impl LinkRead {
+    /// A look at the hoisted link `name` that leads to the workspace's package
+    /// in `directory`.
+    pub(super) fn from_package(name: &str, directory: &str) -> Self {
+        Self {
+            from: LinkBase::HoistedChoice,
+            name: name.to_owned(),
+            answer: Some(format!("{LINKED}{directory}")),
+        }
+    }
 }

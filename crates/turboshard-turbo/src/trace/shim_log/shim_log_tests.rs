@@ -27,6 +27,7 @@ fn a_line_that_reads_prints_as_a_line_that_reads_the_same() {
 #[case::a_stat("s /a/b", Some((ShimKind::Observe, "/a/b")))]
 #[case::a_write("w /a", Some((ShimKind::Write, "/a")))]
 #[case::a_listing("d /a", Some((ShimKind::List, "/a")))]
+#[case::a_bundlers_listing("b /a", Some((ShimKind::BundlerList, "/a")))]
 #[case::a_path_with_spaces("o /a b/c d", Some((ShimKind::Observe, "/a b/c d")))]
 #[case::no_path_text("c ", Some((ShimKind::Complete, "")))]
 #[case::an_unknown_letter("z /a", None)]

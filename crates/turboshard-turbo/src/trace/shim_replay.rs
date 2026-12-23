@@ -5,6 +5,7 @@ use std::path::Path;
 use std::time::SystemTime;
 
 use super::access::AccessLog;
+use super::bundler_listing::BundlerListings;
 use super::links::LinkedPath;
 use super::paths::{PathClass, PathClassifier, RepoPath};
 use super::probe::{AccessKind, Probe};
@@ -29,16 +30,19 @@ impl ShimReplay<'_> {
     pub(super) fn replay_logs(&self, directory: &Path) -> AccessLog {
         let lines = Self::read_lines(directory);
         let unreadable = lines.iter().filter(|line| line.is_err()).count();
-        let lines: Vec<ShimLine> = lines.into_iter().flatten().collect();
+        let lines: BTreeSet<ShimLine> = lines.into_iter().flatten().collect();
         let complete = lines.iter().any(|line| line.kind == ShimKind::Complete);
         let mut log = AccessLog {
             started: Some(self.started),
             ..AccessLog::default()
         };
+        let bundler = BundlerListings {
+            classifier: self.classifier,
+            lines: &lines,
+        };
         lines
             .iter()
-            .collect::<BTreeSet<_>>()
-            .into_iter()
+            .filter(|line| !bundler.is_passing_look(line))
             .for_each(|line| match self.read_for_runner(line) {
                 Some(read) => log.runner = Some(read),
                 None => self.record_line(&mut log, line),

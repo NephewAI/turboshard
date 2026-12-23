@@ -139,6 +139,10 @@ Other commands that exist:
   pnpm links there, and the trace names that instance. The recorder first
   compares every hoisted link on the runner with that answer. When one differs,
   the trace depends on the whole lockfile instead.
+  A name there that leads to a package of the workspace depends on the
+  directory of that package. esbuild lists directories of the store only to look
+  up names, and the log has every name it looks up there, so `BundlerListings`
+  leaves its listings out.
 - **octocrab** is the GitHub client. There is no generated client and no
   client-regeneration check. Only the binary crate names it.
 - **turboshard runs setups as regular actions, unchanged.** A workflow's

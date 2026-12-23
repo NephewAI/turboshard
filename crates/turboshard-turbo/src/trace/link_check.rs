@@ -5,31 +5,20 @@ use std::path::Path;
 
 use super::disk_link::DiskLink;
 use super::installed_lock::InstalledLock;
-use super::link_read::{LinkBase, LinkRead};
+use super::link_read::{LINKED, LinkBase, LinkRead};
 use super::lookup::{EVERY_NAME, LinkLookup};
-
-/// What a version that names a directory starts with.
-const LINKED: &str = "link:";
 
 /// What of the lockfile decides a link.
 enum LinkScope {
     /// What it says of the directory of links that holds the link.
     Directory(LinkBase),
+    /// The workspace, which has the package of that name in this directory.
+    Package(String),
     /// All of it, since pnpm chose the link from the whole.
     WholeLockfile,
 }
 
 impl LinkScope {
-    /// The scope of a link that the lockfile does not declare in `from`, where
-    /// `is_ruled` says whether pnpm's rule for hoisting accounts for it.
-    fn from_choice(from: &LinkBase, is_ruled: bool) -> Self {
-        if is_ruled && *from == LinkBase::Hoisted {
-            Self::Directory(LinkBase::HoistedChoice)
-        } else {
-            Self::WholeLockfile
-        }
-    }
-
     /// The scope of a look at the whole directory `from`, which pnpm fills by
     /// its own choice where it hoists.
     fn from_listing(from: LinkBase, listed: bool) -> Self {
@@ -94,10 +83,33 @@ impl InstalledLock {
                 )
                 .then_some(LinkScope::Directory(from))
         } else {
-            let is_ruled = self.hoists_by_rule
-                && self.edges.hoisted.find_choice(name).is_some();
             (from.is_open() && self.is_installed(link, root))
-                .then(|| LinkScope::from_choice(&from, is_ruled))
+                .then(|| self.choose_scope(&from, name, link, root))
+        }
+    }
+
+    /// Finds what decides an installed link that the lockfile does not declare
+    /// in `from`: pnpm's rule for hoisting where that accounts for it.
+    fn choose_scope(
+        &self,
+        from: &LinkBase,
+        name: &str,
+        link: &DiskLink,
+        root: &Path,
+    ) -> LinkScope {
+        let hoisted = &self.edges.hoisted;
+        let is_ruled = self.hoists_by_rule && *from == LinkBase::Hoisted;
+        let package = link
+            .find_directory(root)
+            .filter(|directory| self.edges.has_importer(directory));
+        match package {
+            Some(directory) if is_ruled && !hoisted.has_name(name) => {
+                LinkScope::Package(directory.to_owned())
+            }
+            None if is_ruled && hoisted.find_choice(name).is_some() => {
+                LinkScope::Directory(LinkBase::HoistedChoice)
+            }
+            _ => LinkScope::WholeLockfile,
         }
     }
 
@@ -105,6 +117,9 @@ impl InstalledLock {
     fn read_scope(&self, scope: LinkScope, name: &str) -> LinkRead {
         let (from, name) = match scope {
             LinkScope::Directory(from) => (from, name),
+            LinkScope::Package(directory) => {
+                return LinkRead::from_package(name, &directory);
+            }
             LinkScope::WholeLockfile => (LinkBase::WholeLockfile, EVERY_NAME),
         };
         let answer = self.edges.answer_lookup(&from, name);

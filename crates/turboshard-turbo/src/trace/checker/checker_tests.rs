@@ -81,6 +81,69 @@ snapshots:
 }
 
 #[rstest::rstest]
+#[case::while_it_is_there("lib", "", "lib", "libs/lib", true)]
+#[case::until_it_moves("lib", "", "lib", "domains/lib", false)]
+#[case::until_it_is_renamed("lib", "", "library", "libs/lib", false)]
+#[case::until_the_root_declares_it(
+    "lib",
+    "lib: {version: link:libs/lib}",
+    "lib",
+    "libs/lib",
+    false
+)]
+#[case::until_an_instance_has_its_name("a", "", "a", "libs/lib", false)]
+fn a_hoisted_workspace_package_holds(
+    #[case] name: &str,
+    #[case] by_root: &str,
+    #[case] package: &str,
+    #[case] directory: &str,
+    #[case] holds: bool,
+) {
+    let trace = build_trace(vec![LinkRead::from_package(name, "libs/lib")]);
+    let checked = check_workspace(by_root, package, directory, &trace);
+    assert_eq!(checked.is_ok(), holds);
+}
+
+#[rstest::rstest]
+#[case::while_nothing_has_it("lib", true)]
+#[case::until_a_workspace_package_has_it("absent", false)]
+fn a_hoisted_name_that_was_absent_holds(
+    #[case] package: &str,
+    #[case] holds: bool,
+) {
+    let trace = build_trace(vec![LinkRead {
+        from: LinkBase::Hoisted,
+        name: "absent".to_owned(),
+        answer: None,
+    }]);
+    let checked = check_workspace("", package, "libs/lib", &trace);
+    assert_eq!(checked.is_ok(), holds);
+}
+
+/// Checks the links of `trace` against a commit that has the package `package`
+/// in `directory`, one instance of `a`, and a root that declares `by_root`.
+fn check_workspace(
+    by_root: &str,
+    package: &str,
+    directory: &str,
+    trace: &Trace,
+) -> Result<(), TraceMiss> {
+    let lockfile = format!(
+        "importers:
+  .: {{dependencies: {{{by_root}}}}}
+  app: {{dependencies: {{a: {{version: 1.0.0}}}}}}
+snapshots: {{a@1.0.0: {{}}}}
+"
+    );
+    let edges = LockEdges::parse_edges(&lockfile);
+    let layout = WorkspaceLayout {
+        dirs: [(package.into(), directory.to_owned())].into(),
+        ..WorkspaceLayout::default()
+    };
+    CommitChecker::check_edges(edges.as_ref(), &layout, trace)
+}
+
+#[rstest::rstest]
 #[case::the_same(Some(r#"{"name":"root"}"#), true)]
 #[case::with_other_dependencies(
     Some(r#"{"name":"root","devDependencies":{"vitest":"5.2.0"}}"#),
