@@ -4,11 +4,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, OnceLock};
 
 use turboshard_plan::{
-    CapFlag, CapName, EnvVar, MatrixEntry, MatrixTask, Rendered, TaskKey,
+    CapFlag, CapName, EnvVar, MatrixEntry, MatrixTask, Rendered, RunnerRam,
+    TaskKey, TaskRam,
 };
 
 use super::exports::ExportStore;
 use super::needs::TaskNeeds;
+use super::ram_gate::RamGate;
 use crate::batch::BatchBroker;
 use crate::scheduler::{
     CapabilityReadiness, SetupExports, TaskFailureListener,
@@ -31,6 +33,8 @@ pub struct ShardScheduler {
     /// The seconds added to a promoted task's rank so that it outranks every
     /// regular task: more than the entry's largest rank.
     promotion_lift: f64,
+    /// The memory of the runner.
+    room: RunnerRam,
     /// What each task waits for, set once turbo's run is built and limited to
     /// the capabilities the entry enables.
     pub(super) needs: OnceLock<TaskNeeds>,
@@ -51,6 +55,9 @@ pub struct ShardScheduler {
     /// Runs the tasks that the config batches, set once turbo's run is built.
     #[debug(skip)]
     pub(super) batching: OnceLock<BatchBroker>,
+    /// Holds the tasks back until their memory fits; `None` means no task waits
+    /// for memory.
+    pub(super) ram: Option<Arc<RamGate>>,
     /// Records the files each task reads; `None` means no task is traced.
     pub(super) tracing: Option<Arc<TraceRecorder>>,
 }
@@ -82,6 +89,7 @@ impl ShardScheduler {
             shard_env: entry.env.clone(),
             enabled,
             promotion_lift: largest.fold(0.0, f64::max) + 1.0,
+            room: entry.ram,
             needs: OnceLock::new(),
             readiness,
             exports: Arc::default(),
@@ -89,6 +97,7 @@ impl ShardScheduler {
             before: SetupExports::default(),
             failure_listener: None,
             batching: OnceLock::new(),
+            ram: None,
             tracing: None,
         }
     }
@@ -112,6 +121,17 @@ impl ShardScheduler {
         listener: Option<Arc<dyn TaskFailureListener>>,
     ) -> Self {
         self.failure_listener = listener;
+        self
+    }
+
+    /// # Task Memory
+    ///
+    /// Starts a task only when the memory that `needs` says it needs fits
+    /// beside the running ones. `None` leaves the slots as the only limit.
+    #[must_use]
+    pub fn with_task_ram(mut self, needs: Option<TaskRam>) -> Self {
+        let room = self.room;
+        self.ram = needs.map(|needs| Arc::new(RamGate::new(needs, room)));
         self
     }
 

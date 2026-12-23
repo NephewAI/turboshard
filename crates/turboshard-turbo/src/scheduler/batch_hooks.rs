@@ -24,15 +24,26 @@ impl BatchHooks for ShardScheduler {
         ready: &[TaskId<'static>],
     ) -> Vec<usize> {
         let keys: Vec<TaskKey> = ready.iter().map(TaskKey::from).collect();
-        let found = self
-            .batching
-            .get()
-            .map(|broker| broker.group_ready(&TaskKey::from(picked), &keys));
-        found.unwrap_or_default()
+        let picked = TaskKey::from(picked);
+        let broker = self.batching.get();
+        let mates = broker
+            .map(|broker| broker.group_ready(&picked, &keys))
+            .unwrap_or_default();
+        self.ram.iter().for_each(|ram| {
+            let mut ledger = ram.lock_ledger();
+            let mates = mates.iter().filter_map(|index| keys.get(*index));
+            mates
+                .chain([&picked])
+                .for_each(|task| ledger.note_started(task));
+        });
+        mates
     }
 
-    fn batch_member_finished(&self, task: &TaskId<'_>) {
+    fn task_finished(&self, task: &TaskId<'_>) {
         let key = TaskKey::from(task);
+        self.ram
+            .iter()
+            .for_each(|ram| ram.lock_ledger().note_finished(&key));
         self.batching
             .get()
             .into_iter()
@@ -40,8 +51,20 @@ impl BatchHooks for ShardScheduler {
     }
 
     fn poll_held(&self, free_slots: usize, cx: &mut Context<'_>) -> Poll<()> {
-        self.batching.get().map_or(Poll::Pending, |broker| {
-            broker.pools.poll_held(free_slots, cx)
-        })
+        let ram = self.ram.as_ref();
+        let count_idle = || {
+            ram.map_or(free_slots, |ram| {
+                ram.lock_ledger().count_idle(free_slots)
+            })
+        };
+        let admits = |task: &TaskKey| {
+            ram.is_none_or(|ram| ram.lock_ledger().admit_task(task))
+        };
+        let batches = self.batching.get().map_or(Poll::Pending, |broker| {
+            broker.pools.poll_held(count_idle(), &admits, cx)
+        });
+        let tasks =
+            ram.map_or(Poll::Pending, |ram| ram.poll_held(count_idle(), cx));
+        if batches.is_ready() { batches } else { tasks }
     }
 }

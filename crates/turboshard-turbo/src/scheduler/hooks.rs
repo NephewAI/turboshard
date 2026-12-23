@@ -63,14 +63,15 @@ impl Scheduler for ShardScheduler {
         let setup = self.make_setup_gate(&key);
         let pools = self.batching.get().map(|broker| broker.pools.clone());
         let member = pools.as_ref().is_some_and(|pools| pools.is_member(&key));
-        if setup.is_none() && !member {
+        let ram = self.ram.clone();
+        if setup.is_none() && !member && ram.is_none() {
             return Gate::Open;
         }
         let priority = self.task_priority(&key);
-        Gate::Wait(Box::pin(wait_for_gates(key, setup, pools, priority)))
+        Gate::Wait(Box::pin(wait_for_gates(key, setup, pools, ram, priority)))
     }
 
     fn batching(&self) -> Option<&dyn BatchHooks> {
-        self.batching.get().map(|_| -> &dyn BatchHooks { self })
+        (self.batching.get().is_some() || self.ram.is_some()).then_some(self)
     }
 }

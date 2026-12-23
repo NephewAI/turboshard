@@ -84,6 +84,7 @@ impl<'a> ShardTurboRun<'a> {
                 )
                 .with_before_exports(exports)
                 .with_failure_listener(self.options.failure_listener.clone())
+                .with_task_ram(self.options.task_ram.clone())
                 .with_trace_recorder(self.open_trace_recorder());
                 let scheduler = Arc::new(scheduler);
                 let ran =

@@ -1,5 +1,6 @@
 //! Starting the batch of a pool: opening its members' gates and logging it.
 
+use super::TaskAdmission;
 use super::ledger::PoolLedger;
 use super::waiting::{NextRelease, Pool, Waiter};
 use crate::batch::BATCH_LOG_TARGET;
@@ -31,11 +32,17 @@ impl PoolLedger {
     }
 
     /// Starts the batches that are due given `idle` slots that no ready task
-    /// can use, and tells whether any started.
-    pub(super) fn release_due(&mut self, idle: usize) -> bool {
+    /// can use, up to one whose first member `admits` refuses, and tells
+    /// whether any started.
+    pub(super) fn release_due(
+        &mut self,
+        idle: usize,
+        admits: &TaskAdmission<'_>,
+    ) -> bool {
         let mut idle = idle;
         std::iter::from_fn(|| {
             let next = self.find_release(idle)?;
+            admits(&next.first).then_some(())?;
             idle = idle.saturating_sub(1);
             self.release_pool(&next)
         })

@@ -27,6 +27,7 @@ pub(super) fn build_request(
         weights: selected.weights.clone(),
         failure_rates: selected.failure_rates.clone(),
         failure_threshold: selected.failure_threshold,
+        task_ram: selected.task_ram.cloned(),
         units: selected.units,
         env: selected.env.clone(),
         overlays: selected.render_overlays(&inputs.vars.0, &run)?,

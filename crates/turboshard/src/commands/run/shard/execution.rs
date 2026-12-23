@@ -68,6 +68,7 @@ impl ShardRun<'_> {
             environment: environment.base_env().0,
             before_tasks: self.before_tasks(),
             batch_rules: self.batch_rules.clone(),
+            task_ram: self.task_ram.clone(),
             scratch_dir: self.workspace.temp.clone(),
             failure_listener: self
                 .cancellation

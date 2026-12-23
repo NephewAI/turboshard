@@ -10,7 +10,7 @@ use turboshard_plan::{
     CapabilitySet, EnvOverlay, EnvTemplates, FailureRates, FailureThreshold,
     JobGroup, MaxRunners, OverlayMap, OverlayName, PlanError, PoolName,
     RunContext, SelectSettings, ShardIndex, ShardProfile, SparseCheckout,
-    TemplateContext, TemplateVars, UnitRules, WeightRules,
+    TaskRam, TemplateContext, TemplateVars, UnitRules, WeightRules,
 };
 
 mod choice;
@@ -37,6 +37,8 @@ pub struct SelectedProfile<'a> {
     pub failure_rates: &'a FailureRates,
     /// The cost per failure under which a task starts first.
     pub failure_threshold: FailureThreshold,
+    /// The memory that each task needs; `None` means no task waits for memory.
+    pub task_ram: Option<&'a TaskRam>,
     /// The rules that group tasks into the same shard.
     pub units: UnitRules,
     /// The sparse-checkout rules; `None` leaves every shard with a full

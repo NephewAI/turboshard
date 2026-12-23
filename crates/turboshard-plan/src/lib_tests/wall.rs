@@ -1,5 +1,6 @@
 //! Property tests for time factors and the wall target across a whole plan.
 
+use std::num::NonZeroU8;
 use std::time::Duration;
 
 use bolero::check;
@@ -7,8 +8,10 @@ use bolero::check;
 use super::helpers::{TASK_SECONDS, formula_runners};
 use crate::duration::round_up_seconds;
 use crate::request::plan::PlanRequest;
+use crate::rules::task_ram::{RamNeed, TaskRam};
 use crate::runners::fleet::FreeRunners;
-use crate::runners::profile::{ShardProfile, TimeFactor};
+use crate::runners::profile::{ShardProfile, TaskConcurrency, TimeFactor};
+use crate::shards::count::ShardCount;
 use crate::shards::plan::ReportCount;
 use crate::shards::plan::ShardPlan;
 
@@ -126,4 +129,33 @@ fn without_a_target_a_free_pool_is_balanced_like_any_other() {
             };
             assert_eq!(shape(&paid), shape(&free_pool));
         });
+}
+
+#[test]
+fn tasks_that_each_fill_a_runner_are_planned_one_at_a_time() {
+    check!().with_type::<(u8, FreeRunners, u16)>().for_each(
+        |(tasks, free, target)| {
+            let tasks = ReportCount(u32::from(*tasks % 80));
+            let mut filling = build_free_trx_request(tasks, *free);
+            filling.wall_target = Some(Duration::from_secs((*target).into()));
+            filling.shards = ShardCount::PerTask;
+            let mut single = filling.clone();
+            for pool in &mut single.pools {
+                pool.shard.concurrency = TaskConcurrency::ONE;
+            }
+            filling.task_ram = Some(TaskRam {
+                default: RamNeed(NonZeroU8::MAX),
+                ..TaskRam::default()
+            });
+            let (Ok(filling), Ok(single)) =
+                (filling.plan_shards(), single.plan_shards())
+            else {
+                return;
+            };
+            assert_eq!(
+                count_tasks_on(&filling, "trx"),
+                count_tasks_on(&single, "trx")
+            );
+        },
+    );
 }

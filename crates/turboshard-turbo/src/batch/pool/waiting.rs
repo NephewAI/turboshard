@@ -31,6 +31,8 @@ pub(super) struct NextRelease {
     pub(super) name: TaskName,
     /// Why its batch starts.
     pub(super) why: PoolRelease,
+    /// The member of the best priority.
+    pub(super) first: TaskKey,
     /// The best priority among its members, lowest first.
     pub(super) best: f64,
 }

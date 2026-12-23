@@ -211,3 +211,29 @@ fn a_target_fills_the_first_free_runner_before_the_next() {
             assert_eq!(held, vec![first, second, paid]);
         });
 }
+
+#[test]
+fn a_task_that_fills_the_memory_runs_alone_and_a_small_one_shares_the_runner() {
+    check!()
+        .with_type::<(u16, TimeFactor, TaskConcurrency, RunnerPool)>()
+        .for_each(|(time, factor, concurrency, pool)| {
+            let pool = pool_priced(pool, true, *factor, *concurrency);
+            let time = to_millis(*time);
+            let filling = time.saturating_mul(pool.shard.runner_ram().0);
+            let shared =
+                filling.checked_div(u8::from(*concurrency).into()).unwrap();
+            let caps = CapabilitySet::default();
+            for (ram_time, rate) in [(filling, 1.0), (shared, rate_of(&pool))] {
+                let unit = ShardUnit {
+                    ram_time,
+                    ..ShardUnit::from_duration_and_setups(time, &[])
+                };
+                let mut draft = ShardDraft::new(0, &pool);
+                let want = time.as_secs_f64() * f64::from(*factor) / rate;
+                let estimate = draft.estimate_finish_time(&unit, &caps);
+                assert!((estimate - want).abs() <= 1e-3);
+                draft.take_unit(0, &unit);
+                assert!((finish_of(&draft) - want).abs() <= 1e-3);
+            }
+        });
+}

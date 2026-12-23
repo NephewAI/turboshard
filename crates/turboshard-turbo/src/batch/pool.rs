@@ -24,6 +24,9 @@ use self::ledger::PoolLedger;
 use self::waiting::{Pool, Waiter};
 use super::discovery::BatchMember;
 
+/// Takes a task when the runner has room for it, and tells whether it did.
+pub(crate) type TaskAdmission<'a> = dyn Fn(&TaskKey) -> bool + 'a;
+
 /// # Batch Pools
 ///
 /// Holds the ready members of each batch definition in a pool until their
@@ -102,15 +105,16 @@ impl BatchPools {
     }
 
     /// Starts the batches that are due given `free_slots` that no ready task
-    /// can use, and is ready when any started. Wakes `cx` when a member joins
-    /// or a task fails.
+    /// can use, each once `admits` takes its first member, and is ready when
+    /// any started. Wakes `cx` when a member joins or a task fails.
     pub(crate) fn poll_held(
         &self,
         free_slots: usize,
+        admits: &TaskAdmission<'_>,
         cx: &mut Context<'_>,
     ) -> Poll<()> {
         self.waker.register(cx.waker());
-        if self.lock_state().release_due(free_slots) {
+        if self.lock_state().release_due(free_slots, admits) {
             Poll::Ready(())
         } else {
             Poll::Pending

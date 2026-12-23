@@ -7,7 +7,7 @@ use std::time::Duration;
 use bolero_generator::{TypeGenerator, ValueGenerator, produce};
 
 use crate::error::PlanError;
-use crate::names::{JobGroup, PoolName, TaskHash};
+use crate::names::{PoolName, TaskHash};
 use crate::request::cache::{
     CacheForce, CacheState, OtherPlan, RecordedDuration,
 };
@@ -18,6 +18,7 @@ use crate::request::traces::TraceMatches;
 use crate::rules::datalog::DeferLayer;
 use crate::rules::failure::{FailureRates, FailureThreshold};
 use crate::rules::select::SelectSettings;
+use crate::rules::task_ram::TaskRam;
 use crate::rules::weights::WeightRules;
 use crate::runners::capabilities::CapabilitySet;
 use crate::runners::fleet::FreeRunners;
@@ -65,6 +66,8 @@ pub struct PlanRequest {
     /// The cost per failure under which a task starts first; zero starts
     /// none first.
     pub failure_threshold: FailureThreshold,
+    /// The memory that each task needs. `None` means no task waits for memory.
+    pub task_ram: Option<TaskRam>,
     /// The rules that decide which tasks share a shard.
     pub units: crate::rules::units::UnitRules,
     /// The run-wide `env` from the config, as templates keyed by variable name.
@@ -136,18 +139,6 @@ impl PlanRequest {
     /// Returns the position of the pool with this name, if the profile has one.
     pub(crate) fn pool_index(&self, name: &PoolName) -> Option<usize> {
         self.pools.iter().position(|pool| pool.name == *name)
-    }
-
-    /// Returns the job groups of the pools, in order of first appearance.
-    pub(crate) fn job_groups(&self) -> Vec<JobGroup> {
-        let pools = &self.pools;
-        let first = |at: &usize, pool: &RunnerPool| {
-            pools.iter().position(|other| other.group == pool.group)
-                == Some(*at)
-        };
-        let firsts = pools.iter().enumerate();
-        let firsts = firsts.filter(|(at, pool)| first(at, pool));
-        firsts.map(|(_, pool)| pool.group.clone()).collect()
     }
 
     /// # Plan Shards

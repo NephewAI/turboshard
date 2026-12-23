@@ -6,6 +6,7 @@ use futures::future::OptionFuture;
 use turborepo_engine::{GateFailure, GateFuture};
 use turboshard_plan::TaskKey;
 
+use super::ram_gate::RamGate;
 use super::shard::ShardScheduler;
 use crate::batch::BatchPools;
 
@@ -34,6 +35,7 @@ pub(super) async fn wait_for_gates(
     key: TaskKey,
     setup: Option<GateFuture>,
     pools: Option<Arc<BatchPools>>,
+    ram: Option<Arc<RamGate>>,
     priority: f64,
 ) -> Result<(), GateFailure> {
     OptionFuture::from(setup)
@@ -45,7 +47,9 @@ pub(super) async fn wait_for_gates(
                 .map(|pools| pools.note_failed(&key))
                 .unwrap_or_default();
         })?;
-    let joined = pools.and_then(|pools| pools.join_pool(&key, priority));
+    let joined = pools
+        .and_then(|pools| pools.join_pool(&key, priority))
+        .or_else(|| ram.map(|ram| ram.hold_task(key, priority)));
     OptionFuture::from(joined)
         .await
         .transpose()

@@ -7,6 +7,7 @@ use indexmap::IndexMap;
 
 use crate::names::{JobGroup, TaskHash};
 use crate::request::prepared::PreparedRequest;
+use crate::runners::pool::RunnerPool;
 use crate::shards::layout::PlanLayout;
 use crate::shards::plan::{
     GroupSummary, PoolUse, ShardPlan, SkippedTasks, TracedTask,
@@ -92,7 +93,7 @@ impl ShardPlan {
         prepared: &PreparedRequest<'_>,
         layout: &PlanLayout,
     ) -> IndexMap<JobGroup, GroupSummary> {
-        let groups = prepared.request.job_groups();
+        let groups = RunnerPool::list_job_groups(&prepared.request.pools);
         let summarize = |group: JobGroup| {
             let summary = GroupSummary::from_layout(layout, &group);
             (group, summary)

@@ -1,0 +1,61 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Luke Bailey <baileylu@tcd.ie>
+Date: Wed, 23 Dec 2026 00:04:10 +0000
+Subject: [PATCH] Tell the scheduler when any task has finished, not only a
+ batch's member
+
+---
+ crates/turborepo-engine/src/execute.rs          | 7 +++----
+ crates/turborepo-task-executor/src/scheduler.rs | 7 ++++---
+ 2 files changed, 7 insertions(+), 7 deletions(-)
+
+diff --git a/crates/turborepo-engine/src/execute.rs b/crates/turborepo-engine/src/execute.rs
+index 4401e72..ad0ba0f 100644
+--- a/crates/turborepo-engine/src/execute.rs
++++ b/crates/turborepo-engine/src/execute.rs
+@@ -473,7 +473,7 @@ impl<T: TaskDefinitionInfo + Clone + Send + Sync + 'static> Engine<Built, T> {
+     }
+ 
+     /// Visits `first` and its `mates` together, which takes one slot, and
+-    /// tells the scheduler as each mate finishes. Returns the nodes whose
++    /// tells the scheduler as each of them finishes. Returns the nodes whose
+     /// dependents may now be released.
+     async fn visit_batch(
+         self: Arc<Self>,
+@@ -484,7 +484,6 @@ impl<T: TaskDefinitionInfo + Clone + Send + Sync + 'static> Engine<Built, T> {
+         walker: Arc<Mutex<Walker<NodeIndex, turborepo_graph_utils::Walking>>>,
+         stop: Arc<tokio::sync::watch::Sender<bool>>,
+     ) -> Result<Vec<NodeIndex>, ExecuteError> {
+-        let batched = !mates.is_empty();
+         let visits = std::iter::once(first).chain(mates).map(|released| {
+             let task = released.task.clone();
+             let visit = self
+@@ -493,8 +492,8 @@ impl<T: TaskDefinitionInfo + Clone + Send + Sync + 'static> Engine<Built, T> {
+             let scheduler = scheduler.clone();
+             async move {
+                 let visited = visit.await;
+-                if let Some(batching) = scheduler.batching().filter(|_| batched) {
+-                    batching.batch_member_finished(&task);
++                if let Some(batching) = scheduler.batching() {
++                    batching.task_finished(&task);
+                 }
+                 visited
+             }
+diff --git a/crates/turborepo-task-executor/src/scheduler.rs b/crates/turborepo-task-executor/src/scheduler.rs
+index 01e24b8..2395ab2 100644
+--- a/crates/turborepo-task-executor/src/scheduler.rs
++++ b/crates/turborepo-task-executor/src/scheduler.rs
+@@ -83,9 +83,10 @@ pub trait BatchHooks: Send + Sync {
+     /// takes `picked`, the ready task of the lowest priority.
+     fn batch_mates(&self, picked: &TaskId<'_>, ready: &[TaskId<'static>]) -> Vec<usize>;
+ 
+-    /// Called when a task that `batch_mates` grouped has finished, whether it
+-    /// ran its command or not, such as when its cache had it.
+-    fn batch_member_finished(&self, task: &TaskId<'_>);
++    /// Called when a task that took a slot, alone or with its mates, has
++    /// finished, whether it ran its command or not, such as when its cache had
++    /// it or its gate failed.
++    fn task_finished(&self, task: &TaskId<'_>);
+ 
+     /// Polled while some task waits behind a gate, with the number of free
+     /// slots, possibly zero. Opens the gates of tasks the scheduler holds back

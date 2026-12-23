@@ -45,7 +45,7 @@ impl ShardDraft<'_> {
         unit: &ShardUnit,
         caps: &CapabilitySet,
     ) -> f64 {
-        let rate = f64::from(self.pool.shard.measure_throughput()) / 100.0;
+        let rate = self.estimate_work_rate(unit);
         let slowdown = f64::from(self.pool.shard.time_factor);
         let seconds = |time: Duration| time.as_secs_f64() * slowdown / rate;
         let runs = |name: &CapName| {
@@ -73,6 +73,22 @@ impl ShardDraft<'_> {
         gated.fold(work, f64::max)
     }
 
+    /// Estimates the seconds of work that the runner does in one with the unit
+    /// too. It is 1 when the tasks need so much memory that each runs alone, it
+    /// is the pool's throughput when every place stays busy, and it grows
+    /// evenly with the tasks that run at once in between.
+    fn estimate_work_rate(&self, unit: &ShardUnit) -> f64 {
+        let shard = &self.pool.shard;
+        let full = f64::from(shard.measure_throughput()) / 100.0;
+        let places = f64::from(u8::from(shard.concurrency));
+        let load = self.load.saturating_add(unit.duration).as_secs_f64();
+        let held = self.ram_time.saturating_add(unit.ram_time).as_secs_f64();
+        let fitting = load * f64::from(shard.runner_ram().0) / held;
+        let at_once = if held > 0.0 { fitting } else { places };
+        let others = at_once.clamp(1.0, places) - 1.0;
+        (full - 1.0).mul_add(others / (places - 1.0).max(1.0), 1.0)
+    }
+
     /// Puts the unit on the runner and updates the runner's load, setups and
     /// needs.
     fn take_unit(&mut self, at: usize, unit: &ShardUnit) {
@@ -90,6 +106,7 @@ impl ShardDraft<'_> {
         self.needs
             .extend(unit.host.iter().chain(&unit.setup).cloned());
         self.load = self.load.saturating_add(unit.duration);
+        self.ram_time = self.ram_time.saturating_add(unit.ram_time);
         self.runs.extend(unit.runs.iter().copied());
         self.planned.extend(unit.tasks.iter().cloned());
         self.units.push(at);

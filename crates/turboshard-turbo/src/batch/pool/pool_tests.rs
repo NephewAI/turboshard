@@ -105,7 +105,7 @@ impl PoolRun {
     /// started.
     fn release_due(&self, idle: usize) -> bool {
         let mut cx = Context::from_waker(futures::task::noop_waker_ref());
-        self.pools.poll_held(idle, &mut cx).is_ready()
+        self.pools.poll_held(idle, &|_| true, &mut cx).is_ready()
     }
 
     /// Makes the task at `at` join its pool unless it already did.
@@ -196,6 +196,20 @@ fn a_free_slot_drains_every_pool_that_joined() {
         while run.release_due(1) {}
         let released = run.list_released();
         assert_eq!(released.len(), run.waits.len(), "{events:?}");
+    });
+}
+
+#[test]
+fn a_refused_batch_keeps_waiting() {
+    check!().with_type::<Vec<PoolEvent>>().for_each(|events| {
+        let mut run = PoolRun::apply_events(events);
+        let before = run.list_released().len();
+        let mut cx = Context::from_waker(futures::task::noop_waker_ref());
+        let polled = run.pools.poll_held(1, &|_| false, &mut cx);
+        assert!(polled.is_pending());
+        while run.release_due(1) {}
+        let after = run.list_released().len();
+        assert_eq!(before.saturating_add(after), run.waits.len());
     });
 }
 

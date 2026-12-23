@@ -34,6 +34,10 @@ pub struct ShardUnit {
     /// The unit's planned time, counting each missed prerequisite once.
     #[serde_as(as = "DurationMilliSeconds")]
     pub duration: Duration,
+    /// The memory that the unit's tasks hold over their planned times, where
+    /// one gigabyte held for a second counts as a second.
+    #[serde(skip)]
+    pub(crate) ram_time: Duration,
     /// The host capabilities that the unit needs.
     pub host: BTreeSet<CapName>,
     /// The setup capabilities that the unit needs.
@@ -116,6 +120,7 @@ impl UnitFacts {
         ShardUnit {
             tasks: ids.map(|(id, _)| id.clone()).collect(),
             duration: sum_saturating(weights.map(|weight| weight.duration)),
+            ram_time: prepared.sum_ram_time(&runs),
             host: self.host.get(&head).cloned().unwrap_or_default(),
             setup: setups.cloned().chain(before).collect(),
             pins: pins

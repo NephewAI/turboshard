@@ -6,7 +6,9 @@ mod judge;
 mod weigh;
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::time::Duration;
 
+use crate::duration::sum_saturating;
 use crate::error::PlanError;
 use crate::names::CapName;
 use crate::request::cache::CacheState;
@@ -71,6 +73,18 @@ impl<'a> PreparedRequest<'a> {
             grouped.entry(name).or_insert_with(BTreeSet::new).insert(id);
             grouped
         })
+    }
+
+    /// Sums the memory that the tasks at `positions` hold over their planned
+    /// times, where one gigabyte held for a second counts as a second. It is
+    /// zero when no task waits for memory.
+    pub(crate) fn sum_ram_time(&self, positions: &BTreeSet<usize>) -> Duration {
+        let ram = self.request.task_ram.as_ref();
+        sum_saturating(positions.iter().filter_map(|at| {
+            let (id, _) = self.find_task_at(*at)?;
+            let need = u32::from(ram?.find_need(id).0.get());
+            Some(self.weights.get(*at)?.duration.saturating_mul(need))
+        }))
     }
 
     /// Returns the id and the task at a position, or `None` past the end.

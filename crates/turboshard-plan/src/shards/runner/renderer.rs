@@ -9,6 +9,7 @@ use crate::error::PlanError;
 use crate::names::JobGroup;
 use crate::request::prepared::PreparedRequest;
 use crate::rules::datalog::PlanRules;
+use crate::runners::pool::RunnerPool;
 use crate::shards::context::ShardIndex;
 
 /// Renders shard drafts as shards, using the prepared request and the task
@@ -46,7 +47,7 @@ impl ShardRenderer<'_, '_> {
                 by_group
             },
         );
-        let groups = self.prepared.request.job_groups();
+        let groups = RunnerPool::list_job_groups(&self.prepared.request.pools);
         groups
             .into_iter()
             .flat_map(|group| {

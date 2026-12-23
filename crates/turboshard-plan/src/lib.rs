@@ -41,6 +41,7 @@ pub use rules::failure::{
     FailureThreshold, RateKey,
 };
 pub use rules::select::{SelectRun, SelectSettings, UncacheableRule};
+pub use rules::task_ram::{RamNeed, TaskRam};
 pub use rules::traces::{SampleRate, SampleRateError, TraceSkip, TracesConfig};
 pub use rules::units::UnitRules;
 pub use rules::weights::WeightRules;

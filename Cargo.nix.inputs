@@ -24,4 +24,5 @@ f3167cfbc29f2536bdcab4fa4ac5e3464aa727190b8806d4a13fed26f077bb7c  patches/turbor
 d38826cb1bbb13d25201b31706d00a3f48f6eeacd8cdbc4a75ffcc754ab597fe  patches/turborepo/0014-Let-a-scheduler-change-a-task-s-command-just-before-.patch
 a7d26b10265d27711684dcaa905d2021395a4bc9decf003419cecd37a8189e4e  patches/turborepo/0015-Record-the-components-of-each-task-hash-and-expose-a.patch
 8c71106766c76fde096b574762235ee3d7af86cfe93ad400ec3e8d334cee20f3  patches/turborepo/0016-Let-a-scheduler-hear-when-a-task-has-ended-cache-hit.patch
+f42c3fafe5bf40246debb8f898ab6ccb416b889996db83874626a4fba18c7c62  patches/turborepo/0017-Tell-the-scheduler-when-any-task-has-finished-not-on.patch
 crate2nix 0.15.0

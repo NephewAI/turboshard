@@ -137,6 +137,19 @@ failure-rates:
 failure-threshold: 600
 ```
 
+## Task memory
+
+A runner starts as many tasks at once as its pool's `concurrency`, whatever memory they need. With `task-ram` in the config, a task also waits until its memory fits beside the running tasks, in the pool's `cpus` times `ram-per-cpu` gigabytes. Small tasks then fill every place while large ones take their share.
+
+`task-ram` maps task names and `package#task` ids, which beat names, to the whole gigabytes a task needs at its peak; `default` is the need of every other task and is 1 when left out. The most urgent ready task goes first, and no other task passes it while it waits. A task that needs more than the whole runner runs alone, and a batch needs what its most urgent member needs. The planner counts the memory too, so it gives a runner fewer large tasks.
+
+```yaml
+task-ram:
+  build: 4
+  "@nephew/web#test:web:demo": 4
+  default: 2
+```
+
 ## Sparse checkouts
 
 A shard needs only the files its tasks read, and a full checkout of a large repository costs seconds on every shard. With `sparse-checkout` in the config, each shard has a sparse set. The matrix does not carry it: GitHub limits all of a job's outputs together to 1 MiB, so the matrix holds only what starts and routes the job. The set sits in the plan that the plan job stores (see below), and the `checkout-set` command reads it before the checkout:

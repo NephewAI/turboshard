@@ -70,12 +70,12 @@ impl PoolLedger {
             let best = pool
                 .held
                 .iter()
-                .map(|waiter| waiter.priority)
-                .min_by(f64::total_cmp)?;
+                .min_by(|a, b| a.priority.total_cmp(&b.priority))?;
             counts.decide_release().map(|why| NextRelease {
                 name: name.clone(),
                 why,
-                best,
+                first: best.task.clone(),
+                best: best.priority,
             })
         });
         due.min_by(|a, b| {

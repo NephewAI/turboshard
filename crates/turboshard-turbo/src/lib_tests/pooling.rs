@@ -91,6 +91,20 @@ const FIVE_AT_ONCE: CaseSpec = CaseSpec {
     ..BASE
 };
 
+/// Two members that become ready after a second, beside a task that fails when
+/// a batch starts while it runs.
+const WATCHED: CaseSpec = CaseSpec {
+    others: &[
+        concat!(
+            "a=$(cat ../../tool.log 2>&1); sleep 3; ",
+            "[ \"$a\" = \"$(cat ../../tool.log 2>&1)\" ]"
+        ),
+        "sleep 1",
+    ],
+    needs: &[(0, 3), (1, 3)],
+    ..BASE
+};
+
 /// Gives the package indices of `at` whose file `file` exists.
 fn list_files_of(case: &BatchCase, count: usize, file: &str) -> Vec<usize> {
     (0..count)
@@ -208,4 +222,30 @@ async fn a_prerequisite_whose_setup_fails_leaves_the_pool_to_the_others() {
     assert_eq!(ran.exit, ShardExit::TaskFailed, "{ran:?}");
     assert!(case.read_tool_runs().is_empty());
     assert_eq!(list_files_of(&case, 2, "out/solo.txt"), [0]);
+}
+
+#[rstest]
+#[case::one_that_fits_joins_the_running_tasks(1, ShardExit::TaskFailed)]
+#[case::one_that_does_not_fit_waits(2, ShardExit::Passed)]
+#[tokio::test(flavor = "multi_thread")]
+async fn a_batch_starts_once_its_memory_fits(
+    #[case] member_need: u8,
+    #[case] exit: ShardExit,
+) {
+    let case = BatchCase::open(WATCHED);
+    let needs = serde_json::json!({
+        case.key_build(2).to_string(): 7,
+        case.key_build(3).to_string(): 1,
+        "default": member_need,
+    });
+    let mut options = case.batch_options(None);
+    options.task_ram = Some(serde_json::from_value(needs).unwrap());
+    let slots = TaskConcurrency::default();
+    let running = case.run_builds(&[0, 1, 2, 3], slots, options);
+    let ran = tokio::time::timeout(Duration::from_secs(60), running)
+        .await
+        .expect("the shard finishes")
+        .unwrap();
+    assert_eq!(ran.exit, exit, "{ran:?}");
+    assert_eq!(case.read_tool_runs().len(), 1);
 }

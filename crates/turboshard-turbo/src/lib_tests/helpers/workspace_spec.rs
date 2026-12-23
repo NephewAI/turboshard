@@ -12,6 +12,8 @@ enum ScriptKind {
     Fail,
     /// The script sleeps for eight seconds, then succeeds.
     Slow,
+    /// The script logs `start`, sleeps, logs `end` and succeeds.
+    Logged,
     /// The package defines no such script.
     Missing,
 }
@@ -27,6 +29,11 @@ impl ScriptKind {
             // Outlasts a failure and its cancel in a loaded coverage build.
             Self::Slow => Some(format!(
                 "sleep 8 && mkdir -p out && echo {name} > out/{name}.txt"
+            )),
+            Self::Logged => Some(format!(
+                "mkdir -p ../../out out && echo start >> ../../out/log && \
+                 sleep 1.5 && echo end >> ../../out/log && \
+                 echo {name} > out/{name}.txt"
             )),
             Self::Missing => None,
         }
@@ -94,6 +101,12 @@ pub(crate) const FAILING_TEST: PackageSpec = PackageSpec {
 /// A package whose `build` takes three seconds.
 pub(crate) const SLOW_BUILD: PackageSpec = PackageSpec {
     build: ScriptKind::Slow,
+    ..PASSING
+};
+
+/// A package whose `build` appends its start and end to `out/log` at the root.
+pub(crate) const LOGGED_BUILD: PackageSpec = PackageSpec {
+    build: ScriptKind::Logged,
     ..PASSING
 };
 

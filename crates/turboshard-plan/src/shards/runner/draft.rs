@@ -20,6 +20,9 @@ pub(crate) struct ShardDraft<'p> {
     pub(crate) units: Vec<usize>,
     /// The total task time on the runner.
     pub(crate) load: Duration,
+    /// The memory that the runner's tasks hold over their planned times, where
+    /// one gigabyte held for a second counts as a second.
+    pub(crate) ram_time: Duration,
     /// The setups that the shard runs, not counting those that its pool already
     /// has.
     pub(crate) setup: BTreeSet<CapName>,
@@ -45,6 +48,7 @@ impl<'p> ShardDraft<'p> {
             pool,
             units: Vec::new(),
             load: Duration::ZERO,
+            ram_time: Duration::ZERO,
             setup: BTreeSet::new(),
             needs: BTreeSet::new(),
             setup_load: BTreeMap::new(),

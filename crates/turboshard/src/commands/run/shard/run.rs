@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use std::time::Instant;
 
 use turboshard_plan::{
-    BatchRules, CapFlag, CapName, Event, MatrixEntry, TracesConfig,
+    BatchRules, CapFlag, CapName, Event, MatrixEntry, TaskRam, TracesConfig,
 };
 
 use crate::commands::run::failure_cancellation::FailureCancellation;
@@ -36,6 +36,8 @@ pub(in crate::commands) struct ShardRun<'a> {
     /// The tasks that run as one tool invocation per shard, from the config's
     /// `batch`.
     pub(super) batch_rules: BatchRules,
+    /// The memory that each task needs, from the config's `task-ram`.
+    pub(super) task_ram: Option<TaskRam>,
     /// Whether sampled runs record traces and which tasks they trace, from the
     /// config's `traces`.
     pub(super) traces: TracesConfig,
@@ -84,6 +86,7 @@ impl<'a> ShardRun<'a> {
             cancel_on: loaded.config.cancel_on_failure.clone(),
             before_tasks: loaded.config.before_tasks.iter().cloned().collect(),
             batch_rules: loaded.config.batch.clone(),
+            task_ram: loaded.config.task_ram.clone(),
             traces: loaded.config.traces.clone(),
             part_limits: PartLimits::default(),
             plan,

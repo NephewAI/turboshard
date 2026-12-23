@@ -24,6 +24,7 @@ mod judged_runs;
 mod pooling;
 mod shard_outcomes;
 mod sparse_checkout;
+mod task_memory;
 mod trace_runs;
 
 /// A `turbo.json` whose `build` task never ends.

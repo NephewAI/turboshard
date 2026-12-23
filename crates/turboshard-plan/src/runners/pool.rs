@@ -160,6 +160,17 @@ pub struct RunnerPool {
 }
 
 impl RunnerPool {
+    /// Lists the job groups of the pools, in order of first appearance.
+    pub(crate) fn list_job_groups(pools: &[Self]) -> Vec<JobGroup> {
+        let first = |at: &usize, pool: &Self| {
+            pools.iter().position(|other| other.group == pool.group)
+                == Some(*at)
+        };
+        let firsts = pools.iter().enumerate();
+        let firsts = firsts.filter(|(at, pool)| first(at, pool));
+        firsts.map(|(_, pool)| pool.group.clone()).collect()
+    }
+
     /// # Pool Precedence Order
     ///
     /// Orders pools by priority descending, then by cost ascending. The better

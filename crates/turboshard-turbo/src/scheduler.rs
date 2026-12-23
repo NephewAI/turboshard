@@ -7,6 +7,7 @@ mod exports;
 mod gating;
 mod hooks;
 mod needs;
+mod ram_gate;
 mod readiness;
 mod run_environment;
 mod shard;

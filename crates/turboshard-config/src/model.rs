@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use serde_with::{DurationSeconds, serde_as};
 use turboshard_plan::{
     BatchRules, CapName, EnvTemplates, Event, FailureRates, FailureThreshold,
-    MaxRunners, OverlayName, PoolName, ProfileName, SparseCheckout,
+    MaxRunners, OverlayName, PoolName, ProfileName, SparseCheckout, TaskRam,
     TracesConfig, UnitRules, WeightRules,
 };
 
@@ -105,6 +105,12 @@ pub struct RawConfig {
     /// ordering off.
     #[serde(default)]
     pub failure_threshold: FailureThreshold,
+    /// The memory that each task needs at its peak, in whole gigabytes, keyed
+    /// by task name or `package#task` id, with a `default` for the rest. A
+    /// runner then starts a task only when it fits beside the running ones in
+    /// its `cpus` times `ram-per-cpu`. Left out, no task waits for memory.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub task_ram: Option<TaskRam>,
     /// The rules that group tasks so they run in the same shard.
     #[serde(default)]
     pub units: UnitRules,

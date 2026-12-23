@@ -49,6 +49,7 @@ impl RawConfig {
             weights: &self.weights,
             failure_rates: &self.failure_rates,
             failure_threshold: self.failure_threshold,
+            task_ram: self.task_ram.as_ref(),
             units: self.units,
             sparse: self.sparse_checkout.as_ref(),
             env: &self.env,
