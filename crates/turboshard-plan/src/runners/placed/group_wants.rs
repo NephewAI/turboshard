@@ -22,10 +22,16 @@ use crate::shards::plan::ReportCount;
 /// The number of runners each job group wants.
 pub(super) type GroupWants = BTreeMap<JobGroup, usize>;
 
-/// The planned time, the class count and the unit count of one job group.
+/// The planned times, the class count and the unit count of one job group.
+#[derive(Default)]
 struct GroupLoad {
     /// The total planned time of the group's classes.
     time: Duration,
+    /// The planned time of the group's longest task.
+    longest: Duration,
+    /// The memory that the group's tasks hold over their planned times, where
+    /// one gigabyte held for a second counts as a second.
+    ram_time: Duration,
     /// The number of classes in the group.
     classes: usize,
     /// The number of units across the group's classes.
@@ -36,12 +42,10 @@ impl GroupLoad {
     /// Sums the load of each group across its classes.
     fn sum_group_loads(classes: &[RoutingClass]) -> BTreeMap<&JobGroup, Self> {
         classes.iter().fold(BTreeMap::new(), |mut loads, class| {
-            let load = loads.entry(&class.group).or_insert(Self {
-                time: Duration::ZERO,
-                classes: 0,
-                units: 0,
-            });
+            let load: &mut Self = loads.entry(&class.group).or_default();
             load.time = load.time.saturating_add(class.duration);
+            load.longest = load.longest.max(class.longest);
+            load.ram_time = load.ram_time.saturating_add(class.ram_time);
             load.classes = load.classes.saturating_add(1);
             load.units = load.units.saturating_add(class.units.len());
             loads
@@ -49,7 +53,7 @@ impl GroupLoad {
     }
 
     /// Gives the runners that the formula wants for the group's time, held to
-    /// the least work per runner.
+    /// the least work per runner and to the runners that stay busy.
     fn count_runners(
         &self,
         shard: &ShardProfile,
@@ -57,6 +61,22 @@ impl GroupLoad {
     ) -> RunnerCount {
         RunnerCount::from_formula(self.time, shard)
             .limit_by_work(self.time, shard, minimum)
+            .min(self.count_busy_runners(shard))
+    }
+
+    /// Counts the runners whose places, or whose memory, the group's tasks fill
+    /// for as long as its longest task runs. The group cannot end before that
+    /// task, so more runners would only wait for it.
+    fn count_busy_runners(&self, shard: &ShardProfile) -> RunnerCount {
+        let longest = self.longest.as_millis().max(1);
+        let hold = |time: Duration, at_once: u32| {
+            let each = longest.saturating_mul(u128::from(at_once));
+            time.as_millis().div_ceil(each)
+        };
+        let places = u32::from(u8::from(shard.concurrency));
+        let wanted = hold(self.time, places)
+            .max(hold(self.ram_time, shard.shared_ram().0));
+        RunnerCount(u16::try_from(wanted).unwrap_or(u16::MAX).max(1))
     }
 
     /// Fails when the group has more classes than the limit has runners.

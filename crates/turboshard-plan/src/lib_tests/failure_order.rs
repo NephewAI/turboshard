@@ -1,5 +1,6 @@
 //! Property tests for the start order that the failure rates give a shard.
 
+use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
 
 use bolero::check;
@@ -120,13 +121,15 @@ fn with_a_zero_threshold_the_order_is_rank_first_whatever_the_rates() {
         assert_eq!(given, plain);
         let mut tasks = given.iter().flatten();
         assert!(tasks.all(|t| t.promotion == TaskPromotion::Regular));
-        assert!(given.iter().all(|entry| {
-            entry.windows(2).all(|pair| {
-                pair.first()
-                    .zip(pair.get(1))
-                    .is_none_or(|(a, b)| (b.rank, &a.id) < (a.rank, &b.id))
-            })
-        }));
+        let request = case.build_request(true, off);
+        let time = |id: &TaskKey| request.durations[id].duration;
+        for entry in &given {
+            let order: Vec<_> = entry
+                .iter()
+                .map(|task| (Reverse(time(&task.id)), &task.id))
+                .collect();
+            assert!(order.is_sorted());
+        }
     });
 }
 

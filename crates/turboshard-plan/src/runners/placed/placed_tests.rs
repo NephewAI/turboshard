@@ -119,6 +119,8 @@ impl FleetScene {
             units: (0..self.units).collect(),
             pools: (0..self.pools.len()).collect(),
             duration: Duration::from_secs(60),
+            longest: Duration::from_secs(60),
+            ram_time: Duration::ZERO,
         };
         let placed = PlacedRunners::place_runners(
             &vec![class; classes],

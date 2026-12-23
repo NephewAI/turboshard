@@ -21,7 +21,7 @@ fn a_max_is_never_passed_and_a_group_never_exceeds_what_it_wanted() {
 }
 
 #[test]
-fn a_group_wanting_more_than_the_matrix_holds_warns_and_stays_under_256() {
+fn a_few_tasks_that_take_weeks_never_fill_the_matrix() {
     check!().with_type::<PlanRequest>().for_each(|request| {
         let mut heavy = request.weigh_all_at(Duration::from_secs(4_000_000));
         heavy.shards = ShardCount::Auto;
@@ -33,9 +33,8 @@ fn a_group_wanting_more_than_the_matrix_holds_warns_and_stays_under_256() {
             .notes
             .iter()
             .any(|note| matches!(note, PlanNote::MatrixFull { .. }));
-        assert_eq!(warned, !plan.tasks.is_empty() || !plan.left.is_empty());
-        assert!(plan.groups.values().all(|summary| summary.shards.0 <= 256));
-        assert!(plan.groups.values().all(|summary| summary.wanted.0 <= 256));
+        assert!(!warned);
+        assert!(plan.groups.values().all(|summary| summary.wanted.0 < 256));
     });
 }
 

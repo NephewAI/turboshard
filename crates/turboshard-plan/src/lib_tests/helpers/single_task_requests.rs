@@ -16,13 +16,16 @@ use crate::tasks::input::{ListingStatus, TaskKey, TaskList, TurboTask};
 use crate::tasks::tag::TaskTag;
 
 /// Returns the runners that the formula wants for tasks that each take this
-/// long.
+/// long, or the fewer whose places the tasks fill.
 pub(crate) fn formula_runners(
     tasks: ReportCount,
     each: Duration,
     shard: ShardProfile,
 ) -> RunnerCount {
+    let places = u32::from(u8::from(shard.concurrency));
+    let filled = u16::try_from(tasks.0.div_ceil(places)).unwrap_or(u16::MAX);
     RunnerCount::from_formula(each.saturating_mul(tasks.0), &shard)
+        .min(RunnerCount(filled.max(1)))
 }
 
 /// Returns the formula's runners for the default concurrency, within the cap.

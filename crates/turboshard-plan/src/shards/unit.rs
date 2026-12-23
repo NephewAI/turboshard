@@ -34,6 +34,9 @@ pub struct ShardUnit {
     /// The unit's planned time, counting each missed prerequisite once.
     #[serde_as(as = "DurationMilliSeconds")]
     pub duration: Duration,
+    /// The planned time of the longest task that runs for the unit.
+    #[serde(skip)]
+    pub(crate) longest: Duration,
     /// The memory that the unit's tasks hold over their planned times, where
     /// one gigabyte held for a second counts as a second.
     #[serde(skip)]
@@ -114,12 +117,14 @@ impl UnitFacts {
         let ids = members.iter().filter_map(|at| prepared.find_task_at(*at));
         let runs = self.runs.get(&head).cloned().unwrap_or_default();
         let weights = runs.iter().filter_map(|at| prepared.weights.get(*at));
+        let times = weights.map(|weight| weight.duration);
         let setups = self.setup.get(&head).into_iter().flatten();
         let caps = &prepared.request.capabilities;
         let before = caps.before_task_setups().map(|(name, _)| name.clone());
         ShardUnit {
             tasks: ids.map(|(id, _)| id.clone()).collect(),
-            duration: sum_saturating(weights.map(|weight| weight.duration)),
+            duration: sum_saturating(times.clone()),
+            longest: times.max().unwrap_or_default(),
             ram_time: prepared.sum_ram_time(&runs),
             host: self.host.get(&head).cloned().unwrap_or_default(),
             setup: setups.cloned().chain(before).collect(),

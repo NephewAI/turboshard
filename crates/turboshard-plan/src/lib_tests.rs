@@ -2,6 +2,7 @@
 
 mod failure_order;
 mod helpers;
+mod long_tasks;
 mod min_work;
 mod sparse;
 mod wall;
@@ -49,23 +50,19 @@ fn free_fleet_runners_go_first_the_rest_overflow_and_nothing_queues() {
 
 #[test]
 fn the_matrix_limit_holds_and_the_plan_warns_when_it_bites() {
+    let tasks = ReportCount(600);
     check!()
         .with_generator(0..8u32)
         .exhaustive()
         .for_each(|hundreds| {
             let each =
                 Duration::from_secs(u64::from(hundreds.saturating_mul(100)));
-            let mut request =
-                PlanRequest::from_unlimited_pool(ReportCount(300));
+            let mut request = PlanRequest::from_unlimited_pool(tasks);
             request.weights.default_seconds = each;
             let Ok(plan) = request.plan_shards() else {
                 return;
             };
-            let wanted = formula_runners(
-                ReportCount(300),
-                each,
-                ShardProfile::default(),
-            );
+            let wanted = formula_runners(tasks, each, ShardProfile::default());
             let warned = plan
                 .notes
                 .iter()

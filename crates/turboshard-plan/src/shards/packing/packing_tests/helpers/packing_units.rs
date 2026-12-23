@@ -86,6 +86,8 @@ pub(crate) fn fill_capped<'p>(
         units: (0..units.len()).collect(),
         pools: vec![0],
         duration: Duration::ZERO,
+        longest: Duration::ZERO,
+        ram_time: Duration::ZERO,
         group: JobGroup::default(),
     };
     class.pack_units(units, &mut drafts, caps, wall);

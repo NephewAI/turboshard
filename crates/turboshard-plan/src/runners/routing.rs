@@ -21,6 +21,11 @@ pub(crate) struct RoutingClass {
     pub(crate) pools: Vec<usize>,
     /// The total planned time of the units.
     pub(crate) duration: Duration,
+    /// The planned time of the longest task that runs for the units.
+    pub(crate) longest: Duration,
+    /// The memory that the units' tasks hold over their planned times, where
+    /// one gigabyte held for a second counts as a second.
+    pub(crate) ram_time: Duration,
 }
 
 /// The properties that units share to form one class, ordered so that classes
@@ -100,7 +105,13 @@ impl RoutingClass {
             group,
             units: members.to_vec(),
             pools,
-            duration: sum_saturating(held.map(|unit| unit.duration)),
+            duration: sum_saturating(held.clone().map(|unit| unit.duration)),
+            longest: held
+                .clone()
+                .map(|unit| unit.longest)
+                .max()
+                .unwrap_or_default(),
+            ram_time: sum_saturating(held.map(|unit| unit.ram_time)),
         }
     }
 
