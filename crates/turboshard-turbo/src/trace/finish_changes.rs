@@ -7,6 +7,7 @@ use super::finish::TraceFinisher;
 use super::listings::ListingCheck;
 use super::paths::RepoPath;
 use super::probe::FileStamp;
+use super::runner_manifest::ROOT_MANIFEST;
 
 impl TraceFinisher {
     /// Lists the files and listings that changed while the task ran.
@@ -21,8 +22,11 @@ impl TraceFinisher {
 
     /// Lists the files of the log that changed since first sight.
     fn find_changed_files(&self, log: &AccessLog) -> BTreeSet<String> {
+        let manifest = RepoPath(ROOT_MANIFEST.to_owned());
+        let runner = log.runner.iter().map(|read| (&manifest, &read.stamp));
         log.files
             .iter()
+            .chain(runner)
             .filter(|(path, _)| !log.written.contains(&path.0))
             .filter(|(path, stamp)| self.has_file_changed(path, stamp))
             .map(|(path, _)| path.0.clone())

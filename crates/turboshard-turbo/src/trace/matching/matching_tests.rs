@@ -36,7 +36,7 @@ fn build_head(files: &Files) -> MemoryHead {
 /// Builds an empty trace.
 fn build_trace() -> Trace {
     Trace {
-        version: TraceVersion::One,
+        version: TraceVersion::Two,
         identity: TraceIdentity {
             task: "app#test".parse::<TaskKey>().unwrap(),
             task_hash: None,
@@ -51,6 +51,7 @@ fn build_trace() -> Trace {
         absent: Vec::new(),
         hidden: Vec::new(),
         links: Vec::new(),
+        runner_manifest: None,
         executables: Vec::new(),
         resolutions: Vec::new(),
     }

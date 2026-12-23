@@ -6,8 +6,9 @@ use std::time::SystemTime;
 
 use super::access::AccessLog;
 use super::links::LinkedPath;
-use super::paths::{PathClass, PathClassifier};
+use super::paths::{PathClass, PathClassifier, RepoPath};
 use super::probe::{AccessKind, Probe};
+use super::runner_manifest::{ROOT_MANIFEST, RunnerRead};
 use super::shim_log::{ShimKind, ShimLine, UnreadableLine};
 
 /// # Shim Replay
@@ -38,8 +39,10 @@ impl ShimReplay<'_> {
             .iter()
             .collect::<BTreeSet<_>>()
             .into_iter()
-            .filter_map(|line| line.kind.to_access().zip(Some(&line.path)))
-            .for_each(|(kind, path)| self.record_line(&mut log, kind, path));
+            .for_each(|line| match self.read_for_runner(line) {
+                Some(read) => log.runner = Some(read),
+                None => self.record_line(&mut log, line),
+            });
         log.note_unseen(unreadable.saturating_add(usize::from(!complete)));
         log
     }
@@ -73,18 +76,34 @@ impl ShimReplay<'_> {
             .collect()
     }
 
-    /// Records one touch of the path, and one of each path that its links
-    /// lead to.
-    fn record_line(&self, log: &mut AccessLog, kind: AccessKind, path: &str) {
-        self.record_touch(log, self.classifier.classify_path(path), kind, path);
-        LinkedPath(Path::new(path))
-            .list_hops()
-            .iter()
-            .for_each(|hop| {
-                let hop = hop.to_string_lossy();
-                let class = self.classifier.classify_path(&hop);
-                self.record_touch(log, class, kind, &hop);
-            });
+    /// Reads the root manifest when the line says that the program which runs
+    /// the task's script read it, or gives `None` for any other line.
+    fn read_for_runner(&self, line: &ShimLine) -> Option<RunnerRead> {
+        let root = PathClass::Repository(RepoPath(ROOT_MANIFEST.to_owned()));
+        (line.kind == ShimKind::RunnerRead
+            && self.classifier.classify_path(&line.path) == root)
+            .then(|| {
+                RunnerRead::read_manifest(Path::new(&line.path), self.started)
+            })
+            .flatten()
+    }
+
+    /// Records one touch of the line's path, and one of each path that its
+    /// links lead to.
+    fn record_line(&self, log: &mut AccessLog, line: &ShimLine) {
+        let path = &line.path;
+        line.kind.to_access().into_iter().for_each(|kind| {
+            let class = self.classifier.classify_path(path);
+            self.record_touch(log, class, kind, path);
+            LinkedPath(Path::new(path))
+                .list_hops()
+                .iter()
+                .for_each(|hop| {
+                    let hop = hop.to_string_lossy();
+                    let class = self.classifier.classify_path(&hop);
+                    self.record_touch(log, class, kind, &hop);
+                });
+        });
     }
 
     /// Records a touch, looking at the file system only when the log has not

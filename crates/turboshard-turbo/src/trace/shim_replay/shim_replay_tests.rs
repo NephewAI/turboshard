@@ -209,3 +209,41 @@ fn a_touch_through_a_link_records_what_the_link_leads_to(
     .replay_logs(logs.path());
     assert!(holds_path(&log, led_to), "{log:?}");
 }
+
+#[rstest]
+#[case::the_root_manifest("package.json", Some("{}"), true, false, false)]
+#[case::a_root_manifest_that_is_not_there(
+    "package.json",
+    None,
+    false,
+    false,
+    true
+)]
+#[case::a_root_manifest_that_does_not_parse(
+    "package.json",
+    Some("{"),
+    false,
+    true,
+    false
+)]
+#[case::another_manifest("src/package.json", Some("{}"), false, true, false)]
+fn the_script_runner_reads(
+    #[case] path: &str,
+    #[case] text: Option<&str>,
+    #[case] by_runner: bool,
+    #[case] by_task: bool,
+    #[case] absent: bool,
+) {
+    let (repository, logs) = write_scene(&["c /", &format!("p $ROOT/{path}")]);
+    if let Some(text) = text {
+        std::fs::write(repository.path().join(path), text).unwrap();
+    }
+    let log = ShimReplay {
+        classifier: &PathClassifier::new(&repository.path().to_string_lossy()),
+        started: later(SystemTime::now()),
+    }
+    .replay_logs(logs.path());
+    assert_eq!(log.runner.is_some(), by_runner);
+    assert_eq!(log.files.contains_key(&RepoPath(path.to_owned())), by_task);
+    assert_eq!(log.absent.contains(path), absent);
+}

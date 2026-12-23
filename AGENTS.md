@@ -130,6 +130,10 @@ Other commands that exist:
   the task. It leaves that line out when a process outlives the task, when the
   log has a gap, or when a program changes its root, mounts something or is of
   another architecture. A trace without the line never allows a skip.
+  A manifest that `pnpm run` opens for itself gets a line of its own, because
+  pnpm uses no dependency list of the root `package.json` to start a script. The
+  checker compares that read without the lists, and any other read of the file
+  in full.
 - **octocrab** is the GitHub client. There is no generated client and no
   client-regeneration check. Only the binary crate names it.
 - **turboshard runs setups as regular actions, unchanged.** A workflow's

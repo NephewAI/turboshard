@@ -21,7 +21,7 @@ fn key(name: &str) -> TaskKey {
 /// A trace of the task that `run` recorded.
 fn build_trace(name: &str, run: u64) -> Trace {
     Trace {
-        version: TraceVersion::One,
+        version: TraceVersion::Two,
         identity: TraceIdentity {
             task: key(name),
             task_hash: None,
@@ -36,6 +36,7 @@ fn build_trace(name: &str, run: u64) -> Trace {
         absent: Vec::new(),
         hidden: Vec::new(),
         links: Vec::new(),
+        runner_manifest: None,
         executables: Vec::new(),
         resolutions: Vec::new(),
     }

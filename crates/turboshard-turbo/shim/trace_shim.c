@@ -16,7 +16,8 @@
 // where kind is one of
 //   o read   w write   d directory listing   i git's index opened, with the
 //   directory below which tracked files are listed   s stat   a access
-//   l readlink   x program started
+//   l readlink   x program started   p package manifest read by the program
+//   that runs the task's script, for itself
 //   c the listener saw all of the task, written last
 //
 // Needs glibc 2.34 or later at run time and uses no newer symbol versions.
@@ -63,9 +64,11 @@
 #define MARK_OWNER 0x74757262u
 #define MARK_LOGGED 0x6c6f6767u
 #define MARK_PROBE 0x70726f62u
-// What the listener answers a probe that names its own log directory, and one
-// that names another. No file call fails with either by itself.
+// What the listener answers a probe that names its own log directory, one of
+// those from the task's first process, and one that names another directory. No
+// file call fails with any of them by itself.
 #define PROBE_OWN EXFULL
+#define PROBE_FIRST EL3HLT
 #define PROBE_OTHER EL2HLT
 
 // Makes a call whose second argument is a path. A mark is mixed with the path's
@@ -116,6 +119,8 @@ static char start_dir[PATH_MAX];
 // Where this library was loaded from, which every program's loader opens.
 static const char* own_path = "";
 static int active;
+// Whether this is the task's first process, whichever program it runs by now.
+static int is_first;
 static pid_t owner_pid;
 static int out_fd = -1;
 static dev_t out_dev;
@@ -185,6 +190,7 @@ static void after_fork(void) {
     syscall(SYS_close, out_fd);
   out_fd = -1;
   owner_pid = getpid();
+  is_first = 0;
 }
 
 static uint64_t hash(char kind, const char* s) {
@@ -311,8 +317,15 @@ static int is_process_path(const char* full) {
   return strncmp(full, "/proc/", 6) == 0 || strncmp(full, "/dev/fd/", 8) == 0;
 }
 
+// Whether the path names a package manifest.
+static int is_manifest(const char* full) {
+  const char* name = strrchr(full, '/');
+  return name && strcmp(name, "/package.json") == 0;
+}
+
 // Logs the path that a call is about to touch, and returns the mark for the
-// call: none when it was not logged, so that the filter sees it.
+// call: none when it was not logged, so that the filter sees it. The listener
+// tells for whom the task's first process reads a manifest.
 static uint32_t log_path(char kind, int dirfd, const char* path) {
   if (!active || !path || busy)
     return 0;
@@ -322,7 +335,8 @@ static uint32_t log_path(char kind, int dirfd, const char* path) {
   char full[PATH_MAX * 2];
   busy = 1;
   int logged = join_own(dirfd, path, full, sizeof full) &&
-               !is_process_path(full) && emit(kind, full) &&
+               !is_process_path(full) && !(is_first && is_manifest(full)) &&
+               emit(kind, full) &&
                (kind != 'o' || log_index(full, start_dir));
   busy = 0;
   errno = saved;
@@ -645,6 +659,52 @@ static void record_seen(char kind, const char* full) {
     missed = 1;
 }
 
+static pid_t program_pid;
+// The name of the program that runs the task's script, such as pnpm, or null
+// when what that program reads counts like any other read.
+static const char* runner;
+// Whether the task's first process has opened a manifest, and what has started
+// in its place since.
+static int opened_manifest;
+static enum { NOTHING, ANOTHER, AFTER_RUNNER } replaced;
+
+// Whether the call comes from a thread of the task's first process.
+static int is_first_call(const struct seccomp_notif* req) {
+  char thread[64];
+  snprintf(thread, sizeof thread, "/proc/%d/task/%d", (int)program_pid,
+           (int)req->pid);
+  return access(thread, F_OK) == 0;
+}
+
+// Whether the first process runs a program whose name begins with the runner's.
+static int is_named_runner(void) {
+  char program[PATH_MAX];
+  if (!read_proc_link(program_pid, "exe", program, sizeof program))
+    return 0;
+  const char* name = strrchr(program, '/');
+  return name && strncmp(name + 1, runner, strlen(runner)) == 0;
+}
+
+// Returns 'p' for a manifest that the runner opens for itself, and `kind` for
+// any other call. The runner is what the task started. That may be a launcher
+// which opens a manifest to pick a version and then starts the real runner in
+// its place, maybe through a shell, so of the programs that follow only one
+// with the runner's name is the runner, until that starts another.
+static char tell_runner(const struct seccomp_notif* req, char kind,
+                        const char* full) {
+  int reads = strchr("osal", kind) && is_manifest(full);
+  if (!runner || !(reads || kind == 'x') || !is_first_call(req))
+    return kind;
+  if (kind == 'x' && opened_manifest && replaced != AFTER_RUNNER)
+    replaced = is_named_runner() ? AFTER_RUNNER : ANOTHER;
+  if (!reads)
+    return kind;
+  opened_manifest = 1;
+  int is_runner =
+      replaced == NOTHING || (replaced == ANOTHER && is_named_runner());
+  return is_runner ? 'p' : kind;
+}
+
 // Logs the interpreter that the first line of a script names, which the kernel
 // opens by itself, and the interpreter of that one.
 static void log_interpreter(const char* script, int depth) {
@@ -681,7 +741,7 @@ static void log_row(const struct seccomp_notif* req,
   }
   if (found == 0)
     return;
-  record_seen(kind, full);
+  record_seen(tell_runner(req, kind, full), full);
   if (kind == 'o' && !log_index(full, ""))
     missed = 1;
   if (kind == 'x')
@@ -723,7 +783,9 @@ static int answer_probe(const struct seccomp_notif* req) {
   if (sixth >> 32 != MARK_OWNER || mark != MARK_PROBE)
     return 0;
   dir[read_remote((pid_t)req->pid, req->data.args[1], dir, PATH_MAX)] = 0;
-  return strcmp(dir, out_dir) == 0 ? PROBE_OWN : PROBE_OTHER;
+  if (strcmp(dir, out_dir) != 0)
+    return PROBE_OTHER;
+  return is_first_call(req) ? PROBE_FIRST : PROBE_OWN;
 }
 
 // Takes the next call that the filter paused. Answers a probe, and lets any
@@ -743,7 +805,6 @@ static void serve_one(int fd, const struct exchange* with, int logs) {
 }
 
 static int wake_pipe[2];
-static pid_t program_pid;
 
 static void on_child_exit(int signal_number) {
   int saved = errno;
@@ -953,9 +1014,19 @@ static void become_program(int socket) {
   close(socket);
 }
 
+// Finds the runner whose own manifest reads are told apart. One that compares
+// the installed packages with the manifests before it runs a script uses all of
+// a manifest, so its reads count like any other.
+static const char* find_runner(void) {
+  const char* verifies = getenv("pnpm_config_verify_deps_before_run");
+  int uses_all = !verifies || strcmp(verifies, "false") != 0;
+  return uses_all ? NULL : getenv("TURBOSHARD_TRACE_RUNNER");
+}
+
 // Stays behind as the listener of the program; never returns.
 static void become_listener(int socket) {
   busy = 1;
+  runner = find_runner();
   prctl(PR_SET_CHILD_SUBREAPER, 1, 0, 0, 0);
   struct sigaction on_exit = {0};
   on_exit.sa_handler = on_child_exit;
@@ -992,11 +1063,13 @@ static void watch_tree(void) {
   if (getppid() != parent)
     _exit(1);
   after_fork();
+  is_first = 1;
   become_program(pair[1]);
 }
 
-// Asks who watches this process: PROBE_OWN for a listener with the same log
-// directory, PROBE_OTHER for one with another, and anything else for none.
+// Asks who watches this process: PROBE_OWN or PROBE_FIRST for a listener with
+// the same log directory, PROBE_OTHER for one with another, and anything else
+// for none.
 static int find_watcher(void) {
   long done = make_call(MARK_PROBE, SYS_faccessat, AT_FDCWD, out_dir, 0, 0, 0);
   return done < 0 ? errno : 0;
@@ -1027,7 +1100,8 @@ __attribute__((constructor)) static void init(void) {
   int watcher = find_watcher();
   /* the listener of another trace has to see every call for itself */
   active = watcher != PROBE_OTHER;
-  if (active && watcher != PROBE_OWN) {
+  is_first = watcher == PROBE_FIRST;
+  if (active && watcher != PROBE_OWN && !is_first) {
     watch_tree();
     dl_iterate_phdr(log_object, NULL);
   }

@@ -61,6 +61,7 @@ mod recorder;
 mod repo_path;
 mod repo_root;
 mod resolution;
+mod runner_manifest;
 mod settings;
 mod shim_log;
 mod shim_replay;
@@ -94,6 +95,7 @@ pub use memory_head::MemoryHead;
 pub use miss::{MissKind, TraceMiss};
 pub use recorder::TraceRecorder;
 pub use resolution::{PackageResolution, PackageVersion};
+pub use runner_manifest::RunnerManifest;
 pub use settings::{ShardTracing, TraceSettings, TraceUnavailable};
 pub use stored::{StoredBundle, StoredTrace};
 #[cfg(feature = "mock")]

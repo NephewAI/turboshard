@@ -44,7 +44,7 @@ impl<'a, Head: HeadView> TraceFinder<'a, Head> {
     pub fn open_finder(judging: &'a TraceJudging<Head>) -> Self {
         Self {
             judging,
-            checker: CommitChecker::read_lockfile(judging.head.as_ref()),
+            checker: CommitChecker::read_commit(judging.head.as_ref()),
             judged: BTreeMap::new(),
             recorded: BTreeMap::new(),
             read: TraceBytes::default(),

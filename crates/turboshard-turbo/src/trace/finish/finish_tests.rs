@@ -11,6 +11,7 @@ use crate::trace::key::{TaskBasis, WeakKey};
 use crate::trace::paths::{PathClass, RepoPath};
 use crate::trace::probe::FileStamp;
 use crate::trace::probe::{AccessKind, Probe};
+use crate::trace::runner_manifest::{RunnerManifest, RunnerRead};
 
 /// Writes `files` into a new directory.
 fn write_repository(files: &[(&str, &str)]) -> TempDir {
@@ -423,4 +424,31 @@ fn a_listing_of_tracked_files_that_git_cannot_repeat_is_a_blind_spot() {
     let finisher = TraceFinisher::new(dir.path().to_path_buf());
     let recorded = finisher.finish_trace(&log, true, build_identity());
     assert_eq!(recorded.hazards, [Hazard::Incomplete]);
+}
+
+#[rstest]
+#[case::left_alone("{}", &[])]
+#[case::edited("{\"name\":\"root\"}", &[changed("package.json")])]
+fn a_manifest_that_changes_after_the_runner_read_it_is_a_hazard(
+    #[case] text: &str,
+    #[case] wanted: &[Hazard],
+) {
+    let dir = write_repository(&[("package.json", "{}")]);
+    let path = dir.path().join("package.json");
+    let minute = std::time::Duration::from_secs(60);
+    let began = std::time::SystemTime::now().checked_add(minute).unwrap();
+    let log = AccessLog {
+        runner: RunnerRead::read_manifest(&path, began),
+        ..AccessLog::default()
+    };
+    if text != "{}" {
+        std::fs::write(&path, text).unwrap();
+    }
+    let finisher = TraceFinisher::new(dir.path().to_path_buf());
+    let recorded = finisher.finish_trace(&log, true, build_identity());
+    assert_eq!(recorded.hazards, wanted);
+    assert_eq!(
+        recorded.trace.runner_manifest,
+        RunnerManifest::parse_manifest("{}")
+    );
 }

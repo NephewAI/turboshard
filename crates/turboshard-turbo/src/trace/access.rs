@@ -7,6 +7,7 @@ use super::outside::OutsideAccess;
 use super::paths::{PathClass, RepoPath};
 use super::probe::{AccessKind, FileStamp, Probe};
 use super::resolution::PackageResolution;
+use super::runner_manifest::RunnerRead;
 
 /// Everything one task's process tree touched, first sight kept.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
@@ -27,6 +28,9 @@ pub(crate) struct AccessLog {
     pub(crate) links: BTreeMap<LinkLookup, bool>,
     /// What was touched outside the repository.
     pub(crate) outside: OutsideAccess,
+    /// The root manifest as the program that runs the script read it, or `None`
+    /// when that program did not.
+    pub(crate) runner: Option<RunnerRead>,
     /// The repository paths opened for writing.
     pub(crate) written: BTreeSet<String>,
     /// The calls and programs the recorder could not see, so that the log may

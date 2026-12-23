@@ -1,6 +1,7 @@
 //! Real processes run under the recorder, and the traces they leave.
 
 mod helpers;
+mod runners;
 
 use rstest::rstest;
 use turborepo_process::Command;

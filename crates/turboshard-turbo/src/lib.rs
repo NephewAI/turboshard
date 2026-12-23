@@ -36,10 +36,11 @@ pub use trace::TestShim;
 pub use trace::{
     BlobId, BundleKey, BundlePart, DirectoryListing, FileRead, GitHead, Hazard,
     HeadView, InstalledSets, LockClosures, MemoryHead, MissKind, MissPath,
-    PackageResolution, PackageVersion, PathIndex, RecordedTrace, ShardTracing,
-    StoredBundle, StoredTrace, TaskBasis, Trace, TraceBytes, TraceFinder,
-    TraceFindings, TraceIdentity, TraceJson, TraceJudging, TraceMiss,
-    TraceRecorder, TraceSettings, TraceUnavailable, TraceVersion, WeakKey,
+    PackageResolution, PackageVersion, PathIndex, RecordedTrace,
+    RunnerManifest, ShardTracing, StoredBundle, StoredTrace, TaskBasis, Trace,
+    TraceBytes, TraceFinder, TraceFindings, TraceIdentity, TraceJson,
+    TraceJudging, TraceMiss, TraceRecorder, TraceSettings, TraceUnavailable,
+    TraceVersion, WeakKey,
 };
 pub use turbopath::{AbsoluteSystemPathBuf, PathError};
 

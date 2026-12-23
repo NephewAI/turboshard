@@ -21,6 +21,9 @@ pub(super) enum ShimKind {
     ListTracked,
     /// A program is about to start.
     Exec,
+    /// A package manifest was read by the program that runs the task's script,
+    /// for itself.
+    RunnerRead,
     /// The shim's listener saw every file call of the task to its end.
     Complete,
 }
@@ -28,7 +31,7 @@ pub(super) enum ShimKind {
 /// Each letter a log line may open with, and the kind it means; the shim
 /// writes a letter for each kind of observation, and all of them mean the
 /// same here.
-const LETTERS: [(char, ShimKind); 9] = [
+const LETTERS: [(char, ShimKind); 10] = [
     ('o', ShimKind::Observe),
     ('s', ShimKind::Observe),
     ('a', ShimKind::Observe),
@@ -37,6 +40,7 @@ const LETTERS: [(char, ShimKind); 9] = [
     ('d', ShimKind::List),
     ('i', ShimKind::ListTracked),
     ('x', ShimKind::Exec),
+    ('p', ShimKind::RunnerRead),
     ('c', ShimKind::Complete),
 ];
 
@@ -60,7 +64,7 @@ impl ShimKind {
     /// How the kind touches its path, or `None` for a line that touches none.
     pub(super) const fn to_access(self) -> Option<AccessKind> {
         match self {
-            Self::Observe => Some(AccessKind::Observe),
+            Self::Observe | Self::RunnerRead => Some(AccessKind::Observe),
             Self::Write => Some(AccessKind::Write),
             Self::List => Some(AccessKind::List),
             Self::ListTracked => Some(AccessKind::ListTracked),

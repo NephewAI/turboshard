@@ -156,7 +156,7 @@ fn record_trace(source: &str, run: u64, definition: &str, hash: &str) -> Trace {
         env: BTreeMap::new(),
     };
     Trace {
-        version: TraceVersion::One,
+        version: TraceVersion::Two,
         identity: TraceIdentity {
             task: key(),
             task_hash: Some(TaskHash::from(hash)),
@@ -174,6 +174,7 @@ fn record_trace(source: &str, run: u64, definition: &str, hash: &str) -> Trace {
         absent: Vec::new(),
         hidden: Vec::new(),
         links: Vec::new(),
+        runner_manifest: None,
         executables: Vec::new(),
         resolutions: vec![resolve("is-odd", "3.0.1"), resolve("ms", "2.1.3")],
     }

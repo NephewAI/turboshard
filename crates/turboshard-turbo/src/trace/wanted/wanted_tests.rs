@@ -63,7 +63,7 @@ fn build_stored(
     definition: &str,
 ) -> StoredTrace {
     let trace = Trace {
-        version: TraceVersion::One,
+        version: TraceVersion::Two,
         identity: TraceIdentity {
             task: task.parse().unwrap(),
             task_hash: hash.map(TaskHash::from),
@@ -78,6 +78,7 @@ fn build_stored(
         absent: Vec::new(),
         hidden: Vec::new(),
         links: Vec::new(),
+        runner_manifest: None,
         executables: Vec::new(),
         resolutions: Vec::new(),
     };

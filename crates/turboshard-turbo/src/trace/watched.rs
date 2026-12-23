@@ -1,5 +1,6 @@
 //! A task's command running with the preload shim, and the logs it leaves.
 
+use std::ffi::OsStr;
 use std::io;
 use std::path::Path;
 use std::time::SystemTime;
@@ -15,6 +16,11 @@ use super::shim_replay::ShimReplay;
 const PRELOAD_VARIABLE: &str = "LD_PRELOAD";
 /// The variable that tells the shim where to write its logs.
 const LOG_DIRECTORY_VARIABLE: &str = "TURBOSHARD_TRACE_DIR";
+/// The variable that names the program which runs the task's script, so that
+/// the shim tells its own reads of package manifests from the script's.
+const RUNNER_VARIABLE: &str = "TURBOSHARD_TRACE_RUNNER";
+/// The one script runner known to use no dependency list of the root manifest.
+const KNOWN_RUNNER: &str = "pnpm";
 
 /// # Watched Task
 ///
@@ -38,6 +44,10 @@ impl WatchedTask {
         let logs = tempfile::Builder::new()
             .prefix("trace-")
             .tempdir_in(scratch)?;
+        let program = Path::new(command.program()).file_name();
+        if program == Some(OsStr::new(KNOWN_RUNNER)) {
+            command.env(RUNNER_VARIABLE, KNOWN_RUNNER);
+        }
         command
             .env(PRELOAD_VARIABLE, shim)
             .env(LOG_DIRECTORY_VARIABLE, logs.path());

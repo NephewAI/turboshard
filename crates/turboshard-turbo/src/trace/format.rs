@@ -9,6 +9,7 @@ use super::blob::BlobId;
 use super::key::WeakKey;
 use super::link_read::LinkRead;
 use super::resolution::PackageResolution;
+use super::runner_manifest::RunnerManifest;
 
 /// # Trace Format Version
 ///
@@ -18,9 +19,10 @@ use super::resolution::PackageResolution;
     Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TypeGenerator,
 )]
 pub enum TraceVersion {
-    /// The first format.
-    #[serde(rename = "1")]
-    One,
+    /// The format that tells the script runner's read of the root manifest
+    /// from the task's own.
+    #[serde(rename = "2")]
+    Two,
 }
 
 /// # Interned Path Index
@@ -107,7 +109,7 @@ pub struct TraceIdentity {
 /// ```
 /// use turboshard_turbo::TraceJson;
 ///
-/// let text = r#"{"version":"1","identity":{"task":"app#test",
+/// let text = r#"{"version":"2","identity":{"task":"app#test",
 ///     "task_hash":null,"weak_key":null,"run":7,"attempt":1,
 ///     "shard":"linux-1"},"paths":["src/a.ts"],
 ///     "reads":[[0,"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"]],
@@ -144,6 +146,11 @@ pub struct Trace {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
     pub links: Vec<LinkRead>,
+    /// The root `package.json` as the program that runs the task's script read
+    /// it for itself, or `None` when it did not. A read of the file by anything
+    /// else is in `reads`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub runner_manifest: Option<RunnerManifest>,
     /// The programs of the repository that the task ran.
     #[generator(produce::<Vec<_>>().with().len(0usize..=3))]
     pub executables: Vec<PathIndex>,

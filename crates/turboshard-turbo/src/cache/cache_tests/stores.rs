@@ -101,7 +101,7 @@ fn build_trace(run: RunId) -> Trace {
         env: std::collections::BTreeMap::new(),
     };
     Trace {
-        version: TraceVersion::One,
+        version: TraceVersion::Two,
         identity: TraceIdentity {
             task: "app#check".parse::<TaskKey>().unwrap(),
             task_hash: None,
@@ -116,6 +116,7 @@ fn build_trace(run: RunId) -> Trace {
         absent: Vec::new(),
         hidden: Vec::new(),
         links: Vec::new(),
+        runner_manifest: None,
         executables: Vec::new(),
         resolutions: Vec::new(),
     }
