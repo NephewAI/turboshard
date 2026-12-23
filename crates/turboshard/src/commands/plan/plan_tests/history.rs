@@ -222,6 +222,28 @@ const OWN_BRANCH: &str = "7/merge";
     MAIN_RUN,
     "the default branch's run 3200"
 )]
+#[case::a_manual_run_takes_any_run_of_its_branch(
+    |case: &PlanCase, setup: PlanSetup| {
+        case.serve_branch_listing(OWN_BRANCH, &[BRANCH_RUN]);
+        case.serve_listing("push", Some("main"), &[MAIN_RUN]);
+        case.serve_listing("merge_group", None, &[]);
+        setup.with_variable("GITHUB_EVENT_NAME", "workflow_dispatch")
+    },
+    BRANCH_RUN,
+    "this branch's run 3100"
+)]
+#[case::a_manual_run_on_the_default_branch_takes_its_pushes(
+    |case: &PlanCase, setup: PlanSetup| {
+        case.serve_listing("push", Some("main"), &[MAIN_RUN]);
+        case.serve_branch_listing("main", &[BRANCH_RUN]);
+        case.serve_listing("merge_group", None, &[]);
+        setup
+            .with_variable("GITHUB_EVENT_NAME", "workflow_dispatch")
+            .with_variable("GITHUB_REF_NAME", "main")
+    },
+    MAIN_RUN,
+    "the default branch's run 3200"
+)]
 fn the_weights_come_from_the_most_accurate_tier_that_stored_a_plan(
     #[case] serve: Arrange,
     #[case] winner: u64,

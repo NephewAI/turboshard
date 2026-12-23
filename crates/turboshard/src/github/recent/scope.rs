@@ -79,6 +79,8 @@ pub enum BranchEvent {
     PullRequest,
     /// A push to a branch.
     Push,
+    /// A manual run on a branch.
+    WorkflowDispatch,
 }
 
 impl BranchEvent {
@@ -89,24 +91,27 @@ impl BranchEvent {
         Self::deserialize(name).ok()
     }
 
-    /// Gives the event's name as GitHub's run listing filters it.
-    pub const fn to_event_name(self) -> &'static str {
+    /// Gives the event that GitHub's run listing filters by, or `None` for a
+    /// manual run, which learns from every run of its branch.
+    pub const fn to_event_filter(self) -> Option<&'static str> {
         match self {
-            Self::PullRequest => "pull_request",
-            Self::Push => "push",
+            Self::PullRequest => Some("pull_request"),
+            Self::Push => Some("push"),
+            Self::WorkflowDispatch => None,
         }
     }
 }
 
 /// # Branch Runs
 ///
-/// The event and branch that select the runs of the current pull request or
-/// pushed branch.
+/// The event and branch that select the runs of the current pull request,
+/// pushed branch or manual run.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BranchRuns {
-    /// The event that started the runs.
+    /// The event that started the current run.
     pub event: BranchEvent,
-    /// The head branch of the pull request, or the pushed branch.
+    /// The head branch of the pull request, or the branch of the push or manual
+    /// run.
     pub branch: String,
 }
 
@@ -119,8 +124,9 @@ pub struct RecentScope {
     pub workflow: Utf8PathBuf,
     /// The repository's default branch.
     pub default_branch: String,
-    /// The current pull request or pushed branch, or `None` when the event has
-    /// none or it is the default branch, whose pushes are listed anyway.
+    /// The branch of the current pull request, push or manual run, or `None`
+    /// when the event has none or it is the default branch, whose pushes are
+    /// listed anyway.
     pub own: Option<BranchRuns>,
     /// The base branch of the current pull request, from `GITHUB_BASE_REF`, or
     /// `None` on other events and when it is the default branch, which is its
@@ -148,9 +154,10 @@ impl RecentScope {
             status: Some("completed".to_owned()),
             newest: Some(OFFERED),
         };
-        let own = self.own.as_ref().map(|own| {
-            query(Some(&own.branch), Some(own.event.to_event_name()))
-        });
+        let own = self
+            .own
+            .as_ref()
+            .map(|own| query(Some(&own.branch), own.event.to_event_filter()));
         [
             (RecentTier::ThisBranch, own),
             (

@@ -20,9 +20,9 @@ pub(in crate::commands::plan) struct WorkflowHub {
     pub(in crate::commands::plan) workflow: Utf8PathBuf,
     /// The default branch, from which recent plans are looked up.
     pub(in crate::commands::plan) default_branch: String,
-    /// The pull request's head branch or the pushed branch whose runs come
+    /// The branch of the pull request, push or manual run, whose runs come
     /// first in the recent-plan lookup, or `None` for other events and for
-    /// pushes to the default branch.
+    /// pushes and manual runs on the default branch.
     pub(in crate::commands::plan) own_branch: Option<BranchRuns>,
     /// The base branch of a pull request, from `GITHUB_BASE_REF`, whose runs
     /// come after this branch's, or `None` for other events and when it is the
@@ -55,7 +55,8 @@ impl WorkflowHub {
         let own_branch = event
             .own_branch(&run.event_name, &run.ref_name)
             .filter(|own| {
-                own.event != BranchEvent::Push || own.branch != default_branch
+                own.event == BranchEvent::PullRequest
+                    || own.branch != default_branch
             });
         let pulled = BranchEvent::from_event_name(&run.event_name)
             == Some(BranchEvent::PullRequest);

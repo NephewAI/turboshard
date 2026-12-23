@@ -38,9 +38,8 @@ impl EventFile {
             .unwrap_or_else(|| "main".to_owned())
     }
 
-    /// Gives the branch whose runs are the same pull request's or push's: the
-    /// pull request's head branch, or the pushed `ref_name`. Other events give
-    /// `None`.
+    /// Gives the branch whose runs come first: the pull request's head branch,
+    /// or the `ref_name` of a push or manual run. Other events give `None`.
     pub(in crate::commands::plan) fn own_branch(
         &self,
         event_name: &str,
@@ -51,7 +50,9 @@ impl EventFile {
             BranchEvent::PullRequest => {
                 self.find_text("/pull_request/head/ref")
             }
-            BranchEvent::Push => Some(ref_name.to_owned()),
+            BranchEvent::Push | BranchEvent::WorkflowDispatch => {
+                Some(ref_name.to_owned())
+            }
         };
         branch.map(|branch| BranchRuns { event, branch })
     }
