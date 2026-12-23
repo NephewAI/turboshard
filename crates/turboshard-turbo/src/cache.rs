@@ -2,6 +2,7 @@
 //! turboshard stores in it.
 
 mod batched;
+mod bundles;
 mod connections;
 pub(crate) mod hash;
 mod key;

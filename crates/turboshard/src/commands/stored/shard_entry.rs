@@ -40,8 +40,7 @@ impl ProcessEnvironment {
     ) -> eyre::Result<MatrixEntry> {
         let key = self.build_run_key_at(&shard.plan);
         let store = shard.plan.store;
-        let cache =
-            self.open_plan_cache(store, || Ok(self.connect_cache(staging)?))?;
+        let cache = self.open_plan_cache(store, staging)?;
         let read = cache.read_plan::<StoredPlan>(&key).await;
         let of = PlanOf(key);
         let plan = read

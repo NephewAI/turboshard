@@ -19,9 +19,10 @@ use turboshard_setups::protocol::{
     SourceLine,
 };
 use turboshard_turbo::{
-    AbsoluteSystemPathBuf, BundleKey, BundlePart, CapabilityReadiness,
-    ExportsFuture, RemoteCache, RunKey, SetupExports, ShardExit, ShardOptions,
-    ShardSignals, ShardTurboRun, StoredTrace, Trace, TurboSettings,
+    AbsoluteSystemPathBuf, BundleKey, BundlePart, CacheMock,
+    CapabilityReadiness, ExportsFuture, RemoteCache, RunKey, SetupExports,
+    ShardExit, ShardOptions, ShardSignals, ShardTurboRun, StoredTrace, Trace,
+    TurboSettings,
 };
 
 use super::outcome::PlanOutcome;
@@ -430,12 +431,16 @@ impl PlanCase {
         stored.unwrap_or(Value::Null)
     }
 
-    /// Stores a plan in a cache that has already shut down when `closed` is
-    /// set, and gives the error text of a failed store.
-    pub(crate) fn store_plan_failure(&self, closed: bool) -> Option<String> {
+    /// Stores a plan in the cache at `api`, which has already shut down when
+    /// `closed` is set, and gives the error text of a failed store.
+    pub(crate) fn store_plan_failure(
+        &self,
+        api: String,
+        closed: bool,
+    ) -> Option<String> {
         let runtime = tokio::runtime::Runtime::new().expect("a runtime");
         let _entered = runtime.enter();
-        let cache = self.stored_cache();
+        let cache = self.connect_cache_at(api);
         if closed {
             runtime.block_on(cache.finish_uploads()).expect("finish");
         }
@@ -463,10 +468,18 @@ impl PlanCase {
 
     /// Opens a cache on the case's team; it needs an async runtime.
     fn stored_cache(&self) -> RemoteCache {
-        let pairs = MockGithub(self.id).turbo_team_values();
+        self.connect_cache_at(CacheMock::shared_instance().api_url())
+    }
+
+    /// Opens the cache at `api` on the case's team.
+    fn connect_cache_at(&self, api: String) -> RemoteCache {
+        let pairs = MockGithub(self.id)
+            .turbo_team_values()
+            .into_iter()
+            .chain([("TURBO_API".to_owned(), api)]);
         let staging = self.dir.path().join("stored");
         fs::create_dir_all(&staging).expect("make the staging directory");
-        let settings = pairs.into_iter().collect::<TurboSettings>();
+        let settings = pairs.collect::<TurboSettings>();
         RemoteCache::connect_remote_cache(&settings, staging).expect("connect")
     }
 }

@@ -1,17 +1,14 @@
-//! Stores and reads the plan, and the task traces, as JSON artifacts in the
-//! remote cache.
+//! Stores and reads values, such as the plan, as JSON artifacts in the remote
+//! cache.
 
 use serde::{Serialize, de::DeserializeOwned};
 use turbopath::{AbsoluteSystemPathBuf, AnchoredSystemPathBuf};
 
 use super::{RemoteCache, RunKey};
 use crate::TurboError;
-use crate::trace::{BundleKey, StoredBundle};
 
 /// The name of the value file inside each plan artifact.
 const PLAN_FILE: &str = "plan.json";
-/// The name of the value file inside each trace bundle artifact.
-const BUNDLE_FILE: &str = "bundle.json";
 
 /// Returns the directory of the artifact stored under `hash`, below a root,
 /// under turbo's `.turbo` directory.
@@ -34,6 +31,18 @@ impl RemoteCache {
         self.put_json(at.derive_plan_hash(), PLAN_FILE, text).await
     }
 
+    /// # Has Stored Plan
+    ///
+    /// Asks the cache whether it holds the plan that a run attempt stored.
+    /// Turbo uploads in the background and only logs an upload that fails, so
+    /// this tells whether one arrived. An answer that never comes counts as no.
+    pub async fn has_stored_plan(
+        &self,
+        at: &RunKey,
+    ) -> Result<bool, TurboError> {
+        Ok(self.cache.exists(&at.derive_plan_hash()).await?.is_some())
+    }
+
     /// # Read Plan
     ///
     /// Reads the plan that a run attempt stored; `None` means the cache holds
@@ -46,38 +55,9 @@ impl RemoteCache {
         Ok(text.map(|text| serde_json::from_str(&text)).transpose()?)
     }
 
-    /// # Store Trace Bundle
-    ///
-    /// Stores a shard's bundle of traces as JSON under its key, the same way
-    /// as a plan.
-    pub async fn put_bundle(
-        &self,
-        at: &BundleKey,
-        bundle: &impl Serialize,
-    ) -> Result<(), TurboError> {
-        let text = serde_json::to_string(bundle)?;
-        self.put_json(at.derive_bundle_hash(), BUNDLE_FILE, text)
-            .await
-    }
-
-    /// # Read Trace Bundle
-    ///
-    /// Reads the bundle stored under a key; `None` means the cache holds none.
-    pub async fn read_bundle(
-        &self,
-        at: &BundleKey,
-    ) -> Result<Option<StoredBundle>, TurboError> {
-        let text = self
-            .read_json(&at.derive_bundle_hash(), BUNDLE_FILE)
-            .await?;
-        Ok(text
-            .map(|text| StoredBundle::decode_stored_bundle(&text))
-            .transpose()?)
-    }
-
     /// Writes `text` as the one file of an artifact under `hash`, below the
     /// staging directory, and hands it to turbo's cache.
-    async fn put_json(
+    pub(super) async fn put_json(
         &self,
         hash: String,
         file: &str,
@@ -95,7 +75,7 @@ impl RemoteCache {
 
     /// Fetches the artifact under `hash` and reads its one file; `None` means
     /// the cache holds no such artifact.
-    async fn read_json(
+    pub(super) async fn read_json(
         &self,
         hash: &str,
         file: &str,

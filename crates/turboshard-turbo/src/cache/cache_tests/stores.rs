@@ -52,6 +52,8 @@ async fn a_stored_plan_reads_back_from_another_cache(#[case] plan: Vec<u16>) {
         attempt: RunAttempt(2),
         ..key.clone()
     };
+    assert!(second.has_stored_plan(&key).await.unwrap());
+    assert!(!second.has_stored_plan(&missing).await.unwrap());
     let wrong = second.read_plan::<String>(&key).await;
     assert!(matches!(wrong, Err(TurboError::Json(_))), "{wrong:?}");
     let read = second.read_plan::<Vec<u16>>(&key).await.unwrap();

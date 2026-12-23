@@ -115,7 +115,9 @@ impl<'a> PlanRun<'a> {
             traces,
         } = done;
         let plan = self.plan_tasks(&graph, facts)?;
-        let (store, cache) = self.environment.pick_plan_cache(&graph.cache)?;
+        let staging = self.workspace.temp.clone();
+        let (store, cache) =
+            self.environment.pick_plan_cache(&graph.cache, staging)?;
         let at = self.environment.build_plan_location(store);
         let key = self.environment.build_run_key_at(&at);
         let carrying = traces.report_and_carry(&plan, &cache, self.environment);

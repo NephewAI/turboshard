@@ -6,7 +6,9 @@ use std::time::Duration;
 
 use turbopath::AbsoluteSystemPathBuf;
 use turborepo_api_client::APIClient;
-use turborepo_cache::{AsyncCache, LazyScmState};
+use turborepo_cache::{
+    AsyncCache, CacheActions, CacheConfig, CacheOpts, LazyScmState,
+};
 use turborepo_run_opts::ExecutionSelector;
 
 use crate::LINKED_VERSION;
@@ -15,12 +17,14 @@ use crate::settings::{RunSetup, TurboSettings, has_remote_store};
 
 /// # Remote Cache Handle
 ///
-/// Turbo's cache, local first and then remote, as configured by the `TURBO_*`
-/// values and the `remoteCache` key of `turbo.json`.
+/// Turbo's cache as configured by the `TURBO_*` values and the `remoteCache`
+/// key of `turbo.json`. The handle of a run checks the local cache first and
+/// then the remote one; the one that
+/// [`connect_remote_cache`](Self::connect_remote_cache) opens leaves the local
+/// cache out when there is a remote one.
 #[derive(Clone, derive_more::Debug)]
 pub struct RemoteCache {
-    /// Turbo's async cache, which checks the local cache first and then the
-    /// remote one.
+    /// Turbo's async cache, which reads and writes the artifacts.
     #[debug(skip)]
     pub(super) cache: AsyncCache,
     /// The repository root, where turbo restores what it fetches.
@@ -52,8 +56,10 @@ impl RemoteCache {
     /// # Connect Remote Cache
     ///
     /// Builds the cache from the `TURBO_*` settings alone, without loading a
-    /// graph. It must run inside a tokio runtime and fails when the settings
-    /// hold no usable remote cache configuration.
+    /// graph. When they name a remote store, the cache reads and writes only
+    /// that one, so what it holds is what other machines can read. It must run
+    /// inside a tokio runtime and fails when the settings hold no usable remote
+    /// cache configuration.
     ///
     /// # Examples
     ///
@@ -80,7 +86,7 @@ impl RemoteCache {
         let has_remote = has_remote_store(&input);
         let client = build_api_client(&input.opts.api_client_opts)?;
         let cache = AsyncCache::new(
-            &input.opts.cache_opts,
+            &share_cache_options(input.opts.cache_opts, has_remote),
             &root,
             input.api_auth.is_some().then_some(client),
             input.api_auth,
@@ -106,6 +112,24 @@ impl RemoteCache {
     /// process exits.
     pub async fn finish_uploads(&self) -> Result<(), TurboError> {
         Ok(self.cache.shutdown().await?)
+    }
+}
+
+/// Leaves the local cache out of `opts` when there is a remote store, because
+/// turbo counts a failed upload as stored once the local cache has the
+/// artifact.
+fn share_cache_options(opts: CacheOpts, has_remote: bool) -> CacheOpts {
+    let local = if has_remote {
+        CacheActions::disabled()
+    } else {
+        opts.cache.local
+    };
+    CacheOpts {
+        cache: CacheConfig {
+            local,
+            ..opts.cache
+        },
+        ..opts
     }
 }
 

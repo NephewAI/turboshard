@@ -42,7 +42,7 @@ pub(super) fn open_lookup(
         })
         .ok();
     let plans = hashes.as_ref().and_then(|turbo| {
-        let picked = environment.pick_plan_cache(turbo);
+        let picked = environment.pick_plan_cache(turbo, workspace.temp.clone());
         picked
             .inspect_err(|error| {
                 tracing::warn!(%error, "no cache to read stored plans from");

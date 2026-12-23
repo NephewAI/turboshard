@@ -2,6 +2,8 @@
 
 use rstest::rstest;
 
+use turboshard_turbo::CacheMock;
+
 use super::helpers::plan_workspaces::{Arrange, PlanCase, PlanSetup, SINGLE};
 
 const BROKEN_SETUP: &str = concat!(
@@ -58,6 +60,14 @@ fn tag_every_task(case: &PlanCase, tag: &str) {
     "Failed to parse turbo.json",
     None
 )]
+#[case::bad_temp_turbo_json(
+    |case: &PlanCase, setup: PlanSetup| {
+        case.write_temp("turbo.json", "{");
+        setup
+    },
+    "couldn't open the turbo remote cache",
+    None
+)]
 #[case::no_eligible_pool(
     |case: &PlanCase, setup: PlanSetup| {
         case.write_config("capabilities:\n  kvm: { host: true }\n");
@@ -103,10 +113,6 @@ fn unwritable_outputs_fail_the_plan() {
 }
 
 #[rstest]
-#[case::bad_temp_turbo_json(|case: &PlanCase, setup: PlanSetup| {
-    case.write_temp("turbo.json", "{");
-    setup
-})]
 #[case::foreign_workflow(|_: &PlanCase, setup: PlanSetup| {
     setup.with_variable(
         "GITHUB_WORKFLOW_REF",
@@ -154,14 +160,30 @@ fn a_setup_with_a_timeout_and_a_may_fail_flag_is_planned_either_way(
 }
 
 #[rstest]
-#[case::live_cache(false, None)]
-#[case::closed_cache(true, Some("couldn't store the plan"))]
+#[case::live_cache(serve_working_cache, false, None)]
+#[case::closed_cache(
+    serve_working_cache,
+    true,
+    Some("couldn't store the plan")
+)]
+#[case::refusing_server(
+    PlanCase::serve_refusing_cache,
+    false,
+    Some("doesn't hold the plan")
+)]
 fn a_failed_store_fails_the_plan_because_the_shards_read_it(
+    #[case] serve: fn(&PlanCase) -> String,
     #[case] closed: bool,
     #[case] failure: Option<&str>,
 ) {
-    let failed = PlanCase::open(&SINGLE).store_plan_failure(closed);
+    let case = PlanCase::open(&SINGLE);
+    let failed = case.store_plan_failure(serve(&case), closed);
     assert_eq!(failed.is_some(), failure.is_some(), "{failed:?}");
     let said = |text: &str| failed.as_deref().is_some_and(|f| f.contains(text));
     assert!(failure.is_none_or(said), "{failed:?}");
+}
+
+/// Gives the API URL of the cache that keeps what it is sent.
+fn serve_working_cache(_: &PlanCase) -> String {
+    CacheMock::shared_instance().api_url()
 }

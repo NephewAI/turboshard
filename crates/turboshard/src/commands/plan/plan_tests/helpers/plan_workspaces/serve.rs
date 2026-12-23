@@ -182,16 +182,33 @@ impl PlanCase {
         });
     }
 
-    /// Serves the cache's artifact reads after `wait` and gives the API URL.
+    /// Serves the cache's artifact reads after `wait`, keeps every upload and
+    /// gives the API URL.
     pub(crate) fn serve_slow_cache(&self, wait: Duration) -> String {
+        self.serve_artifacts(Method::GET, 200, wait);
+        self.serve_artifacts(Method::PUT, 200, Duration::ZERO);
+        self.serve_artifacts(Method::HEAD, 200, Duration::ZERO);
+        MockGithub::base_url()
+    }
+
+    /// Refuses every upload to the cache, holds no artifact and gives the API
+    /// URL.
+    pub(crate) fn serve_refusing_cache(&self) -> String {
+        self.serve_artifacts(Method::PUT, 400, Duration::ZERO);
+        self.serve_artifacts(Method::HEAD, 404, Duration::ZERO);
+        MockGithub::base_url()
+    }
+
+    /// Answers the team's `method` requests for artifacts with `status` after
+    /// `wait`.
+    fn serve_artifacts(&self, method: Method, status: u16, wait: Duration) {
         let team = MockGithub(self.id).team_id();
         MockGithub::serve_any(|when, then| {
-            when.method(Method::GET)
+            when.method(method)
                 .path_prefix("/v8/artifacts/")
                 .query_param("teamId", team);
-            then.status(200).delay(wait);
+            then.status(status).delay(wait);
         });
-        MockGithub::base_url()
     }
 
     /// Writes a config with an unlimited pool and one pool per fleet, serves

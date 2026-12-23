@@ -1,15 +1,12 @@
-//! The cache that holds a run's plan, and how the plan job and the shard jobs
-//! open it.
+//! The cache that holds a run's plan and the traces of its shards.
 
-use eyre::{WrapErr as _, eyre};
+mod environment;
+
 use serde::Serialize;
 use serde::de::DeserializeOwned;
-use turboshard_plan::PlanStore;
 use turboshard_turbo::{BundleKey, RemoteCache, RunKey, StoredBundle};
 
 use super::actions_cache::ActionsPlanCache;
-use super::choice::AvailableStores;
-use crate::environment::ProcessEnvironment;
 
 /// # Plan Cache
 ///
@@ -68,6 +65,18 @@ impl PlanCache {
         }
     }
 
+    /// Tells whether the cache holds the plan of a run attempt. The Actions
+    /// cache does once its write returned, so it is not asked.
+    pub(crate) async fn has_stored_plan(
+        &self,
+        key: &RunKey,
+    ) -> eyre::Result<bool> {
+        match self {
+            Self::Turbo(cache) => Ok(cache.has_stored_plan(key).await?),
+            Self::Actions(_) => Ok(true),
+        }
+    }
+
     /// Reads the plan that a run attempt stored; `None` means the cache holds
     /// none for it.
     pub(crate) async fn read_plan<Plan: DeserializeOwned>(
@@ -78,50 +87,5 @@ impl PlanCache {
             Self::Turbo(cache) => Ok(cache.read_plan(key).await?),
             Self::Actions(cache) => cache.read_plan(key).await,
         }
-    }
-}
-
-impl ProcessEnvironment {
-    /// # Pick Plan Cache
-    ///
-    /// Opens the cache that the plan job stores its plan in: the turbo remote
-    /// cache when `turbo` has a remote store, otherwise the GitHub Actions
-    /// cache. It fails when the run has neither.
-    pub(crate) fn pick_plan_cache(
-        &self,
-        turbo: &RemoteCache,
-    ) -> eyre::Result<(PlanStore, PlanCache)> {
-        let available = AvailableStores {
-            turbo: turbo.has_remote_store(),
-            actions: self.read_actions_cache_credentials().is_some(),
-        };
-        let store = available.pick_plan_store()?;
-        let opened = self.open_plan_cache(store, || Ok(turbo.clone()))?;
-        Ok((store, opened))
-    }
-
-    /// # Open Plan Cache
-    ///
-    /// Opens `store`, which a shard's routed entry names; `turbo` connects the
-    /// turbo remote cache when that is the store.
-    pub(crate) fn open_plan_cache(
-        &self,
-        store: PlanStore,
-        turbo: impl FnOnce() -> eyre::Result<RemoteCache>,
-    ) -> eyre::Result<PlanCache> {
-        match store {
-            PlanStore::Turbo => turbo().map(PlanCache::Turbo),
-            PlanStore::Actions => self
-                .read_actions_cache_credentials()
-                .ok_or_else(|| {
-                    eyre!(
-                        "the step has no Actions cache credentials; only a \
-                         JavaScript action's step gets them"
-                    )
-                })
-                .and_then(|credentials| ActionsPlanCache::connect(&credentials))
-                .map(PlanCache::Actions),
-        }
-        .wrap_err_with(|| format!("couldn't open {store}"))
     }
 }

@@ -18,8 +18,7 @@ impl ProcessEnvironment {
         store: PlanStore,
         staging: PathBuf,
     ) -> eyre::Result<TraceStore> {
-        let cache =
-            self.open_plan_cache(store, || Ok(self.connect_cache(staging)?))?;
+        let cache = self.open_plan_cache(store, staging)?;
         Ok(TraceStore::new(cache, self.guaranteed.repository.clone()))
     }
 }
