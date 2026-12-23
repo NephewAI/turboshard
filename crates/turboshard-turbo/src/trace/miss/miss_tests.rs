@@ -6,6 +6,7 @@ use super::*;
 
 #[rstest]
 #[case(MissKind::NoCandidate, "no candidate")]
+#[case(MissKind::Undecodable, "undecodable trace")]
 #[case(MissKind::FileChanged, "file changed")]
 #[case(MissKind::ListingChanged, "listing changed")]
 #[case(MissKind::PathAppeared, "path appeared")]

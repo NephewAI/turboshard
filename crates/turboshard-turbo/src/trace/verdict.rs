@@ -26,7 +26,7 @@ impl TraceDigest {
 pub(super) enum Judged {
     /// No candidate holds yet.
     Open {
-        /// Why the first candidate that decoded did not hold.
+        /// Why the first candidate did not hold.
         first_miss: Option<TraceMiss>,
         /// The candidates judged so far, which are not judged again.
         seen: BTreeSet<TraceDigest>,
@@ -45,8 +45,8 @@ impl Judged {
     }
 
     /// Judges `trace` when the task still needs a candidate: a trace that was
-    /// judged before or that does not decode is skipped, and `check` says
-    /// whether the decoded one holds.
+    /// judged before is skipped, one that does not decode is a miss, and
+    /// `check` says whether the decoded one holds.
     pub(super) fn judge_candidate(
         self,
         trace: StoredTrace,
@@ -61,17 +61,15 @@ impl Judged {
                 let verdict = seen
                     .insert(TraceDigest::of_text(trace.text.get()))
                     .then(|| {
-                        trace
-                            .decode_stored()
-                            .inspect_err(|error| {
-                                tracing::warn!(
-                                    "a stored trace is undecodable: {error}"
-                                );
-                            })
-                            .ok()
+                        trace.decode_stored().map_err(|error| {
+                            tracing::debug!(
+                                "a stored trace is undecodable: {error}"
+                            );
+                            let reason = error.to_string();
+                            TraceMiss::about(MissKind::Undecodable, &reason)
+                        })
                     })
-                    .flatten()
-                    .map(|decoded| check(&decoded));
+                    .map(|decoded| decoded.and_then(|held| check(&held)));
                 match verdict {
                     Some(Ok(())) => Self::Holds(trace),
                     Some(Err(miss)) => Self::Open {
@@ -85,7 +83,7 @@ impl Judged {
     }
 
     /// Gives the trace of `task` that holds, or the miss that is reported: the
-    /// first candidate's, or one about the task's name when none decoded.
+    /// first candidate's, or one about the task's name when there was none.
     pub(super) fn into_verdict(
         self,
         task: &TaskName,

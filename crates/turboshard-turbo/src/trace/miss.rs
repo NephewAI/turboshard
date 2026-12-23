@@ -26,6 +26,9 @@ pub(super) fn cut_path(path: &str) -> String {
 pub enum MissKind {
     /// No stored trace has the task's weak key.
     NoCandidate,
+    /// The stored trace has another format, such as an older version's, or is
+    /// broken.
+    Undecodable,
     /// A file the task read has another blob id now.
     FileChanged,
     /// A directory the task listed holds other names now.
@@ -46,6 +49,7 @@ impl std::fmt::Display for MissKind {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(match self {
             Self::NoCandidate => "no candidate",
+            Self::Undecodable => "undecodable trace",
             Self::FileChanged => "file changed",
             Self::ListingChanged => "listing changed",
             Self::PathAppeared => "path appeared",
@@ -63,7 +67,7 @@ impl std::fmt::Display for MissKind {
 pub struct TraceMiss {
     /// The kind of difference.
     pub kind: MissKind,
-    /// The path or package that differs.
+    /// The path or package that differs, or why the trace does not decode.
     pub detail: String,
 }
 

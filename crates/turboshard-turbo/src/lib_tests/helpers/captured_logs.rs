@@ -27,13 +27,13 @@ impl io::Write for LineSink {
     }
 }
 
-/// Starts capturing the process's log lines at info level. Each test runs in
+/// Starts capturing the process's log lines at debug level. Each test runs in
 /// its own process under nextest, so the lines are the test's own.
 pub(crate) fn capture_logs() {
     INSTALLED.get_or_init(|| {
         let subscriber = tracing_subscriber::fmt()
             .with_ansi(false)
-            .with_max_level(Level::INFO)
+            .with_max_level(Level::DEBUG)
             .with_writer(|| LineSink)
             .finish();
         tracing::subscriber::set_global_default(subscriber).unwrap();

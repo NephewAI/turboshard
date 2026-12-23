@@ -352,7 +352,7 @@ fn a_candidate_that_does_not_decode_is_skipped() {
     );
     assert_eq!(
         found.missed.get(&key()).map(|miss| miss.kind),
-        Some(MissKind::NoCandidate)
+        Some(MissKind::Undecodable)
     );
 }
 
@@ -427,8 +427,8 @@ fn break_trace(run: u64) -> StoredTrace {
     serde_json::from_value(broken).unwrap()
 }
 
-/// How many warnings about a trace that does not decode the logs hold.
-fn count_decode_warnings() -> usize {
+/// How many lines about a trace that does not decode the logs hold.
+fn count_decode_failures() -> usize {
     read_log_lines()
         .iter()
         .filter(|line| line.contains("undecodable"))
@@ -453,7 +453,7 @@ fn a_candidate_after_the_one_that_holds_is_never_decoded() {
         ],
     );
     assert_eq!(held_trace(&found), Some(good));
-    assert_eq!(count_decode_warnings(), 0);
+    assert_eq!(count_decode_failures(), 0);
 }
 
 #[test]
@@ -475,10 +475,10 @@ fn identical_candidates_are_judged_once() {
             },
         ],
     );
-    assert_eq!(count_decode_warnings(), 1);
+    assert_eq!(count_decode_failures(), 1);
     assert_eq!(
         found.missed.get(&key()).map(|miss| miss.kind),
-        Some(MissKind::NoCandidate)
+        Some(MissKind::Undecodable)
     );
 }
 
