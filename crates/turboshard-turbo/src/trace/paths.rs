@@ -17,6 +17,8 @@ const PARENT_DIRECTORY: &str = "..";
 const STORE_VERSION: char = 'v';
 /// The directory of a store version that holds its linked packages.
 const STORE_LINKS: &str = "links";
+/// The store where pnpm keeps the versions of itself that it switches to.
+const MANAGER_STORE: &str = "package-manager-store";
 
 /// The entries of git's own directory that say how to read the repository and
 /// not what a commit holds.
@@ -39,9 +41,6 @@ pub(crate) enum PathClass {
     Repository(RepoPath),
     /// A file of an installed package, which stands for the package.
     Resolution(PackageResolution),
-    /// A file of a package in pnpm's global store, whose path names no
-    /// version the lockfile can answer for.
-    SharedStore,
     /// A look through one of pnpm's links.
     Link(LinkLookup),
     /// A path no input depends on: any other path inside a `node_modules`
@@ -49,7 +48,8 @@ pub(crate) enum PathClass {
     /// system's.
     Dropped,
     /// A path outside the repository that is neither the system's nor a tool's
-    /// own, as a normalised absolute path.
+    /// own, as a normalised absolute path. A package in pnpm's global store is
+    /// one, since its path names no version the lockfile can answer for.
     Outside(String),
 }
 
@@ -93,9 +93,9 @@ impl PathClassifier {
 
     /// Sorts the path outside the repository whose components are `parts`.
     fn classify_outside(&self, parts: &[&str]) -> PathClass {
-        if is_shared_store(parts) {
-            PathClass::SharedStore
-        } else if self.root.is_held_by(parts) || self.system.holds_path(parts) {
+        let is_system =
+            self.system.holds_path(parts) && !is_shared_store(parts);
+        if is_system || self.root.is_held_by(parts) {
             PathClass::Dropped
         } else {
             PathClass::Outside(format!("/{}", parts.join("/")))
@@ -104,7 +104,8 @@ impl PathClassifier {
 }
 
 /// Whether the path runs through a `v<digits>/links` directory of pnpm's
-/// store into a `node_modules`.
+/// store into a `node_modules`. The store of pnpm's own versions is another
+/// one: `package.json` pins the version that starts the scripts.
 fn is_shared_store(parts: &[&str]) -> bool {
     parts
         .iter()
@@ -117,6 +118,7 @@ fn is_shared_store(parts: &[&str]) -> bool {
             numbered && *links == STORE_LINKS
         })
         && parts.contains(&MODULES_DIRECTORY)
+        && !parts.contains(&MANAGER_STORE)
 }
 
 /// Splits `text` into its components, resolving `.`, `..` and empty parts.

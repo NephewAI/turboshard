@@ -59,7 +59,6 @@ impl AccessLog {
     ) {
         match class {
             PathClass::Dropped => {}
-            PathClass::SharedStore => self.unseen = self.unseen.max(1),
             PathClass::Link(lookup) => self.record_link(lookup, kind),
             PathClass::Resolution(resolution) => {
                 self.resolutions.insert(resolution);

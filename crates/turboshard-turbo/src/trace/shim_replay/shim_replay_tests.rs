@@ -59,14 +59,6 @@ fn replay_scene(
 #[case::a_task_not_seen_to_its_end("x /bin/cat", 1)]
 #[case::a_task_with_no_shim_at_all("", 1)]
 #[case::a_line_nobody_can_read("c /\nnonsense", 1)]
-#[case::a_package_in_pnpms_global_store(
-    "c /\no /h/store/v10/links/n/1/node_modules/n/i.js",
-    1
-)]
-#[case::a_file_of_pnpms_content_store(
-    "c /\no /h/.local/share/pnpm/store/v10/files/00/abc",
-    0
-)]
 #[case::a_path_that_is_not_text("c /\no /a/\u{fffd}", 1)]
 fn a_replay_counts_what_the_shim_could_not_see(
     #[case] text: &str,
@@ -75,6 +67,32 @@ fn a_replay_counts_what_the_shim_could_not_see(
     let lines: Vec<&str> = text.lines().collect();
     let (log, _repository) = replay_scene(&lines, later);
     assert_eq!(log.unseen, unseen);
+}
+
+#[rstest]
+#[case::a_package_of_the_global_store(
+    "store/v11/links/n/1/node_modules/n",
+    true
+)]
+#[case::the_content_store("store/v11/files/00/abc", false)]
+#[case::pnpm_at_the_pinned_version(
+    "package-manager-store/v11/links/@/pnpm/1/f2/node_modules/pnpm/pnpm",
+    false
+)]
+fn what_pnpm_keeps_at_home_is_an_input_when_a_task_can_load_it(
+    #[case] file: &str,
+    #[case] is_input: bool,
+) {
+    let home = tempfile::tempdir().unwrap();
+    let path = home.path().join(".local/share/pnpm").join(file);
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(&path, "").unwrap();
+    let line = format!("x {}", path.display());
+    let (log, _repository) = replay_scene(&["c /", &line], later);
+    let expected = is_input.then(|| path.to_string_lossy().into_owned());
+    let outside: Vec<&str> = log.outside.list_inputs().collect();
+    assert_eq!(outside, Vec::from_iter(expected.as_deref()));
+    assert_eq!(log.unseen, 0);
 }
 
 #[test]

@@ -14,7 +14,6 @@ impl AccessLog {
     ) -> bool {
         match class {
             PathClass::Dropped
-            | PathClass::SharedStore
             | PathClass::Resolution(_)
             | PathClass::Link(_) => false,
             PathClass::Repository(path) => self.wants_repository(path, kind),
