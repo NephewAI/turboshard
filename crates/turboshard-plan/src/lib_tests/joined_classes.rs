@@ -11,7 +11,7 @@ use crate::runners::max::MaxRunners;
 use crate::shards::plan::ReportCount;
 
 #[test]
-fn classes_with_a_pool_in_common_open_no_more_shards_than_their_work_fills() {
+fn classes_share_a_shard_only_when_their_work_fills_fewer_than_one_each() {
     check!()
         .with_type::<(u8, u8, FreeRunners, Option<MaxRunners>, u16)>()
         .for_each(|(pinned, loose, free, cap, minimum)| {
@@ -33,5 +33,7 @@ fn classes_with_a_pool_in_common_open_no_more_shards_than_their_work_fills() {
             assert_eq!(shards > 0, total.0 > 0);
             assert_eq!(plan.tasks.len(), usize::try_from(total.0).unwrap());
             assert!(pinned.0 == 0 || plan.shards_on("starsling").0 > 0);
+            let has_both = pinned.0 > 0 && loose.0 > 0 && free.0 > 0;
+            assert!(!has_both || most < 2 || plan.shards_on("trx").0 > 0);
         });
 }
