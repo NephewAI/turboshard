@@ -10,39 +10,73 @@ use crate::commands::StoredPlan;
 use crate::commands::commands_tests::helpers::build_matrix_entry;
 use crate::github::recent::{RecentTier, RunRef};
 
-#[rstest]
-#[case::the_pool_of_the_shard_that_ran_it("p#build", Some("linux"))]
-#[case::a_task_that_no_shard_ran("p#lint", None)]
-fn a_recorded_duration_names_the_pool_that_ran_the_task(
-    #[case] task: &str,
-    #[case] pool: Option<&str>,
-) {
-    let listed = MatrixTask {
+/// Builds the plan of a recent run that lists `p#build` at `hash`, and whose
+/// shard on the pool `linux` ran it when `has_run`.
+fn build_recent(run: u64, hash: &str, has_run: bool) -> FoundRecentPlan {
+    let task = MatrixTask {
         id: "p#build".parse().unwrap(),
         rank: Duration::ZERO,
         promotion: TaskPromotion::Regular,
-        hash: None,
+        hash: Some(TaskHash::from(hash)),
         parts: None,
         env: BTreeMap::new(),
     };
-    let plan = StoredPlan {
-        shards: vec![build_matrix_entry(vec![listed], BTreeMap::new())],
-        ..StoredPlan::default()
-    };
-    let recent = FoundRecentPlan {
+    let hashes = BTreeMap::from([(task.id.clone(), TaskHash::from(hash))]);
+    let tasks = has_run.then_some(task).into_iter().collect();
+    FoundRecentPlan {
         tier: RecentTier::ThisBranch,
         run: RunRef {
-            run: RunId(7),
+            run: RunId(run),
             attempt: RunAttempt(1),
         },
-        plan,
+        plan: StoredPlan {
+            shards: vec![build_matrix_entry(tasks, BTreeMap::new())],
+            hashes,
+            ..StoredPlan::default()
+        },
+    }
+}
+
+#[rstest]
+#[case::the_run_that_ran_it(
+    vec![build_recent(7, "held", true)],
+    7,
+    Some("linux")
+)]
+#[case::a_task_that_no_listed_run_ran(
+    vec![build_recent(7, "held", false)],
+    7,
+    None
+)]
+#[case::the_older_run_when_the_newer_never_finished_it(
+    vec![build_recent(9, "cancelled", true), build_recent(7, "held", true)],
+    7,
+    Some("linux")
+)]
+#[case::the_newer_hit_with_the_pool_of_the_run_that_ran_it(
+    vec![build_recent(9, "held", false), build_recent(7, "held", true)],
+    9,
+    Some("linux")
+)]
+fn a_duration_comes_from_the_first_run_with_a_hit(
+    #[case] recent: Vec<FoundRecentPlan>,
+    #[case] run: u64,
+    #[case] pool: Option<&str>,
+) {
+    let held = CacheLookup::Hit(Duration::from_secs(3));
+    let answers = BTreeMap::from([
+        (TaskHash::from("held"), held),
+        (TaskHash::from("cancelled"), CacheLookup::Miss),
+    ]);
+    let durations = list_recorded_durations(&recent, &answers);
+    let wanted = RecordedDuration {
+        duration: Duration::from_secs(3),
+        pool: pool.map(PoolName::from),
+        hash: TaskHash::from("held"),
+        run: RunId(run),
     };
-    let hash = TaskHash::from("h");
-    let task = task.parse().unwrap();
-    let record = recent.record_duration(&task, &hash, Duration::from_secs(3));
-    assert_eq!(record.pool, pool.map(PoolName::from));
-    assert_eq!(record.run, RunId(7));
-    assert_eq!(record.duration, Duration::from_secs(3));
+    let task: TaskKey = "p#build".parse().unwrap();
+    assert_eq!(durations, BTreeMap::from([(task, wanted)]));
 }
 
 #[test]

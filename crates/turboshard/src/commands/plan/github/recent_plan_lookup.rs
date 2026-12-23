@@ -18,9 +18,13 @@ pub(in crate::commands::plan) struct FoundRecentPlan {
     pub(in crate::commands::plan) plan: StoredPlan,
 }
 
+/// How many recent runs the plan learns from: their recorded durations and
+/// their traces.
+const LEARNED_RUNS: usize = 3;
+
 impl WorkflowHub {
-    /// Finds the recent runs whose plans the cache holds, best first, and logs
-    /// a warning when there are none.
+    /// Finds the recent runs whose plans the cache holds, best first and at
+    /// most [`LEARNED_RUNS`], and logs a warning when there are none.
     pub(in crate::commands::plan) async fn recent_plans(
         &self,
         plans: &PlanCache,
@@ -58,7 +62,8 @@ impl WorkflowHub {
                     plan,
                 })
             });
-        join_all(reads).await.into_iter().flatten().collect()
+        let stored = join_all(reads).await.into_iter().flatten();
+        stored.take(LEARNED_RUNS).collect()
     }
 
     /// Reads the plan of the given run's current attempt, or logs a warning and

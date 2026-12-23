@@ -5,8 +5,8 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 use turboshard_plan::{
-    MatrixEntry, PlanLocation, PlanStore, PoolName, RoutedShard, ShardList,
-    TaskHash, TaskKey,
+    MatrixEntry, PlanLocation, PlanStore, RoutedShard, ShardList, TaskHash,
+    TaskKey,
 };
 use turboshard_turbo::RunKey;
 
@@ -64,14 +64,6 @@ impl StoredPlan {
             ShardList::Left => &self.left,
         };
         list.iter().find(|entry| shard.is_routing(entry))
-    }
-
-    /// Finds the pool of the first shard that ran the task, or `None` when no
-    /// shard did, as when the task hit the cache.
-    pub(crate) fn find_pool(&self, task: &TaskKey) -> Option<&PoolName> {
-        let ran =
-            |shard: &&MatrixEntry| shard.tasks.iter().any(|t| t.id == *task);
-        self.shards.iter().find(ran).map(|shard| &shard.pool)
     }
 }
 

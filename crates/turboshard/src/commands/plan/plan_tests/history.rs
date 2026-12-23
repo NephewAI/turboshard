@@ -102,6 +102,19 @@ fn the_weights_come_from_the_newest_listed_run_whose_plan_is_stored(
 }
 
 #[test]
+fn a_newer_run_whose_shards_never_ran_leaves_the_weights_of_the_older_run() {
+    let case = PlanCase::open(&SINGLE);
+    let first = case.plan(&PlanSetup::for_run(STORED));
+    case.run_shards(&first.entries());
+    case.serve_recent(&[NEWER, STORED]);
+    case.write("packages/p0/src/index.txt", "edited\n");
+    case.plan(&PlanSetup::for_run(NEWER));
+    case.write("packages/p0/src/index.txt", "edited again\n");
+    let third = case.plan(&PlanSetup::for_run(3011));
+    assert!(third.is_weighed_from(&first, STORED));
+}
+
+#[test]
 fn a_run_whose_shards_never_ran_leaves_the_weights_to_the_defaults() {
     let case = PlanCase::open(&SINGLE);
     let first = case.plan(&PlanSetup::for_run(STORED));

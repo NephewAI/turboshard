@@ -18,8 +18,8 @@ use turboshard_turbo::TaskGraph;
 pub(super) struct PlanObservations {
     /// Whether the remote cache hits or misses for each task hash in the graph.
     pub(super) cache: BTreeMap<TaskHash, CacheState>,
-    /// The duration that the cache recorded for each task of the recent plan,
-    /// which turbo has a hit for.
+    /// The duration that the cache recorded for each task, at its hash in the
+    /// first recent plan that turbo has a hit for.
     pub(super) durations: BTreeMap<TaskKey, RecordedDuration>,
     /// The runners and the queue of each fixed fleet, by pool name.
     pub(super) fleets: BTreeMap<PoolName, FleetCensus>,
@@ -32,7 +32,7 @@ pub(super) struct PlanObservations {
 }
 
 impl GitHubView {
-    /// Shapes the cache's answers about the graph and recent plan hashes, and
+    /// Shapes the cache's answers about the graph and recent plans' hashes, and
     /// the GitHub facts, as the planner reads them.
     pub(super) fn into_observations(
         self,
@@ -42,7 +42,7 @@ impl GitHubView {
             cache: collect_cache_states(graph, &self.answers),
             durations: collect_recorded_durations(
                 graph,
-                self.recent.as_ref(),
+                &self.recent,
                 &self.answers,
             ),
             fleets: self.fleets,
@@ -65,42 +65,57 @@ pub(in crate::commands::plan) fn collect_cache_states(
         .collect()
 }
 
-/// Pairs each task of the recent plan with the duration the cache recorded for
-/// its hash.
+/// Pairs each task of the graph with the duration the cache recorded for its
+/// hash in the first recent plan that has a hit for it. A cancelled run, or one
+/// that skipped the task, has none, so the next plan answers.
 fn collect_recorded_durations(
     graph: &TaskGraph,
-    recent: Option<&FoundRecentPlan>,
+    recent: &[FoundRecentPlan],
     answers: &BTreeMap<TaskHash, CacheLookup>,
 ) -> BTreeMap<TaskKey, RecordedDuration> {
-    let Some(recent) = recent else {
-        return BTreeMap::new();
-    };
-    let hashes = recent.plan.hashes.iter();
-    let known =
-        hashes.filter(|(task, _)| graph.tasks.find_task(task).is_some());
-    let recorded = |(task, hash): (&TaskKey, &TaskHash)| {
-        let duration = read_hit(answers, hash)?;
-        Some((task.clone(), recent.record_duration(task, hash, duration)))
-    };
-    known.filter_map(recorded).collect()
+    let durations = list_recorded_durations(recent, answers);
+    durations
+        .into_iter()
+        .filter(|(task, _)| graph.tasks.find_task(task).is_some())
+        .collect()
 }
 
-impl FoundRecentPlan {
-    /// Builds the duration that the cache recorded for the task's hash, with
-    /// the pool of the shard that ran the task in this plan.
-    fn record_duration(
-        &self,
-        task: &TaskKey,
-        hash: &TaskHash,
-        duration: Duration,
-    ) -> RecordedDuration {
-        RecordedDuration {
-            duration,
-            pool: self.plan.find_pool(task).cloned(),
+/// Lists the recorded duration of each task of the recent plans, each with the
+/// pool that ran the task at that hash.
+fn list_recorded_durations(
+    recent: &[FoundRecentPlan],
+    answers: &BTreeMap<TaskHash, CacheLookup>,
+) -> BTreeMap<TaskKey, RecordedDuration> {
+    let pools = index_ran_pools(recent);
+    let last_first = recent.iter().rev();
+    let listed = last_first.flat_map(|found| {
+        let hashes = found.plan.hashes.iter();
+        hashes.map(|(task, hash)| (found.run.run, task, hash))
+    });
+    let recorded = listed.filter_map(|(run, task, hash)| {
+        let record = RecordedDuration {
+            duration: read_hit(answers, hash)?,
+            pool: pools.get(hash).map(|pool| (*pool).clone()),
             hash: hash.clone(),
-            run: self.run.run,
-        }
-    }
+            run,
+        };
+        Some((task.clone(), record))
+    });
+    recorded.collect()
+}
+
+/// Maps each task hash that a shard of the recent plans ran to the pool of that
+/// shard. A plan leaves out the tasks that hit the cache, so the plan that
+/// ran the task names the pool.
+fn index_ran_pools(
+    recent: &[FoundRecentPlan],
+) -> BTreeMap<&TaskHash, &PoolName> {
+    let shards = recent.iter().rev().flat_map(|found| &found.plan.shards);
+    let ran = shards.flat_map(|shard| {
+        let hashes = shard.tasks.iter().filter_map(|task| task.hash.as_ref());
+        hashes.map(|hash| (hash, &shard.pool))
+    });
+    ran.collect()
 }
 
 /// Reads the duration a cache hit recorded, or `None` for a miss or a zero

@@ -57,15 +57,15 @@ impl<'a> PlanLookups<'a> {
 
 /// The answers GitHub and the cache gave while turbo hashed.
 pub(in crate::commands::plan) struct GitHubView {
-    /// The plan of a recent run, or `None` when none was found.
-    pub(in crate::commands::plan) recent: Option<FoundRecentPlan>,
+    /// The plans of the recent runs, best first; empty when none was found.
+    pub(in crate::commands::plan) recent: Vec<FoundRecentPlan>,
     /// The runners and the queue of each fixed fleet, by pool name.
     pub(in crate::commands::plan) fleets: BTreeMap<PoolName, FleetCensus>,
     /// The tasks that the run to defer to plans, or `None` when `defer-to` is
     /// unset or its plan could not be read.
     pub(in crate::commands::plan) deferred: Option<OtherPlan>,
     /// What the remote cache answered for the graph's task hashes and for the
-    /// recent plan's.
+    /// recent plans'.
     pub(in crate::commands::plan) answers: BTreeMap<TaskHash, CacheLookup>,
     /// What the traces of the newest recent runs say about the missed tasks;
     /// empty when the plan reads none.
@@ -111,8 +111,8 @@ pub(in crate::commands::plan) async fn hash_and_look_up(
 }
 
 impl GitHubView {
-    /// Joins what the lookups found: the recent run, the cache answers for the
-    /// graph and the recent plan, the fleets and the plan to defer to.
+    /// Joins what the lookups found: the recent runs, the cache answers for the
+    /// graph and the recent plans, the fleets and the plan to defer to.
     fn assemble(
         looked: RecentLookup,
         answers: BTreeMap<TaskHash, CacheLookup>,

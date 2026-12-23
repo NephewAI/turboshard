@@ -1,9 +1,10 @@
 //! The plan's questions to the remote cache: the graph's hashes, and the recent
-//! plan with the hashes it names.
+//! plans with the hashes they name.
 
 use std::collections::BTreeMap;
 use std::future::Future;
 
+use itertools::Itertools as _;
 use tokio::sync::oneshot;
 use turboshard_plan::TaskHash;
 use turboshard_turbo::{
@@ -99,21 +100,18 @@ async fn find_recent(
     .await
 }
 
-/// Finds the recent plan, then asks the cache about its hashes at once, so the
-/// answers are in hand when hashing ends.
+/// Finds the recent plans, then asks the cache about their hashes at once, so
+/// the answers are in hand when hashing ends.
 pub(super) async fn find_recent_and_ask_cache(
     hub: Option<&WorkflowHub>,
     caches: &OpenCaches,
     traces: Option<TraceStore>,
     judging: oneshot::Receiver<TraceJudging<GitHead>>,
 ) -> RecentLookup {
-    let all = find_recent(hub, caches.plans.as_ref()).await;
-    let recent = all.first().cloned();
-    let hashes: Vec<TaskHash> = recent
-        .iter()
-        .flat_map(|found| found.plan.hashes.values().cloned())
-        .collect();
-    let reading = read_recent_traces(traces.as_ref(), &all, async {
+    let recent = find_recent(hub, caches.plans.as_ref()).await;
+    let named = recent.iter().flat_map(|found| found.plan.hashes.values());
+    let hashes: Vec<TaskHash> = named.unique().cloned().collect();
+    let reading = read_recent_traces(traces.as_ref(), &recent, async {
         judging.await.unwrap_or_default()
     });
     let asking = async {
@@ -132,9 +130,9 @@ pub(super) async fn find_recent_and_ask_cache(
 
 /// What the lookup of the recent runs found.
 pub(super) struct RecentLookup {
-    /// The best recent run's plan.
-    pub(super) recent: Option<FoundRecentPlan>,
-    /// What the remote cache answered for the recent plan's hashes.
+    /// The recent runs' plans, best first.
+    pub(super) recent: Vec<FoundRecentPlan>,
+    /// What the remote cache answered for the recent plans' hashes.
     pub(super) answers: BTreeMap<TaskHash, CacheLookup>,
     /// What the traces of the newest recent runs say about the missed tasks.
     pub(super) findings: TraceFindings,

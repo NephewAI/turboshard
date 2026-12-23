@@ -27,9 +27,6 @@ impl OpenCaches {
     }
 }
 
-/// How many of the newest recent runs the plan reads trace bundles from.
-const TRACE_RUNS: usize = 3;
-
 /// Reads the traces of the newest recent runs and judges them, or judges none
 /// when the plan is not asked to read traces.
 pub(super) async fn read_recent_traces(
@@ -42,7 +39,6 @@ pub(super) async fn read_recent_traces(
     };
     let runs: Vec<RecentShards> = recent
         .iter()
-        .take(TRACE_RUNS)
         .map(|found| RecentShards {
             run: found.run.run,
             attempt: found.run.attempt,
