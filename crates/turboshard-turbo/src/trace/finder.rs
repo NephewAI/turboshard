@@ -53,8 +53,8 @@ impl<'a, Head: HeadView> TraceFinder<'a, Head> {
 
     /// # Find Traces In Bundle
     ///
-    /// Judges the traces of `bundle`, which was stored after every bundle given
-    /// before it, and drops it. A task in `missed` gets the first candidate
+    /// Judges the traces of `bundle`, stored before every bundle given earlier,
+    /// and drops it. A task in `missed` gets the first candidate
     /// that holds; a task that hit the cache keeps the candidate that was
     /// recorded at that hash.
     #[must_use]
