@@ -1,7 +1,7 @@
 //! The [`PlanRequest`] input type and the `plan_shards` entry point that turns
 //! it into a plan.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::time::Duration;
 
 use bolero_generator::{TypeGenerator, ValueGenerator, produce};
@@ -21,7 +21,7 @@ use crate::rules::select::SelectSettings;
 use crate::rules::task_ram::TaskRam;
 use crate::rules::weights::WeightRules;
 use crate::runners::capabilities::CapabilitySet;
-use crate::runners::fleet::FreeRunners;
+use crate::runners::fleet::FleetCensus;
 use crate::runners::max::MaxRunners;
 use crate::runners::pool::RunnerPool;
 use crate::shards::context::{RunContext, TemplateVars};
@@ -104,13 +104,10 @@ pub struct PlanRequest {
     /// Durations recorded for older hashes of a task, keyed by task.
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=6))]
     pub durations: BTreeMap<TaskKey, RecordedDuration>,
-    /// The number of free runners in each fixed-fleet pool, keyed by pool name.
+    /// The runners and the queue of each fixed-fleet pool, keyed by pool name.
+    /// A pool left out has no free runner.
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=3))]
-    pub free: BTreeMap<PoolName, FreeRunners>,
-    /// The fixed-fleet pools whose probe listed runners but none online. Their
-    /// shards queue on another pool when the class has one that queues.
-    #[generator(produce::<BTreeSet<_>>().with().len(0usize..=3))]
-    pub offline: BTreeSet<PoolName>,
+    pub fleets: BTreeMap<PoolName, FleetCensus>,
     /// The `vars` action input, which templates can reference.
     #[generator(produce::<TemplateVars>().with().len(0usize..=3))]
     pub vars: TemplateVars,

@@ -34,7 +34,8 @@ pub use runs_on::{RenderedRunsOn, RunsOn};
 )]
 #[serde(rename_all = "kebab-case")]
 pub enum OnFull {
-    /// Send the shards anyway, so they wait for a runner.
+    /// Send the shards anyway, each to the pool that would start it soonest:
+    /// the jobs that wait there, over the online runners, times `time-factor`.
     #[default]
     Queue,
     /// Stop the plan with an error.

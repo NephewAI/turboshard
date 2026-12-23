@@ -28,7 +28,8 @@ fn a_fixed_fleet_never_gets_more_than_it_has_free() {
             };
             request.pools.iter_mut().for_each(|pool| {
                 pool.fleet = FleetKind::Fixed;
-                request.free.insert(pool.name.clone(), *free);
+                let census = FleetCensus::with_free(*free);
+                request.fleets.insert(pool.name.clone(), census);
             });
             let Ok(plan) = request.plan_shards() else {
                 return;

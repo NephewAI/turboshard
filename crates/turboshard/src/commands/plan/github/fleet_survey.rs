@@ -7,10 +7,9 @@ use std::future::Future;
 use futures::future::join;
 use jiff::{SignedDuration, Timestamp};
 use turboshard_config::FleetProbe;
-use turboshard_plan::{FleetQueue, FreeFleet, PoolName};
+use turboshard_plan::{FleetCensus, FleetQueue, PoolName};
 use turboshard_plan::{ProbeResult, QueuedJob, RunId};
 
-use super::fleet_counts::FleetCounts;
 use super::fleet_identity::{FleetId, TokenSource};
 use super::hub::WorkflowHub;
 use crate::commands::plan::phase_timer::PhaseTimer;
@@ -31,12 +30,10 @@ struct FleetAnswer {
 impl FleetAnswer {
     /// Logs one info line with the inputs of the fleet's free count, at every
     /// log level.
-    fn log_count(&self, free: &FreeFleet) {
+    fn log_census(&self, pool: &PoolName, census: &FleetCensus) {
         tracing::info!(
             target: PHASE_TARGET,
-            "fleet {}: {} ({})",
-            free.pool,
-            free.census,
+            "fleet {pool}: {census} ({})",
             self.token
         );
     }
@@ -45,8 +42,7 @@ impl FleetAnswer {
 /// # Fleet Survey
 ///
 /// What GitHub said about the fixed fleets of a profile: each fleet's runners
-/// and the jobs that other runs have queued. When the queue is unknown, every
-/// fleet counts as full.
+/// and the jobs that other runs have queued.
 #[derive(Default)]
 pub(super) struct FleetSurvey {
     /// What each fleet's probe answered. It is empty without a GitHub hub.
@@ -85,13 +81,12 @@ impl FleetSurvey {
         }
     }
 
-    /// Counts each fleet's free runners from the survey.
+    /// Counts each fleet's runners and queue from the survey.
     pub(super) fn count_free(
         mut self,
         probes: &[FleetProbe<'_>],
-    ) -> FleetCounts {
-        let jobs = self.queued.as_deref().unwrap_or_default();
-        let unavailable = ProbeResult::Unavailable;
+    ) -> BTreeMap<PoolName, FleetCensus> {
+        let jobs = self.queued.as_deref();
         probes
             .iter()
             .map(|each| {
@@ -102,20 +97,17 @@ impl FleetSurvey {
                 let answer = self.answers.remove(each.pool);
                 let result = answer
                     .as_ref()
-                    .map(|answer| &answer.result)
-                    .filter(|_| self.queued.is_some())
-                    .unwrap_or(&unavailable);
-                let free = FreeFleet::count_free(
-                    each.pool,
+                    .map_or(&ProbeResult::Unavailable, |answer| &answer.result);
+                let census = FleetCensus::count_free(
                     result,
                     &each.capacity.labels,
                     each.capacity.reserve,
                     queue,
                 );
                 if let Some(answer) = &answer {
-                    answer.log_count(&free);
+                    answer.log_census(each.pool, &census);
                 }
-                free
+                (each.pool.clone(), census)
             })
             .collect()
     }

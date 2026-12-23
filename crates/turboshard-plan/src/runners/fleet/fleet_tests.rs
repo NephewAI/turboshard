@@ -23,15 +23,14 @@ fn free_runners_are_idle_online_runners_with_every_label_less_the_reserve() {
         .for_each(|(runners, labels, reserve)| {
             let probed = ProbeResult::Runners(runners.clone());
             let queue = FleetQueue {
-                jobs: &[],
+                jobs: Some(&[]),
                 labels: &[],
             };
-            let pool = PoolName::from("a");
-            let free =
-                FreeFleet::count_free(&pool, &probed, labels, *reserve, queue);
+            let census =
+                FleetCensus::count_free(&probed, labels, *reserve, queue);
             let want = count_idle(runners, labels)
                 .saturating_sub(usize::from(reserve.0));
-            assert_eq!(usize::from(free.runners.0), want);
+            assert_eq!(usize::from(census.free.0), want);
         });
 }
 
@@ -42,13 +41,11 @@ fn each_queued_job_with_every_queue_label_takes_one_free_runner_away() {
         .for_each(|(runners, jobs, queue_labels)| {
             let probed = ProbeResult::Runners(runners.clone());
             let queue = FleetQueue {
-                jobs,
+                jobs: Some(jobs),
                 labels: queue_labels,
             };
-            let pool = PoolName::from("a");
             let reserve = RunnerReserve(0);
-            let free =
-                FreeFleet::count_free(&pool, &probed, &[], reserve, queue);
+            let census = FleetCensus::count_free(&probed, &[], reserve, queue);
             let waiting = jobs
                 .iter()
                 .filter(|job| {
@@ -59,7 +56,7 @@ fn each_queued_job_with_every_queue_label_takes_one_free_runner_away() {
                 })
                 .count();
             let want = count_idle(runners, &[]).saturating_sub(waiting);
-            assert_eq!(usize::from(free.runners.0), want);
+            assert_eq!(usize::from(census.free.0), want);
         });
 }
 
@@ -69,14 +66,13 @@ fn an_unavailable_probe_is_none_free() {
         .with_type::<(Vec<Label>, RunnerReserve, Vec<QueuedJob>, Vec<Label>)>()
         .for_each(|(labels, reserve, jobs, queue_labels)| {
             let queue = FleetQueue {
-                jobs,
+                jobs: Some(jobs),
                 labels: queue_labels,
             };
-            let pool = PoolName::from("a");
             let probed = ProbeResult::Unavailable;
-            let free =
-                FreeFleet::count_free(&pool, &probed, labels, *reserve, queue);
-            assert_eq!(free.runners, FreeRunners(0));
+            let census =
+                FleetCensus::count_free(&probed, labels, *reserve, queue);
+            assert_eq!(census.free, FreeRunners(0));
         });
 }
 
@@ -86,16 +82,14 @@ fn the_census_splits_online_runners_and_ends_with_the_free_count() {
         .with_type::<(ProbeResult, Vec<Label>, RunnerReserve)>()
         .for_each(|(probed, labels, reserve)| {
             let queue = FleetQueue {
-                jobs: &[],
+                jobs: Some(&[]),
                 labels: &[],
             };
-            let pool = PoolName::from("a");
-            let free =
-                FreeFleet::count_free(&pool, probed, labels, *reserve, queue);
-            let census = &free.census;
+            let census =
+                FleetCensus::count_free(probed, labels, *reserve, queue);
             assert_eq!(census.online, census.busy.saturating_add(census.idle));
             let text = census.to_string();
-            assert!(text.ends_with(&format!("{} free", free.runners.0)));
+            assert!(text.ends_with(&format!("{} free", census.free.0)));
             let empty = *probed == ProbeResult::Runners(Vec::new());
             assert_eq!(text.contains("check the token's scope"), empty);
             let unavailable = *probed == ProbeResult::Unavailable;
@@ -112,14 +106,11 @@ fn a_census_of_listed_runners_prints_its_counts() {
                 .chain(rest.iter().cloned())
                 .collect();
             let queue = FleetQueue {
-                jobs: &[],
+                jobs: Some(&[]),
                 labels: &[],
             };
-            let pool = PoolName::from("a");
             let probed = ProbeResult::Runners(runners);
-            let free =
-                FreeFleet::count_free(&pool, &probed, &[], *reserve, queue);
-            let census = &free.census;
+            let census = FleetCensus::count_free(&probed, &[], *reserve, queue);
             let counts = format!(
                 "{} online, {} busy, {} idle, 0 queued, reserve {}",
                 census.online, census.busy, census.idle, reserve.0
@@ -134,16 +125,34 @@ fn a_fleet_is_offline_when_runners_are_listed_but_none_is_online() {
         .with_type::<(ProbeResult, Vec<Label>, RunnerReserve)>()
         .for_each(|(probed, labels, reserve)| {
             let queue = FleetQueue {
-                jobs: &[],
+                jobs: Some(&[]),
                 labels: &[],
             };
-            let pool = PoolName::from("a");
-            let free =
-                FreeFleet::count_free(&pool, probed, labels, *reserve, queue);
+            let census =
+                FleetCensus::count_free(probed, labels, *reserve, queue);
             let listed = match probed {
                 ProbeResult::Runners(runners) => !runners.is_empty(),
                 ProbeResult::Unavailable => false,
             };
-            assert_eq!(free.is_offline(), listed && free.census.online == 0);
+            assert_eq!(census.is_offline(), listed && census.online == 0);
+        });
+}
+
+#[test]
+fn an_unknown_queue_leaves_none_free_and_the_counts_as_they_are() {
+    check!()
+        .with_type::<(ProbeResult, Vec<Label>, RunnerReserve)>()
+        .for_each(|(probed, labels, reserve)| {
+            let count = |jobs| {
+                let queue = FleetQueue { jobs, labels: &[] };
+                FleetCensus::count_free(probed, labels, *reserve, queue)
+            };
+            let (unknown, empty) = (count(None), count(Some(&[])));
+            assert_eq!(unknown.free, FreeRunners(0));
+            assert_eq!(unknown.online, empty.online);
+            assert_eq!(unknown.is_offline(), empty.is_offline());
+            let listed =
+                matches!(probed, ProbeResult::Runners(r) if !r.is_empty());
+            assert_eq!(unknown.to_string().contains("unknown queued"), listed);
         });
 }

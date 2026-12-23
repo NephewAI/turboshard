@@ -56,7 +56,7 @@ impl<'a> ShardPlacer<'a> {
                 let (at, class) = self.pick_neediest_class(|at, class| {
                     self.is_under_want(at, class, want)
                 })?;
-                let pool = self.queue_runner(at, class).ok()?;
+                let pool = self.queue_runner(class).ok()?;
                 self.give_runner(at, pool);
                 Some(())
             })

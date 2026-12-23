@@ -5,13 +5,14 @@ mod more_rounds;
 mod queueing;
 mod runner_rounds;
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use crate::error::PlanError;
-use crate::names::{JobGroup, PoolName};
+use crate::names::JobGroup;
 use crate::plan_note::PlanNote;
 use crate::request::plan::PlanRequest;
 use crate::runners::count::RunnerCount;
+use crate::runners::fleet::FleetCensus;
 use crate::runners::pool::{FleetKind, RunnerPool};
 use crate::runners::routing::RoutingClass;
 
@@ -37,14 +38,15 @@ struct ShardPlacer<'a> {
     classes: &'a [RoutingClass],
     /// The profile's pools, in config order.
     pools: &'a [RunnerPool],
-    /// The fixed-fleet pools with no runner online.
-    offline: &'a BTreeSet<PoolName>,
+    /// What is known of each pool's fleet, in the order of the pools; the
+    /// default for a pool that nothing is known of.
+    fleets: Vec<FleetCensus>,
     /// The free runners left in each pool, or `None` for a pool with no limit.
     room: Vec<Option<u16>>,
     /// The pool index of each runner that each class has received so far.
     given: Vec<Vec<usize>>,
-    /// The pool index of each runner that each class has queued so far.
-    waiting: Vec<Vec<usize>>,
+    /// The pool index of each runner queued so far.
+    waiting: Vec<usize>,
     /// The warnings raised so far.
     notes: Vec<PlanNote>,
 }
@@ -56,18 +58,21 @@ impl PlacedRunners {
         classes: &[RoutingClass],
         request: &PlanRequest,
     ) -> Result<Self, PlanError> {
-        let (pools, free) = (request.pools.as_slice(), &request.free);
-        let room = pools.iter().map(|pool| {
-            let free = free.get(&pool.name).map_or(0, |free| free.0);
-            (pool.fleet == FleetKind::Fixed).then_some(free)
+        let pools = request.pools.as_slice();
+        let fleets = pools.iter().map(|pool| {
+            request.fleets.get(&pool.name).copied().unwrap_or_default()
+        });
+        let fleets: Vec<FleetCensus> = fleets.collect();
+        let room = pools.iter().zip(&fleets).map(|(pool, census)| {
+            (pool.fleet == FleetKind::Fixed).then_some(census.free.0)
         });
         let mut placer = ShardPlacer {
             classes,
             pools,
-            offline: &request.offline,
             room: room.collect(),
+            fleets,
             given: classes.iter().map(|_| Vec::new()).collect(),
-            waiting: classes.iter().map(|_| Vec::new()).collect(),
+            waiting: Vec::new(),
             notes: Vec::new(),
         };
         let want = placer.group_wants(request)?;
@@ -107,9 +112,7 @@ impl ShardPlacer<'_> {
 
     /// Returns whether a pool's fleet has no runner online.
     pub(super) fn is_offline(&self, pool: usize) -> bool {
-        self.pools
-            .get(pool)
-            .is_some_and(|pool| self.offline.contains(&pool.name))
+        self.fleets.get(pool).is_some_and(FleetCensus::is_offline)
     }
 
     /// Takes one runner from the class's best pool that has room, and returns

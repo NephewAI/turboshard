@@ -28,8 +28,7 @@ impl ShardPlacer<'_> {
         let classes = self.classes;
         classes.iter().enumerate().try_for_each(|(at, class)| {
             let taken = self.take_runner(class);
-            let pool =
-                taken.map_or_else(|| self.queue_runner(at, class), Ok)?;
+            let pool = taken.map_or_else(|| self.queue_runner(class), Ok)?;
             self.give_runner(at, pool);
             Ok(())
         })

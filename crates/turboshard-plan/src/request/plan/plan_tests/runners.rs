@@ -52,7 +52,7 @@ fn full_fixed_fleets_queue_or_fail_as_on_full_says() {
                 pool.fleet = FleetKind::Fixed;
                 pool.on_full = *on_full;
             });
-            request.free.clear();
+            request.fleets.clear();
             match (on_full, request.plan_shards()) {
                 (OnFull::Fail, Ok(plan)) => assert!(plan.tasks.is_empty()),
                 (OnFull::Queue, Ok(plan)) => {
@@ -84,7 +84,7 @@ fn full_fleets_get_as_many_shards_as_pools_with_room() {
             pool.fleet = FleetKind::Fixed;
             pool.on_full = OnFull::Queue;
         });
-        full.free.clear();
+        full.fleets.clear();
         open.pools
             .iter_mut()
             .for_each(|pool| pool.fleet = FleetKind::Unlimited);

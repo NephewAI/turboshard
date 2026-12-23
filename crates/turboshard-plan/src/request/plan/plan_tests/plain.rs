@@ -81,7 +81,8 @@ fn a_fixed_fleet_reports_its_free_runners() {
             request.pools.iter_mut().for_each(|pool| {
                 pool.fleet = FleetKind::Fixed;
                 pool.on_full = OnFull::Queue;
-                request.free.insert(pool.name.clone(), *free);
+                let census = FleetCensus::with_free(*free);
+                request.fleets.insert(pool.name.clone(), census);
             });
             let Ok(plan) = request.plan_shards() else {
                 return;

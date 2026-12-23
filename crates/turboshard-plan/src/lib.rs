@@ -48,7 +48,7 @@ pub use rules::weights::WeightRules;
 pub use runners::capabilities::{CapabilityKind, CapabilitySet};
 pub use runners::count::RunnerCount;
 pub use runners::fleet::{
-    FleetCensus, FleetQueue, FreeFleet, FreeRunners, ProbeResult, QueuedJob,
+    FleetCensus, FleetQueue, FreeRunners, ProbeResult, QueuedJob,
     RunnerConnection, RunnerJobState, RunnerReserve, RunnerState,
 };
 pub use runners::max::MaxRunners;

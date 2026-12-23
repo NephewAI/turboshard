@@ -1,10 +1,11 @@
 //! The probes that count how many runners each fixed fleet of a profile has
 //! free.
 
+use std::collections::BTreeMap;
+
 use futures::future::join_all;
 use secrecy::SecretString;
 
-use super::fleet_counts::FleetCounts;
 use super::fleet_identity::{FleetId, TokenSource};
 use super::fleet_survey::FleetSurvey;
 use super::hub::WorkflowHub;
@@ -12,19 +13,19 @@ use crate::commands::plan::hooks::PlanHooks;
 use crate::environment::ProcessEnvironment;
 use crate::github::fleet::{FleetSource, RunnerFleet};
 use turboshard_config::{CapacityProbe as ConfigProbe, FleetProbe};
+use turboshard_plan::{FleetCensus, PoolName};
 
-/// Counts the free runners of each fixed fleet by probing GitHub, less the jobs
-/// that other unfinished runs of the workflow have queued, and names the fleets
-/// with no runner online; a fleet that cannot
-/// be probed, or every fleet when the queue cannot be read, counts as having
-/// none. A fleet whose token comes from a plan hook is probed once that hook
+/// Counts the runners of each fixed fleet by probing GitHub, and the jobs that
+/// other unfinished runs of the workflow have queued for it. A fleet that
+/// cannot be probed, or every fleet when the queue cannot be read, has no free
+/// runner. A fleet whose token comes from a plan hook is probed once that hook
 /// has finished.
 pub(in crate::commands::plan) async fn count_free_runners(
     environment: &ProcessEnvironment,
     probes: &[FleetProbe<'_>],
     hub: Option<&WorkflowHub>,
     hooks: &PlanHooks,
-) -> FleetCounts {
+) -> BTreeMap<PoolName, FleetCensus> {
     let run = environment.guaranteed.run_id;
     let survey = match hub {
         Some(hub) => {

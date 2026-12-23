@@ -118,8 +118,8 @@ impl PoolUse {
         let free = match pool.fleet {
             FleetKind::Unlimited => None,
             FleetKind::Fixed => {
-                let free = prepared.request.free.get(&pool.name);
-                Some(free.copied().unwrap_or_default())
+                let census = prepared.request.fleets.get(&pool.name);
+                Some(census.map(|census| census.free).unwrap_or_default())
             }
         };
         Self {

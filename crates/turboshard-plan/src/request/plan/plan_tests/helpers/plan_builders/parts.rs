@@ -9,6 +9,7 @@ use crate::request::overlay::EnvOverlay;
 use crate::request::plan::PlanRequest;
 use crate::rules::units::{SamePackage, UnitRules};
 use crate::rules::weights::WeightRules;
+use crate::runners::fleet::{FleetCensus, FreeRunners};
 use crate::runners::pool::{
     FleetKind, OnFull, PoolCheckout, PoolPriority, RunnerCost, RunnerPool,
     RunsOn,
@@ -62,6 +63,18 @@ impl RunnerPool {
             cost: RunnerCost(1.0),
             shard: ShardProfile::default(),
             checkout: PoolCheckout::default(),
+        }
+    }
+}
+
+impl FleetCensus {
+    /// Builds a fleet with nothing but these free runners online.
+    pub(crate) fn with_free(free: FreeRunners) -> Self {
+        Self {
+            listed: Some(usize::from(free.0)),
+            online: usize::from(free.0),
+            free,
+            ..Self::default()
         }
     }
 }

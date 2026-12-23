@@ -201,6 +201,49 @@ fn shards_beyond_the_free_box_runners_overflow_to_the_github_pool(
     assert!(shards_on("github") >= 1);
 }
 
+const TWO_FLEETS: &str = "\
+tasks: [build, test]
+pools:
+  small:
+    runs-on: x
+    priority: 100
+    capacity: { runner-group: Default, labels: [x], token-env: POOL_TOKEN_0 }
+  large:
+    runs-on: y
+    capacity: { runner-group: Default, labels: [y], token-env: POOL_TOKEN_1 }
+";
+
+const BUSY_LARGE: Runner = Runner { label: "y", ..BUSY };
+
+#[rstest]
+#[case::the_first_of_two_equal_fleets(&[BUSY_LARGE], Queue::Jobs(&[]), "small")]
+#[case::the_fleet_with_more_runners(
+    &[BUSY_LARGE, BUSY_LARGE], Queue::Jobs(&[]), "large"
+)]
+#[case::not_a_large_fleet_with_a_long_queue(
+    &[BUSY_LARGE, BUSY_LARGE], Queue::Jobs(&["y", "y"]), "small"
+)]
+#[case::the_fleet_with_more_runners_when_the_queue_is_unknown(
+    &[BUSY_LARGE, BUSY_LARGE], Queue::Refused, "large"
+)]
+fn a_shard_queues_on_the_full_fleet_that_starts_it_soonest(
+    #[case] large: &'static [Runner],
+    #[case] queue: Queue,
+    #[case] pool: &str,
+) {
+    let case = PlanCase::open(&SINGLE);
+    case.write(".github/turboshard.yml", TWO_FLEETS);
+    case.serve_queue(&queue);
+    case.serve_fleet(FleetPlace::Group, "tok-0", &Reply::Runners(&[BUSY]));
+    case.serve_fleet(FleetPlace::Group, "tok-1", &Reply::Runners(large));
+    let setup = PlanSetup::for_run(6004)
+        .with_variable("POOL_TOKEN_0", "tok-0")
+        .with_variable("POOL_TOKEN_1", "tok-1");
+    let entries = case.plan(&setup).entries();
+    let pools: Vec<_> = entries.iter().map(|e| e.pool.to_string()).collect();
+    assert_eq!(pools, [pool]);
+}
+
 #[test]
 fn a_full_fleet_that_queues_plans_its_shards_with_a_note() {
     let case = open_full_fleet("queue");

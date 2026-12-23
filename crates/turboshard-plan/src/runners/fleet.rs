@@ -1,5 +1,4 @@
-//! Free-runner counts for a fixed fleet, computed from the answer of a GitHub
-//! runner probe.
+//! What GitHub says of a fixed fleet: its runners and the jobs queued for it.
 
 mod census;
 
@@ -9,7 +8,7 @@ use bolero_generator::{TypeGenerator, produce};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use crate::names::{Label, PoolName};
+use crate::names::Label;
 
 /// # Free Runner Count
 ///
@@ -118,78 +117,22 @@ pub struct QueuedJob {
 /// none does.
 #[derive(Debug, Clone, Copy)]
 pub struct FleetQueue<'a> {
-    /// The jobs that other unfinished runs of the workflow have queued.
-    pub jobs: &'a [QueuedJob],
+    /// The jobs that other unfinished runs of the workflow have queued, or
+    /// `None` when they cannot be known.
+    pub jobs: Option<&'a [QueuedJob]>,
     /// The labels that a job asks for when it waits for this fleet.
     pub labels: &'a [Label],
 }
 
 impl FleetQueue<'_> {
-    /// Counts the queued jobs that wait for the fleet.
-    fn count_waiting(&self) -> usize {
+    /// Counts the queued jobs that wait for the fleet, or returns `None` when
+    /// the queue is unknown.
+    fn count_waiting(&self) -> Option<usize> {
         let waits = |job: &&QueuedJob| {
             !self.labels.is_empty()
                 && self.labels.iter().all(|label| job.labels.contains(label))
         };
-        self.jobs.iter().filter(waits).count()
-    }
-}
-
-/// # Free Fleet
-///
-/// A fixed fleet and the number of its runners that are free to claim.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct FreeFleet {
-    /// The fixed-fleet pool.
-    pub pool: PoolName,
-    /// The idle, online runners that carry every label, less the reserve and
-    /// the jobs other runs have queued for the fleet.
-    pub runners: FreeRunners,
-    /// The runners, queued jobs and reserve that the count came from.
-    #[serde(skip)]
-    pub census: FleetCensus,
-}
-
-impl FreeFleet {
-    /// Returns whether the probe listed runners but none is online.
-    #[must_use]
-    pub fn is_offline(&self) -> bool {
-        self.census.is_offline()
-    }
-
-    /// # Free Runner Counting
-    ///
-    /// Counts the idle, online runners that carry every label, less the
-    /// reserve and less the queued jobs that wait for the fleet. An unavailable
-    /// probe yields none.
-    ///
-    /// # Examples
-    ///
-    /// ```
-    /// use turboshard_plan::{FleetQueue, FreeFleet, FreeRunners, PoolName};
-    /// use turboshard_plan::{ProbeResult, RunnerReserve};
-    ///
-    /// let trx = PoolName::from("trx");
-    /// let probe = ProbeResult::Unavailable;
-    /// let queue = FleetQueue { jobs: &[], labels: &[] };
-    /// let reserve = RunnerReserve(1);
-    /// let free = FreeFleet::count_free(&trx, &probe, &[], reserve, queue);
-    /// assert_eq!(free.runners, FreeRunners(0));
-    /// ```
-    #[must_use]
-    pub fn count_free(
-        pool: &PoolName,
-        probed: &ProbeResult,
-        labels: &[Label],
-        reserve: RunnerReserve,
-        queue: FleetQueue<'_>,
-    ) -> Self {
-        let census = FleetCensus::count(probed, labels, reserve, queue);
-        Self {
-            pool: pool.clone(),
-            runners: census.free,
-            census,
-        }
+        self.jobs.map(|jobs| jobs.iter().filter(waits).count())
     }
 }
 

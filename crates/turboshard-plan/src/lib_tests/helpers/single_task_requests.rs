@@ -7,7 +7,7 @@ use crate::names::{JobGroup, Label, PackageName, PoolName, TaskName};
 use crate::request::plan::PlanRequest;
 use crate::rules::weights::WeightRules;
 use crate::runners::count::RunnerCount;
-use crate::runners::fleet::FreeRunners;
+use crate::runners::fleet::{FleetCensus, FreeRunners};
 use crate::runners::max::{MATRIX_LIMIT, MaxRunners};
 use crate::runners::pool::{FleetKind, PoolPriority, RunnerPool, RunsOn};
 use crate::runners::profile::ShardProfile;
@@ -87,12 +87,14 @@ fn build_example_request(
         fallback: Vec::new(),
         default_seconds: TASK_SECONDS,
     };
-    let free = free.iter().map(|(pool, n)| (PoolName::from(*pool), *n));
+    let fleets = free.iter().map(|(pool, free)| {
+        (PoolName::from(*pool), FleetCensus::with_free(*free))
+    });
     PlanRequest {
         tasks: TaskList::new(tasks.into_iter().collect()).unwrap_or_default(),
         pools,
         weights,
-        free: free.collect(),
+        fleets: fleets.collect(),
         ..PlanRequest::default()
     }
 }

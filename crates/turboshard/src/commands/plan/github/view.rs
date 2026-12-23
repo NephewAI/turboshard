@@ -6,14 +6,14 @@ use std::collections::BTreeMap;
 use tokio::sync::oneshot;
 use turboshard_turbo::TurboError;
 
-use turboshard_plan::{OtherPlan, TaskHash};
+use turboshard_plan::{FleetCensus, OtherPlan, PoolName, TaskHash};
 
 use super::cache_lookups::{
     RecentLookup, ask_cache_once_hashed, find_recent_and_ask_cache, open_lookup,
 };
 use super::count_free_runners;
 use super::deferred_plan::find_deferred;
-use super::{EventFile, FleetCounts, FoundRecentPlan, WorkflowHub};
+use super::{EventFile, FoundRecentPlan, WorkflowHub};
 use crate::commands::CheckoutWorkspace;
 use crate::commands::plan::hooks::PlanHooks;
 use crate::commands::plan::phase_timer::PhaseTimer;
@@ -59,8 +59,8 @@ impl<'a> PlanLookups<'a> {
 pub(in crate::commands::plan) struct GitHubView {
     /// The plan of a recent run, or `None` when none was found.
     pub(in crate::commands::plan) recent: Option<FoundRecentPlan>,
-    /// The free runners of each fixed fleet and the fleets with none online.
-    pub(in crate::commands::plan) fleets: FleetCounts,
+    /// The runners and the queue of each fixed fleet, by pool name.
+    pub(in crate::commands::plan) fleets: BTreeMap<PoolName, FleetCensus>,
     /// The tasks that the run to defer to plans, or `None` when `defer-to` is
     /// unset or its plan could not be read.
     pub(in crate::commands::plan) deferred: Option<OtherPlan>,
@@ -116,7 +116,7 @@ impl GitHubView {
     fn assemble(
         looked: RecentLookup,
         answers: BTreeMap<TaskHash, CacheLookup>,
-        fleets: FleetCounts,
+        fleets: BTreeMap<PoolName, FleetCensus>,
         deferred: Option<OtherPlan>,
     ) -> Self {
         Self {

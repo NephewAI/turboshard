@@ -119,6 +119,8 @@ The published JSON Schema and the Pkl package describe the config file, `.github
 
 `runner-groups` lists the runner groups that this run can use, each as `name` or `name@factor`. A pool whose `capacity` names another `runner-group` takes no shards, and a factor replaces the `time-factor` of the group's pools. Pools without a runner group stay. Pass a repository variable to switch a machine off without a commit:
 
+When no pool that a shard can use has a free runner, the shard queues on the one that would start it soonest: the jobs that already wait there, over its online runners, times its `time-factor`. A pool with no runner online takes none while another has some. `on-full: fail` stops the plan instead.
+
 ```yaml
 runner-groups: ${{ vars.SELF_HOSTED_GROUPS }} # such as: epyc trx@2.2 spark@1.75
 ```
