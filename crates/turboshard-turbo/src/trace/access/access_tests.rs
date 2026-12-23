@@ -30,8 +30,8 @@ fn a_directory_counts_as_searched_until_it_is_listed() {
                 } else {
                     AccessKind::List
                 };
-                let names = log.wants_listing(&class, kind).then(Vec::new);
-                let probe = Probe::Directory(names);
+                let lists = kind.is_listing() && log.wants_probe(&class, kind);
+                let probe = Probe::Directory(lists.then(Vec::new));
                 log.record_access(class.clone(), kind, probe);
             }
             assert!(log.listings.contains_key(path));
@@ -64,6 +64,22 @@ fn a_write_records_only_the_written_path() {
                 ..AccessLog::default()
             };
             assert_eq!(log, wanted);
+        });
+}
+
+#[test]
+fn an_access_that_wants_no_probe_records_the_same_without_one() {
+    check!()
+        .with_type::<(RepoPath, AccessKind, Probe)>()
+        .for_each(|(path, kind, probe)| {
+            let class = PathClass::Repository(path.clone());
+            let mut unprobed = AccessLog::default();
+            if !unprobed.wants_probe(&class, *kind) {
+                let mut probed = unprobed.clone();
+                probed.record_access(class.clone(), *kind, probe.clone());
+                unprobed.record_access(class.clone(), *kind, Probe::Unknown);
+                assert_eq!(probed, unprobed);
+            }
         });
 }
 

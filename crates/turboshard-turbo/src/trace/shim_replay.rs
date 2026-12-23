@@ -128,10 +128,8 @@ impl ShimReplay<'_> {
         kind: AccessKind,
         path: &str,
     ) {
-        let wanted = log.wants_probe(&class, kind);
-        let listing = log.wants_listing(&class, kind);
-        let probe = if wanted && kind != AccessKind::Write {
-            Probe::probe_path(Path::new(path), listing)
+        let probe = if log.wants_probe(&class, kind) {
+            Probe::probe_path(Path::new(path), kind.is_listing())
         } else {
             Probe::Unknown
         };

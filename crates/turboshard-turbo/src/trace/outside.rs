@@ -14,11 +14,10 @@ pub(crate) struct OutsideAccess {
 }
 
 impl OutsideAccess {
-    /// Whether a touch of `path` for `kind` could add anything.
+    /// Whether a probe of `path` for `kind` could add anything.
     pub(super) fn wants_touch(&self, path: &str, kind: AccessKind) -> bool {
         match kind {
-            AccessKind::Write => !self.written.contains(path),
-            AccessKind::ListTracked => false,
+            AccessKind::Write | AccessKind::ListTracked => false,
             AccessKind::Observe
             | AccessKind::List
             | AccessKind::LookUp

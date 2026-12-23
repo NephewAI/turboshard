@@ -25,27 +25,16 @@ impl AccessLog {
     fn wants_repository(&self, path: &RepoPath, kind: AccessKind) -> bool {
         let is_new = !self.absent.contains(&path.0);
         match kind {
-            AccessKind::Write => !self.written.contains(&path.0),
+            AccessKind::Write | AccessKind::ListTracked => false,
             AccessKind::List => {
                 !self.listings.contains_key(path)
                     || self.searched.contains(path)
             }
             AccessKind::LookUp => !self.listings.contains_key(path),
-            AccessKind::ListTracked => !self.indexed.contains(path),
             AccessKind::Observe => is_new && !self.files.contains_key(path),
             AccessKind::Execute => {
                 is_new && !self.executables.contains(&path.0)
             }
         }
-    }
-
-    /// Whether a probe of `class` for `kind` has to list the directory it
-    /// finds.
-    pub(crate) fn wants_listing(
-        &self,
-        class: &PathClass,
-        kind: AccessKind,
-    ) -> bool {
-        kind.is_listing() && self.wants_probe(class, kind)
     }
 }
