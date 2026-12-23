@@ -136,7 +136,7 @@ pub struct MatrixEntry {
     pub runs_on: RenderedRunsOn,
     /// The vcpus of the shard's runner.
     pub cpus: CpuCount,
-    /// The memory of the shard's runner, in gigabytes.
+    /// The memory that the shard's tasks can hold together, in gigabytes.
     pub ram: RunnerRam,
     /// The number of tasks that the runner runs at once.
     pub concurrency: TaskConcurrency,

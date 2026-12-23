@@ -36,7 +36,7 @@ impl ShardRenderer<'_, '_> {
             pool: pool.name.clone(),
             runs_on: pool.runs_on.render_shard(&ctx)?,
             cpus: pool.shard.cpus,
-            ram: pool.shard.runner_ram(),
+            ram: pool.shard.shared_ram(),
             concurrency: pool.shard.concurrency,
             workers: pool.shard.task_workers(),
             seconds,

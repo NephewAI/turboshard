@@ -219,7 +219,7 @@ fn a_task_that_fills_the_memory_runs_alone_and_a_small_one_shares_the_runner() {
         .for_each(|(time, factor, concurrency, pool)| {
             let pool = pool_priced(pool, true, *factor, *concurrency);
             let time = to_millis(*time);
-            let filling = time.saturating_mul(pool.shard.runner_ram().0);
+            let filling = time.saturating_mul(pool.shard.shared_ram().0);
             let shared =
                 filling.checked_div(u8::from(*concurrency).into()).unwrap();
             let caps = CapabilitySet::default();

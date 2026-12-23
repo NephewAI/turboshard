@@ -21,6 +21,8 @@ fn a_profile_serializes_back_and_sizes_its_workers_and_ram() {
         let want = u32::from(cpus)
             .saturating_mul(u32::from(u16::from(profile.ram_per_cpu)));
         assert_eq!(ram, want);
+        let RunnerRam(shared) = profile.shared_ram();
+        assert_eq!(shared, want.saturating_sub(1).max(1));
     });
 }
 

@@ -91,7 +91,7 @@ fn an_entry_carries_its_pools_profile() {
             let entry = &shard.entry;
             assert_eq!(entry.pool, pool.name);
             assert_eq!(entry.cpus, pool.shard.cpus);
-            assert_eq!(entry.ram, pool.shard.runner_ram());
+            assert_eq!(entry.ram, pool.shard.shared_ram());
             assert_eq!(entry.concurrency, pool.shard.concurrency);
             assert_eq!(entry.workers, pool.shard.task_workers());
             let has: BTreeSet<&CapName> = entry.has.keys().collect();

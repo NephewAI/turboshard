@@ -83,7 +83,7 @@ impl ShardDraft<'_> {
         let places = f64::from(u8::from(shard.concurrency));
         let load = self.load.saturating_add(unit.duration).as_secs_f64();
         let held = self.ram_time.saturating_add(unit.ram_time).as_secs_f64();
-        let fitting = load * f64::from(shard.runner_ram().0) / held;
+        let fitting = load * f64::from(shard.shared_ram().0) / held;
         let at_once = if held > 0.0 { fitting } else { places };
         let others = at_once.clamp(1.0, places) - 1.0;
         (full - 1.0).mul_add(others / (places - 1.0).max(1.0), 1.0)

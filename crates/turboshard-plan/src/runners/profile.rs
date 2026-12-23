@@ -15,6 +15,10 @@ pub use positive_numbers::{CpuCount, RamPerCpu, TaskConcurrency};
 pub use shared_speed::SharedSpeed;
 pub use time_factor::{TimeFactor, TimeFactorError};
 
+/// The gigabytes of a runner's memory that its tasks leave to the system, the
+/// runner's own programs and the services that setups start.
+const RESERVED_RAM: u32 = 1;
+
 /// # Shard Profile
 ///
 /// The size of one runner of a pool: its vcpus, its memory per vcpu, how many
@@ -62,8 +66,7 @@ pub struct ShardProfile {
 
 /// # Runner Memory
 ///
-/// The memory of one runner in gigabytes, which is its vcpus times its memory
-/// per vcpu.
+/// Memory of one runner in whole gigabytes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct RunnerRam(pub u32);
@@ -79,13 +82,24 @@ pub struct TaskWorkers(pub u16);
 impl ShardProfile {
     /// # Runner Memory Size
     ///
-    /// Returns the memory of one runner in gigabytes.
+    /// Returns the memory of one runner in gigabytes, which is its vcpus times
+    /// its memory per vcpu.
     #[must_use]
     pub fn runner_ram(&self) -> RunnerRam {
         RunnerRam(
             u32::from(u16::from(self.cpus))
                 .saturating_mul(u32::from(u16::from(self.ram_per_cpu))),
         )
+    }
+
+    /// # Memory For Tasks
+    ///
+    /// Returns the gigabytes that the tasks of one runner can hold together,
+    /// which is all of its memory but one, and at least one.
+    #[must_use]
+    pub fn shared_ram(&self) -> RunnerRam {
+        let left = self.runner_ram().0.saturating_sub(RESERVED_RAM);
+        RunnerRam(left.max(1))
     }
 
     /// # Workers Per Task
