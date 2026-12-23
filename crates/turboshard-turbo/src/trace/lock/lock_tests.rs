@@ -5,6 +5,7 @@ use rstest::rstest;
 
 use super::*;
 use crate::trace::memory_head::MemoryHead;
+use crate::trace::resolution::PackageVersion;
 
 /// A lockfile whose two importers share nothing; `ODD` is the version of
 /// `is-odd` that `libs/ui` installs.
@@ -129,7 +130,7 @@ fn a_lockfile_key_reads_as_a_name_and_a_version(
         version: String::new(),
     };
     assert_eq!(
-        LockClosures::read_installed(&package),
+        PackageResolution::from_lock_key(&package.key),
         wanted.map(|(n, v)| resolve(n, v))
     );
 }

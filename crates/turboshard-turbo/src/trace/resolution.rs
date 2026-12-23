@@ -3,6 +3,8 @@
 use bolero_generator::TypeGenerator;
 use serde::{Deserialize, Serialize};
 
+use super::lock_key::LockKey;
+
 /// The directory that holds an installed package's files.
 pub(super) const MODULES_DIRECTORY: &str = "node_modules";
 /// The directory of pnpm's virtual store, inside `node_modules`.
@@ -87,6 +89,23 @@ pub struct PackageResolution {
 }
 
 impl PackageResolution {
+    /// Reads the package from its key in a lockfile, such as
+    /// `react-dom@18.2.0(react@18.2.0)`.
+    pub(super) fn from_lock_key(key: &str) -> Option<Self> {
+        let bare = LockKey::strip_peers(key);
+        let (name, version) = bare
+            .split_older_form()
+            .or_else(|| bare.split_current_form())
+            .filter(|(name, version)| {
+                !name.is_empty() && !version.is_empty()
+            })?;
+        let suffix = key.split_once('(').map_or("", |(_, suffix)| suffix);
+        Some(Self {
+            name: name.to_owned(),
+            version: PackageVersion::with_patch(version, suffix),
+        })
+    }
+
     /// Reads the package from the components below a `node_modules`
     /// directory, when they run through pnpm's store.
     pub(super) fn read_below_modules(below: &[&str]) -> Option<Self> {

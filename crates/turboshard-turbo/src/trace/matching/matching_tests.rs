@@ -11,6 +11,7 @@ use crate::trace::format::{
     DirectoryListing, FileRead, PathIndex, Trace, TraceIdentity, TraceVersion,
 };
 use crate::trace::head::HeadView;
+use crate::trace::link_read::{LinkBase, LinkRead};
 use crate::trace::memory_head::MemoryHead;
 use crate::trace::resolution::PackageResolution;
 use crate::trace::resolution::PackageVersion;
@@ -225,6 +226,26 @@ fn a_loaded_package_must_be_installed_with_the_same_version() {
             assert_eq!(holds(BTreeSet::from([other.clone()])), other == loaded);
             assert!(!holds(BTreeSet::new()));
             assert!(matcher.check_trace(&trace, None).is_err());
+        },
+    );
+}
+
+#[test]
+fn a_loaded_package_that_a_followed_link_leads_to_needs_no_install() {
+    check!().with_type::<(PackageResolution, bool)>().for_each(
+        |(loaded, linked)| {
+            let mut trace = build_trace();
+            trace.resolutions.push(loaded.clone());
+            let answer = linked.then(|| "the lockfile's id".to_owned());
+            trace.links.push(LinkRead {
+                from: LinkBase::WholeLockfile,
+                name: "*".to_owned(),
+                answer,
+            });
+            let head = MemoryHead::default();
+            let checked = TraceMatcher::new(&head)
+                .check_trace(&trace, Some(&InstalledSets::default()));
+            assert_eq!(checked.is_ok(), *linked);
         },
     );
 }

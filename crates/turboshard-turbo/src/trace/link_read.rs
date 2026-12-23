@@ -3,6 +3,8 @@
 use bolero_generator::TypeGenerator;
 use serde::{Deserialize, Serialize};
 
+use super::resolution::PackageResolution;
+
 /// # Link Base
 ///
 /// The `node_modules` directory a recorded link lies in, named so that
@@ -90,4 +92,39 @@ impl LinkRead {
             answer: Some(format!("{LINKED}{directory}")),
         }
     }
+
+    /// Whether the link leads to `package` for as long as its answer stays the
+    /// same. An answer that lists several instances does not say which one.
+    pub(super) fn leads_to(&self, package: &PackageResolution) -> bool {
+        self.answer
+            .as_deref()
+            .is_some_and(|answer| match self.from {
+                LinkBase::WholeLockfile => true,
+                LinkBase::HoistedChoice => {
+                    PackageResolution::from_lock_key(answer).as_ref()
+                        == Some(package)
+                }
+                LinkBase::Importer(_)
+                | LinkBase::Snapshot(_)
+                | LinkBase::Hoisted => answer
+                    .split(' ')
+                    .filter_map(Self::read_declared)
+                    .any(|declared| declared == *package),
+            })
+    }
+
+    /// Reads the package that one declared link, such as `a=1.0.0`, leads to.
+    /// The version of a package linked under another name begins with its own.
+    /// An instance's key can hold the `=` of a patch, after its parenthesis.
+    fn read_declared(declared: &str) -> Option<PackageResolution> {
+        let (name, version) = declared
+            .split_once('=')
+            .filter(|(name, _)| !name.contains('('))?;
+        PackageResolution::from_lock_key(version).or_else(|| {
+            PackageResolution::from_lock_key(&format!("{name}@{version}"))
+        })
+    }
 }
+
+#[cfg(test)]
+mod link_read_tests;

@@ -7,8 +7,7 @@ use serde_json::Value;
 use turborepo_lockfiles::{Package, PnpmLockfile, transitive_closure};
 
 use super::head::HeadView;
-use super::lock_key::LockKey;
-use super::resolution::{PackageResolution, PackageVersion};
+use super::resolution::PackageResolution;
 use crate::TurboError;
 
 /// The sections of a manifest that declare packages to install.
@@ -56,7 +55,9 @@ impl LockClosures {
             .iter()
             .filter_map(|directory| self.close_directory(head, directory))
             .flatten()
-            .filter_map(|package| Self::read_installed(&package))
+            .filter_map(|package| {
+                PackageResolution::from_lock_key(&package.key)
+            })
             .collect()
     }
 
@@ -90,21 +91,6 @@ impl LockClosures {
                     .iter()
                     .any(|prefix| specifier.starts_with(prefix)))
                 .then(|| (name.clone(), specifier.to_owned()))
-            })
-    }
-
-    /// Reads the name and version out of a lockfile key.
-    fn read_installed(package: &Package) -> Option<PackageResolution> {
-        LockKey::strip_peers(&package.key)
-            .split_older_form()
-            .or_else(|| LockKey::strip_peers(&package.key).split_current_form())
-            .filter(|(name, version)| !name.is_empty() && !version.is_empty())
-            .map(|(name, version)| {
-                let suffix = package.key.split_once('(').map_or("", |p| p.1);
-                PackageResolution {
-                    name: name.to_owned(),
-                    version: PackageVersion::with_patch(version, suffix),
-                }
             })
     }
 }

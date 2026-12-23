@@ -32,8 +32,9 @@ impl<'a, Head: HeadView> TraceMatcher<'a, Head> {
     /// names, every searched one the same names that count, every missing path
     /// is still missing and every package the task loaded is one of
     /// `installed`, what the lockfile installs for the task's package and the
-    /// workspace packages it depends on. `None` means that nobody could work
-    /// that out. A trace that read an untracked file never passes.
+    /// workspace packages it depends on, or one that a recorded link leads to.
+    /// `None` means that nobody could work the installs out. A trace that read
+    /// an untracked file never passes.
     pub(super) fn check_trace(
         &self,
         trace: &Trace,
@@ -80,21 +81,25 @@ impl<'a, Head: HeadView> TraceMatcher<'a, Head> {
         })
     }
 
-    /// Fails on a loaded package version that the lockfile does not install.
+    /// Fails on a loaded package version that neither the lockfile installs
+    /// for the task's package nor a link that the task followed leads to. The
+    /// links' answers are compared with the commit's on their own.
     fn check_installed(
         trace: &Trace,
         installed: Option<&InstalledSets>,
     ) -> Result<(), TraceMiss> {
         trace.resolutions.iter().try_for_each(|loaded| {
-            installed
-                .is_some_and(|installed| installed.holds_resolution(loaded))
-                .then_some(())
-                .ok_or_else(|| {
-                    TraceMiss::about(
-                        MissKind::Lockfile,
-                        &format!("{}@{}", loaded.name, loaded.version.0),
-                    )
-                })
+            let is_installed = installed
+                .is_some_and(|installed| installed.holds_resolution(loaded));
+            (is_installed
+                || trace.links.iter().any(|link| link.leads_to(loaded)))
+            .then_some(())
+            .ok_or_else(|| {
+                TraceMiss::about(
+                    MissKind::Lockfile,
+                    &format!("{}@{}", loaded.name, loaded.version.0),
+                )
+            })
         })
     }
 }
