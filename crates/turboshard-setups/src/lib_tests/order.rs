@@ -10,7 +10,9 @@ use rstest::rstest;
 use turboshard_plan::CapName;
 
 use super::helpers::{TestRepo, pick_caps, pick_env_of};
-use crate::{ConditionStatus, RunningSetups, SetupPlan, SetupRecipe};
+use crate::{
+    ConditionStatus, RunningSetups, SetupPlan, SetupRecipe, SetupVerdict,
+};
 
 const READS: &str = concat!(
     "- shell: bash\n",
@@ -43,7 +45,7 @@ async fn a_setup_that_reads_an_output_or_is_after_another_starts_after_it(
     let timings = running.setup_timings().await;
     let at = |name: &str| timings.iter().find(|t| t.capability.0 == name);
     let (first, second) = (at("first").unwrap(), at("second").unwrap());
-    assert!(second.started >= first.ready);
+    assert!(second.started >= first.ended);
     assert_eq!(pick_env_of(&exports, "got").as_deref(), Some("ready"));
     let outputs = running.step_outputs().await;
     let named: Vec<(&str, &str)> = outputs
@@ -109,6 +111,11 @@ async fn a_failed_setup_fails_only_the_readiness_that_includes_it(
     let running = repo.start_setups(setups.into(), &NAMES);
     let checks = (1_u8..16).map(|n| check_selection(&running, failing, n));
     join_all(checks).await;
+    // "d" never starts after a failed "a", so it has no timing
+    for timing in running.setup_timings().await {
+        let failed = failing.contains(&timing.capability.0.as_str());
+        assert_eq!(timing.verdict == SetupVerdict::Failed, failed);
+    }
 }
 
 #[rstest]

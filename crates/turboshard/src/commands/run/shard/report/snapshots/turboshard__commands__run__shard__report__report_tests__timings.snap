@@ -8,9 +8,10 @@ summary:
 
 ### Setups
 
-| Setup | Started | Ready |
-| --- | --- | --- |
-| `fine` | 1.5 s | 4.2 s |
+| Setup | Started | Ended | Result |
+| --- | --- | --- | --- |
+| `fine` | 1.5 s | 4.2 s | ready |
+| `broken` | 1.5 s | 1.7 s | failed |
 
 outputs:
 failed=""

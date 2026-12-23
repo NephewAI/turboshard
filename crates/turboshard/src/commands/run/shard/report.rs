@@ -10,11 +10,11 @@ use crate::commands::run::FailedTasks;
 use crate::commands::run::log::format_stamp;
 use crate::commands::run::markdown_table::{MarkdownTable, TableCell};
 use turboshard_setups::FailedSetupError;
-use turboshard_setups::SetupTiming;
 use turboshard_setups::StepOutput;
 use turboshard_setups::protocol::{
     AnnotationLevel, RunAnnotation, RunnerProtocol,
 };
+use turboshard_setups::{SetupTiming, SetupVerdict};
 use turboshard_turbo::SummaryTask;
 
 /// The template of one shard's job summary: failures, a failed setup and setup
@@ -132,15 +132,20 @@ impl ShardReport<'_> {
         table
     }
 
-    /// Builds a table with one row per setup, showing when it started and when
-    /// it was ready.
+    /// Builds a table with one row per setup, showing when it started, when it
+    /// ended and how.
     fn render_setup_times(&self) -> MarkdownTable {
-        let mut table = MarkdownTable::new(&["Setup", "Started", "Ready"]);
+        let mut table =
+            MarkdownTable::new(&["Setup", "Started", "Ended", "Result"]);
         for timing in self.timings {
             table.push_row(vec![
                 TableCell::from_code(&timing.capability.to_string()),
                 TableCell::from(format_stamp(timing.started).trim()),
-                TableCell::from(format_stamp(timing.ready).trim()),
+                TableCell::from(format_stamp(timing.ended).trim()),
+                TableCell::from(match timing.verdict {
+                    SetupVerdict::Ready => "ready",
+                    SetupVerdict::Failed => "failed",
+                }),
             ]);
         }
         table

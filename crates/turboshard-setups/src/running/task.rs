@@ -2,7 +2,7 @@
 //! runs and reports.
 
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use futures::future::OptionFuture;
 use tokio::sync::watch;
@@ -17,7 +17,6 @@ use crate::runner::{BackgroundSteps, SetupRun, SharedSetupState, StepFrame};
 use crate::running::exports::SetupExports;
 use crate::running::holds::{HoldState, wait_for_open};
 use crate::running::settled::{SettledSetup, SetupFuture};
-use crate::running::timing::SetupTiming;
 
 /// The task of one setup.
 pub(super) struct SetupTask {
@@ -115,13 +114,11 @@ impl SetupTask {
         let sink = &self.shared.contexts.sink;
         sink.write_piece(&run.log.format_group(&title, began.elapsed()));
         let own = SharedSetupState::lock_cell(&scope).own.clone();
-        SettledSetup {
-            timing: Some(self.measure_timing(started)),
-            result: result.map(|()| own).map_err(|error| FailedSetupError {
-                capability: self.capability.clone(),
-                reason: error.to_string(),
-            }),
-        }
+        SettledSetup::from_steps(
+            &self.capability,
+            (started, self.shared.began.elapsed()),
+            result.map(|()| own),
+        )
     }
 
     /// Runs the setup's steps and then queues its post steps for the end of the
@@ -137,14 +134,5 @@ impl SetupTask {
         let finished = run.finish_background().await;
         run.queue_steps_post(self.setup.post.clone());
         stepped.and(finished)
-    }
-
-    /// Builds the timing of the setup, from its start to now.
-    fn measure_timing(&self, started: Duration) -> SetupTiming {
-        SetupTiming {
-            capability: self.capability.clone(),
-            started,
-            ready: self.shared.began.elapsed(),
-        }
     }
 }

@@ -9,9 +9,9 @@ use turboshard_plan::CapName;
 
 use super::super::RunLog;
 use crate::lib_tests::helpers::StoppedBlocks;
-use turboshard_setups::{PostOutcome, PostResult, SetupTiming};
+use turboshard_setups::{PostOutcome, PostResult, SetupTiming, SetupVerdict};
 
-/// The times at which one setup started and became ready.
+/// The times at which one setup started and ended, and whether it failed.
 #[derive(Debug, Clone, TypeGenerator)]
 struct GeneratedSetupTiming {
     /// The capability that the setup provides.
@@ -19,18 +19,20 @@ struct GeneratedSetupTiming {
     /// The time at which the setup started.
     #[generator((0..600_000u64).map_gen(Duration::from_millis))]
     began: Duration,
-    /// The time at which the setup became ready.
+    /// The time at which the setup ended.
     #[generator((0..600_000u64).map_gen(Duration::from_millis))]
     done: Duration,
+    /// Whether a step of the setup failed.
+    failed: bool,
 }
 
-/// The setups that a shard turns on and the time each became ready.
+/// The setups that a shard turns on and how each ended.
 #[derive(Debug, Clone, TypeGenerator)]
 struct GeneratedSetups {
     /// The setups that the shard starts, which also have post steps.
     #[generator(produce::<BTreeSet<_>>().with().len(0usize..=3))]
     on: BTreeSet<CapName>,
-    /// The times at which each setup started and became ready.
+    /// When each setup started and ended, and how.
     #[generator(produce::<Vec<_>>().with().len(0usize..=3))]
     timed: Vec<GeneratedSetupTiming>,
 }
@@ -51,7 +53,12 @@ impl GeneratedSetups {
         let timing = |each: &GeneratedSetupTiming| SetupTiming {
             capability: each.setup.clone(),
             started: each.began,
-            ready: each.done,
+            ended: each.done,
+            verdict: if each.failed {
+                SetupVerdict::Failed
+            } else {
+                SetupVerdict::Ready
+            },
         };
         self.timed.iter().map(timing).collect()
     }
@@ -66,7 +73,18 @@ impl GeneratedSetups {
         self.on.iter().map(post).collect()
     }
 
-    /// Gives the lines that the setups write: started, each ready, and posts.
+    /// Tells whether the lines show each setup that is ready and each one that
+    /// failed.
+    fn shows_endings(&self, lines: &[&str]) -> bool {
+        let count = |label: &str| {
+            lines.iter().filter(|line| line.contains(label)).count()
+        };
+        let failed = self.timed.iter().filter(|each| each.failed).count();
+        let ready = self.timed.len().saturating_sub(failed);
+        (count(" s  ready  "), count(" s  FAIL   ")) == (ready, failed)
+    }
+
+    /// Gives the lines that the setups write: started, each ended, and posts.
     fn count_setup_lines(&self) -> usize {
         let each = usize::from(!self.on.is_empty());
         [each, self.timed.len(), each].iter().sum()
@@ -96,7 +114,7 @@ fn setup_and_cancel_lines_name_their_capabilities_and_the_run() {
             let mut out = Vec::new();
             let mut log = RunLog::new(&mut out, Instant::now());
             log.add_started_lines(&setups.on);
-            log.add_ready_lines(&setups.setup_timings());
+            log.add_ended_lines(&setups.setup_timings());
             log.add_post_lines(&setups.post_outcomes());
             let failures = usize::from(cancel.failed);
             log.write_finished_line(failures, Some(&cancelling));
@@ -106,6 +124,7 @@ fn setup_and_cancel_lines_name_their_capabilities_and_the_run() {
                 inside.len(),
                 setups.count_setup_lines().saturating_add(1)
             );
+            assert!(setups.shows_endings(&inside));
             assert!(setups.lists_names(inside.first(), "  setup  "));
             let before_last = inside.get(inside.len().saturating_sub(2));
             assert!(setups.lists_names(before_last, "  post   "));

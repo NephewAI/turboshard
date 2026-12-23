@@ -31,4 +31,4 @@ pub use runner::node::{PostOutcome, PostResult};
 pub use running::RunningSetups;
 pub use running::exports::SetupExports;
 pub use running::output::StepOutput;
-pub use running::timing::SetupTiming;
+pub use running::timing::{SetupTiming, SetupVerdict};

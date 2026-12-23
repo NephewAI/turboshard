@@ -5,7 +5,9 @@ use std::time::Duration;
 use rstest::rstest;
 use turboshard_plan::{CapName, ShardName, TaskKey};
 use turboshard_setups::protocol::{EntryFile, RunnerProtocol};
-use turboshard_setups::{FailedSetupError, SetupTiming, StepOutput};
+use turboshard_setups::{
+    FailedSetupError, SetupTiming, SetupVerdict, StepOutput,
+};
 use turboshard_turbo::{SummaryTask, TaskExecution, TaskExitCode, TaskHashing};
 
 use super::ShardReport;
@@ -13,8 +15,8 @@ use super::ShardReport;
 /// How a task ended: its exit code and its first error line.
 type Ended = (Option<i32>, Option<&'static str>);
 
-/// A setup that started and became ready, in milliseconds.
-type Timed = (&'static str, u64, u64);
+/// A setup, when it started and ended in milliseconds, and how it ended.
+type Timed = (&'static str, u64, u64, SetupVerdict);
 
 /// Builds a task that ended as `execution` says.
 fn build_task(id: &str, execution: Option<Ended>) -> SummaryTask {
@@ -68,7 +70,10 @@ fn build_output(name: &str, value: &str) -> StepOutput {
     "timings",
     &[],
     false,
-    &[("fine", 1500, 4250)],
+    &[
+        ("fine", 1500, 4250, SetupVerdict::Ready),
+        ("broken", 1500, 1700, SetupVerdict::Failed),
+    ],
     &[]
 )]
 #[case::step_outputs(
@@ -88,10 +93,11 @@ fn each_failure_is_one_annotation_one_row_and_one_failed_output(
     let setup = setup_failed.then(build_setup_failure);
     let timings: Vec<SetupTiming> = timed
         .iter()
-        .map(|(capability, started, ready)| SetupTiming {
+        .map(|(capability, started, ended, verdict)| SetupTiming {
             capability: CapName::from(*capability),
             started: Duration::from_millis(*started),
-            ready: Duration::from_millis(*ready),
+            ended: Duration::from_millis(*ended),
+            verdict: *verdict,
         })
         .collect();
     let shard = ShardName::from("linux 1/2");

@@ -4,10 +4,21 @@ use std::time::Duration;
 
 use turboshard_plan::CapName;
 
+/// # Setup Verdict
+///
+/// Whether the steps of a setup that ran all passed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum SetupVerdict {
+    /// Every step passed, so the tasks that need the setup can start.
+    Ready,
+    /// A step failed, so the tasks that need the setup fail too.
+    Failed,
+}
+
 /// # Setup Timing
 ///
-/// When a setup started running and when it was ready, measured from the start
-/// of the shard.
+/// When a setup started and ended, measured from the start of the shard, and
+/// how it ended.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct SetupTiming {
     /// The capability that the setup provides.
@@ -15,5 +26,7 @@ pub struct SetupTiming {
     /// When the steps began, after the setups that it waited for.
     pub started: Duration,
     /// When the setup finished, whether it succeeded or failed.
-    pub ready: Duration,
+    pub ended: Duration,
+    /// Whether the setup succeeded.
+    pub verdict: SetupVerdict,
 }

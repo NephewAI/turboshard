@@ -8,7 +8,7 @@ use itertools::Itertools as _;
 use turboshard_plan::CapName;
 
 use super::{RunLog, format_stamp};
-use turboshard_setups::{PostOutcome, SetupTiming};
+use turboshard_setups::{PostOutcome, SetupTiming, SetupVerdict};
 
 impl<W: Write> RunLog<W> {
     /// # Add Setup Started Lines
@@ -23,16 +23,20 @@ impl<W: Write> RunLog<W> {
         self.write_stopped_lines([format!("{at}  setup  {names}")]);
     }
 
-    /// # Add Setup Ready Lines
+    /// # Add Setup Ended Lines
     ///
-    /// Writes one line per setup with the time it became ready, in the order
-    /// they became ready.
-    pub fn add_ready_lines(&mut self, timings: &[SetupTiming]) {
+    /// Writes one line per setup with the time it ended and whether it is ready
+    /// or failed, in the order they ended.
+    pub fn add_ended_lines(&mut self, timings: &[SetupTiming]) {
         let mut sorted: Vec<&SetupTiming> = timings.iter().collect();
-        sorted.sort_by_key(|timing| (timing.ready, &timing.capability));
+        sorted.sort_by_key(|timing| (timing.ended, &timing.capability));
         self.write_stopped_lines(sorted.into_iter().map(|timing| {
-            let at = format_stamp(timing.ready);
-            format!("{at}  ready  {}", timing.capability)
+            let at = format_stamp(timing.ended);
+            let label = match timing.verdict {
+                SetupVerdict::Ready => "ready",
+                SetupVerdict::Failed => "FAIL ",
+            };
+            format!("{at}  {label}  {}", timing.capability)
         }));
     }
 

@@ -42,7 +42,7 @@ impl ShardRun<'_> {
         let settled = ShardSettlement::settle_shard(&ran, &setups, &on).await;
         let posts = setups.finish_posts(settled.status).await;
         let timings = setups.setup_timings().await;
-        log.add_ready_lines(&timings);
+        log.add_ended_lines(&timings);
         log.add_post_lines(&posts);
         let outcome = ran.wrap_err("couldn't run the shard")?;
         self.finish_shard(&outcome, &settled, &setups, &mut log)
