@@ -10,9 +10,14 @@ on:
         description: Run every check and the release build, as before a tag
         type: boolean
         default: false
+      only-macos:
+        description: Build only the macOS binary, for a test build of the action
+        type: boolean
+        default: false
 permissions: { contents: read, actions: read }
 jobs:
   checks:
+    if: ${{ !inputs.only-macos }}
     runs-on: starsling-ubuntu-26.04
     permissions: { contents: read, id-token: write }
     steps:
@@ -67,11 +72,15 @@ jobs:
     uses: ./.github/workflows/fixture.yml
     with: { from: build }
 
+  macos-arm64:
+    if: inputs.only-macos
+    uses: ./.github/workflows/macos.yml
+
   # the check to require: green when everything ended as it should
   ci:
     name: CI
     needs: [checks, contract, fixture-pass]
-    if: always()
+    if: always() && !inputs.only-macos
     runs-on: starsling-ubuntu-26.04
     steps:
       - env:

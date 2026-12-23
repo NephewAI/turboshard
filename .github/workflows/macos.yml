@@ -1,0 +1,35 @@
+name: Build for macOS
+on:
+  workflow_call:
+    inputs:
+      attest:
+        description: Attest where the binary was built, as a release does
+        type: boolean
+        default: false
+jobs:
+  macos-arm64:
+    # Nix cannot build for macOS from Linux, so a macOS runner builds natively.
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: DeterminateSystems/nix-installer-action@v23
+        with: { determinate: false }
+      # no StarSling disk on a GitHub-hosted Mac, so each built path goes to
+      # the GitHub Actions cache as it finishes
+      - uses: DeterminateSystems/magic-nix-cache-action@v14
+      - run: nix build .#turboshard-darwin-arm64 -L --out-link mac
+      - name: The binary links only system libraries
+        run: |
+          otool -L mac/bin/turboshard
+          if otool -L mac/bin/turboshard | tail -n +2 | awk '{ print $1 }' | grep -Ev '^(/usr/lib/|/System/)'; then
+            exit 1
+          fi
+          lipo -archs mac/bin/turboshard | grep -qx arm64
+      - run: |
+          mkdir -p darwin-arm64
+          nix run --inputs-from . nixpkgs#brotli -- -q 11 -c mac/bin/turboshard >darwin-arm64/turboshard.br
+      - uses: actions/attest-build-provenance@v3.2.0
+        if: inputs.attest
+        with: { subject-path: "darwin-arm64/turboshard.br" }
+      - uses: actions/upload-artifact@v7.0.2
+        with: { name: darwin-arm64, path: darwin-arm64 }
