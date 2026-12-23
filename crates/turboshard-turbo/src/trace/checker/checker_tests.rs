@@ -105,10 +105,12 @@ fn a_hoisted_workspace_package_holds(
 }
 
 #[rstest::rstest]
-#[case::while_nothing_has_it("lib", true)]
-#[case::until_a_workspace_package_has_it("absent", false)]
+#[case::while_nothing_has_it("lib", "libs/lib", true)]
+#[case::while_only_the_root_has_it("absent", "", true)]
+#[case::until_a_workspace_package_has_it("absent", "libs/lib", false)]
 fn a_hoisted_name_that_was_absent_holds(
     #[case] package: &str,
+    #[case] directory: &str,
     #[case] holds: bool,
 ) {
     let trace = build_trace(vec![LinkRead {
@@ -116,7 +118,7 @@ fn a_hoisted_name_that_was_absent_holds(
         name: "absent".to_owned(),
         answer: None,
     }]);
-    let checked = check_workspace("", package, "libs/lib", &trace);
+    let checked = check_workspace("", package, directory, &trace);
     assert_eq!(checked.is_ok(), holds);
 }
 
