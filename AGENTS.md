@@ -134,6 +134,11 @@ Other commands that exist:
   pnpm uses no dependency list of the root `package.json` to start a script. The
   checker compares that read without the lists, and any other read of the file
   in full.
+  A package can load one it does not declare, through the directory where pnpm
+  hoists everything. `HoistedLinks` works out from the lockfile which instance
+  pnpm links there, and the trace names that instance. The recorder first
+  compares every hoisted link on the runner with that answer. When one differs,
+  the trace depends on the whole lockfile instead.
 - **octocrab** is the GitHub client. There is no generated client and no
   client-regeneration check. Only the binary crate names it.
 - **turboshard runs setups as regular actions, unchanged.** A workflow's

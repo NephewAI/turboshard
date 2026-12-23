@@ -20,6 +20,16 @@ enum LinkScope {
 }
 
 impl LinkScope {
+    /// The scope of a link that the lockfile does not declare in `from`, where
+    /// `is_ruled` says whether pnpm's rule for hoisting accounts for it.
+    fn from_choice(from: &LinkBase, is_ruled: bool) -> Self {
+        if is_ruled && *from == LinkBase::Hoisted {
+            Self::Directory(LinkBase::HoistedChoice)
+        } else {
+            Self::WholeLockfile
+        }
+    }
+
     /// The scope of a look at the whole directory `from`, which pnpm fills by
     /// its own choice where it hoists.
     fn from_listing(from: LinkBase, listed: bool) -> Self {
@@ -72,8 +82,8 @@ impl InstalledLock {
         if !link.is_present {
             return Some(LinkScope::Directory(from));
         }
-        match self.edges.find_declared(&from, name) {
-            Some(version) => version
+        if let Some(version) = self.edges.find_declared(&from, name) {
+            version
                 .strip_prefix(LINKED)
                 .map_or_else(
                     || self.is_as_declared(version, name, link),
@@ -82,9 +92,12 @@ impl InstalledLock {
                         link.leads_to(&origin.join(path))
                     },
                 )
-                .then_some(LinkScope::Directory(from)),
-            None => (from.is_open() && self.is_installed(link, root))
-                .then_some(LinkScope::WholeLockfile),
+                .then_some(LinkScope::Directory(from))
+        } else {
+            let is_ruled = self.hoists_by_rule
+                && self.edges.hoisted.find_choice(name).is_some();
+            (from.is_open() && self.is_installed(link, root))
+                .then(|| LinkScope::from_choice(&from, is_ruled))
         }
     }
 

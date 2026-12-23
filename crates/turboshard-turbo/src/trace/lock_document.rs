@@ -53,6 +53,14 @@ pub(super) struct SnapshotEntry {
     optional_dependencies: BTreeMap<DeclaredName, String>,
 }
 
+/// A link that an install makes to an instance in the store.
+pub(super) struct InstalledLink<'a> {
+    /// The name it has.
+    pub(super) name: &'a DeclaredName,
+    /// The instance it leads to.
+    pub(super) key: &'a EntryKey,
+}
+
 /// One document of a lockfile.
 #[derive(Debug, Default, Deserialize)]
 #[serde(default)]
@@ -81,8 +89,52 @@ impl LockDocument {
                     .map(|(name, v)| (name.0.as_str(), v.as_str()))
                     .collect()
             }
-            LinkBase::Hoisted | LinkBase::WholeLockfile => Vec::new(),
+            LinkBase::Hoisted
+            | LinkBase::HoistedChoice
+            | LinkBase::WholeLockfile => Vec::new(),
         }
+    }
+
+    /// The links of every importer to the store, in pnpm's order.
+    pub(super) fn list_importer_links(&self) -> Vec<InstalledLink<'_>> {
+        let importers = self.importers.values();
+        importers
+            .flat_map(|e| {
+                e.dev_dependencies
+                    .iter()
+                    .chain(&e.dependencies)
+                    .chain(&e.optional_dependencies)
+            })
+            .filter_map(|(name, dep)| self.find_link(name, &dep.version.0))
+            .collect()
+    }
+
+    /// The links of the instance `key` to others.
+    pub(super) fn list_instance_links(
+        &self,
+        key: &EntryKey,
+    ) -> Vec<InstalledLink<'_>> {
+        let entry = self.snapshots.get(key).into_iter();
+        entry
+            .flat_map(|e| e.dependencies.iter().chain(&e.optional_dependencies))
+            .filter_map(|(name, version)| self.find_link(name, version))
+            .collect()
+    }
+
+    /// The link that `name` at `version` makes to the store, or `None` for one
+    /// into the workspace. The version of an alias is its target's key.
+    fn find_link<'a>(
+        &'a self,
+        name: &'a DeclaredName,
+        version: &str,
+    ) -> Option<InstalledLink<'a>> {
+        let own = EntryKey(format!("{}@{version}", name.0));
+        self.snapshots
+            .get_key_value(&own)
+            .or_else(|| {
+                self.snapshots.get_key_value(&EntryKey(version.to_owned()))
+            })
+            .map(|(key, _)| InstalledLink { name, key })
     }
 
     /// The names and versions the importer at `directory` declares.

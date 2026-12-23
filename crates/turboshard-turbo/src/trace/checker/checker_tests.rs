@@ -43,7 +43,41 @@ fn without_a_lockfile_only_a_trace_with_no_links_holds(
     #[case] holds: bool,
 ) {
     let trace = build_trace(links);
-    assert_eq!(CommitChecker::check_edges(None, &trace).is_ok(), holds);
+    assert_eq!(
+        CommitChecker::check_edges(None, &WorkspaceLayout::default(), &trace)
+            .is_ok(),
+        holds
+    );
+}
+
+#[rstest::rstest]
+#[case::while_it_is_the_same("1.0.0", "app", true)]
+#[case::until_it_is_another("2.0.0", "app", false)]
+#[case::until_a_workspace_package_has_its_name("1.0.0", "A", false)]
+fn a_hoisted_choice_holds(
+    #[case] version: &str,
+    #[case] package: &str,
+    #[case] holds: bool,
+) {
+    let lockfile = format!(
+        "importers:
+  app: {{dependencies: {{a: {{version: {version}}}}}}}
+snapshots:
+  a@{version}: {{}}
+"
+    );
+    let edges = LockEdges::parse_edges(&lockfile);
+    let trace = build_trace(vec![LinkRead {
+        from: LinkBase::HoistedChoice,
+        name: "a".to_owned(),
+        answer: Some("a@1.0.0".to_owned()),
+    }]);
+    let layout = WorkspaceLayout {
+        dirs: [(package.into(), "app".to_owned())].into(),
+        ..WorkspaceLayout::default()
+    };
+    let checked = CommitChecker::check_edges(edges.as_ref(), &layout, &trace);
+    assert_eq!(checked.is_ok(), holds);
 }
 
 #[rstest::rstest]

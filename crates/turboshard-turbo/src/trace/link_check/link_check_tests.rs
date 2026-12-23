@@ -79,7 +79,6 @@ fn a_hoisted_name_that_is_absent_is_answered() {
 }
 
 #[rstest]
-#[case::a_hoisted_package(LookupBase::Hoisted, "a", INSTALLED, true)]
 #[case::a_hoisted_workspace_package(LookupBase::Hoisted, "lib", "lib", true)]
 #[case::an_undeclared_link_of_the_root(
     LookupBase::Importer(String::new()),
@@ -114,6 +113,50 @@ fn a_link_that_pnpm_chose_depends_on_the_whole_lockfile(
     assert_eq!(found, answered.then_some(whole));
 }
 
+/// Links `target` as each hoisted name in the install at `root`.
+fn hoist_links(root: &Path, links: &[(&str, &str)]) {
+    for (name, target) in links {
+        let link = root.join("node_modules/.pnpm/node_modules").join(name);
+        std::fs::create_dir_all(root.join(target)).unwrap();
+        std::fs::create_dir_all(link.parent().unwrap()).unwrap();
+        std::os::unix::fs::symlink(root.join(target), link).unwrap();
+    }
+}
+
+#[rstest]
+#[case::by_its_rule(&[("a", INSTALLED)], "", LinkBase::HoistedChoice)]
+#[case::while_another_link_breaks_the_rule(
+    &[("a", INSTALLED), ("renamed", OLDER)],
+    "",
+    LinkBase::WholeLockfile
+)]
+#[case::with_directory_names_of_another_length(
+    &[("a", INSTALLED)],
+    "{\"virtualStoreDirMaxLength\": 60}",
+    LinkBase::WholeLockfile
+)]
+fn a_hoisted_package_depends_on_what_pnpm_picked(
+    #[case] links: &[(&str, &str)],
+    #[case] state: &str,
+    #[case] wanted: LinkBase,
+) {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().canonicalize().unwrap();
+    std::fs::write(root.join(LOCKFILE), LOCKFILE_TEXT).unwrap();
+    hoist_links(&root, links);
+    std::fs::write(root.join(MODULES_STATE), state).unwrap();
+    let lock = InstalledLock::read_installed(&root).unwrap();
+    let lookup = LinkLookup {
+        base: LookupBase::Hoisted,
+        name: "a".to_owned(),
+    };
+    let found = lock.record_lookup(&root, &lookup, false).ok().flatten();
+    let link = found.unwrap();
+    let is_ruled = wanted == LinkBase::HoistedChoice;
+    assert_eq!(link.answer.as_deref() == Some("a@1.0.0"), is_ruled);
+    assert_eq!(link.from, wanted);
+}
+
 #[test]
 fn a_listing_of_a_package_depends_on_what_the_package_declares() {
     let dir = tempfile::tempdir().unwrap();
@@ -133,7 +176,7 @@ fn many_links_that_pnpm_chose_are_recorded_once() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path().canonicalize().unwrap();
     std::fs::write(root.join(LOCKFILE), LOCKFILE_TEXT).unwrap();
-    let looks: BTreeMap<LinkLookup, bool> = [("a", INSTALLED), ("lib", "lib")]
+    let looks: BTreeMap<LinkLookup, bool> = [("app", "app"), ("lib", "lib")]
         .map(|(name, target)| {
             let base = LookupBase::Hoisted;
             let name = name.to_owned();

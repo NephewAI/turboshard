@@ -3,6 +3,7 @@
 
 use turboshard_plan::{TaskKey, WorkspaceLayout};
 
+use super::commit_links::CommitLinks;
 use super::format::Trace;
 use super::head::HeadView;
 use super::installed::{InstallSource, InstalledByPackage};
@@ -59,10 +60,11 @@ impl CommitChecker {
     /// for at all.
     fn check_edges(
         edges: Option<&LockEdges>,
+        layout: &WorkspaceLayout,
         decoded: &Trace,
     ) -> Result<(), TraceMiss> {
         match edges {
-            Some(edges) => edges.check_links(decoded),
+            Some(edges) => CommitLinks { edges, layout }.check_links(decoded),
             None if decoded.links.is_empty() => Ok(()),
             None => Err(TraceMiss::without_detail(MissKind::Lockfile)),
         }
@@ -85,7 +87,7 @@ impl CommitChecker {
         let edges = self.edges.as_ref();
         TraceMatcher::new(head)
             .check_trace(decoded, installed.0.as_deref())
-            .and_then(|()| Self::check_edges(edges, decoded))
+            .and_then(|()| Self::check_edges(edges, layout, decoded))
             .and_then(|()| self.check_runner(decoded))
     }
 }

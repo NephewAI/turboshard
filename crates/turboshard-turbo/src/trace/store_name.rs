@@ -4,6 +4,8 @@ use std::fmt::Write as _;
 
 use sha2::{Digest as _, Sha256};
 
+/// The longest store directory name pnpm writes unless it is told otherwise.
+pub(super) const LONGEST_NAME: usize = 120;
 /// How many characters of a long name's hash pnpm keeps.
 const HASH_LENGTH: usize = 32;
 

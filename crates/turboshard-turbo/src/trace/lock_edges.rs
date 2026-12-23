@@ -1,11 +1,10 @@
 //! What a pnpm lockfile says each link leads to.
 
 use super::blob::BlobId;
-use super::format::Trace;
+use super::hoisted_links::HoistedLinks;
 use super::link_read::LinkBase;
 use super::lock_document::{EntryKey, LockDocument};
 use super::lookup::EVERY_NAME;
-use super::miss::{MissKind, TraceMiss};
 
 /// # Lock Edges
 ///
@@ -14,6 +13,8 @@ use super::miss::{MissKind, TraceMiss};
 pub(super) struct LockEdges {
     /// The document that lists the importers.
     document: LockDocument,
+    /// What pnpm hoists.
+    pub(super) hoisted: HoistedLinks,
     /// The id of the lockfile's text.
     text: BlobId,
 }
@@ -28,6 +29,7 @@ impl LockEdges {
             .into_iter()
             .rfind(|document| !document.importers.is_empty())
             .map(|document| Self {
+                hoisted: HoistedLinks::from_document(&document),
                 document,
                 text: BlobId::hash_bytes(text.as_bytes()),
             })
@@ -57,18 +59,29 @@ impl LockEdges {
             .next()
     }
 
-    /// Says what a lookup of `name` in `base` meets: the declared version or
-    /// versions. Where pnpm may link what is not declared, in the root and the
-    /// hoisted directory, it lists every instance of the name instead. The
-    /// whole lockfile answers with the id of its text.
+    /// Says what a lookup of `name` in `base` meets. A hoisted choice answers
+    /// with the key of the instance, and the whole lockfile with the id of its
+    /// text.
     pub(super) fn answer_lookup(
         &self,
         base: &LinkBase,
         name: &str,
     ) -> Option<String> {
-        if *base == LinkBase::WholeLockfile {
-            return Some(self.text.to_string());
+        match base {
+            LinkBase::WholeLockfile => Some(self.text.to_string()),
+            LinkBase::HoistedChoice => {
+                self.hoisted.find_choice(name).map(str::to_owned)
+            }
+            LinkBase::Importer(_)
+            | LinkBase::Snapshot(_)
+            | LinkBase::Hoisted => self.answer_declared(base, name),
         }
+    }
+
+    /// Joins the versions that `base` declares for `name`. Where pnpm may link
+    /// what is not declared, in the root and the hoisted directory, it lists
+    /// every instance of the name instead.
+    fn answer_declared(&self, base: &LinkBase, name: &str) -> Option<String> {
         let prefix = name.strip_suffix(EVERY_NAME);
         let declared: Vec<String> = self
             .document
@@ -94,16 +107,6 @@ impl LockEdges {
             .take_while(|key| key.starts_with(start))
             .collect();
         (!found.is_empty()).then(|| found.join(" "))
-    }
-
-    /// Fails on a recorded link that the lockfile now answers otherwise.
-    pub(super) fn check_links(&self, trace: &Trace) -> Result<(), TraceMiss> {
-        trace.links.iter().try_for_each(|link| {
-            let now = self.answer_lookup(&link.from, &link.name);
-            (now == link.answer)
-                .then_some(())
-                .ok_or_else(|| TraceMiss::about(MissKind::Lockfile, &link.name))
-        })
     }
 }
 

@@ -8,14 +8,12 @@ use serde::Deserialize;
 use super::disk_link::DiskLink;
 use super::link_read::LinkBase;
 use super::lock_edges::LockEdges;
-use super::lookup::LookupBase;
+use super::lookup::{LinkLookup, LookupBase};
 use super::reads::LOCKFILE;
-use super::store_name::DependencyPath;
+use super::store_name::{DependencyPath, LONGEST_NAME};
 
 /// Where pnpm writes what it installed.
 pub(super) const MODULES_STATE: &str = "node_modules/.modules.yaml";
-/// The longest store directory name pnpm writes unless it is told otherwise.
-const LONGEST_NAME: usize = 120;
 
 /// What pnpm records of its install that the check needs.
 #[derive(Debug, Default, Deserialize)]
@@ -38,6 +36,9 @@ pub(super) struct InstalledLock {
     stores: BTreeMap<StoreDirectory, String>,
     /// The longest store directory name.
     pub(super) longest: usize,
+    /// Whether every hoisted link leads where pnpm's rule for picking among
+    /// instances says, so that the rule can speak for another commit.
+    pub(super) hoists_by_rule: bool,
 }
 
 impl InstalledLock {
@@ -60,10 +61,28 @@ impl InstalledLock {
                 (StoreDirectory(named), key.to_owned())
             })
             .collect();
+        let hoists_by_rule =
+            longest == LONGEST_NAME && Self::has_ruled_links(&edges, root);
         Some(Self {
             edges,
             stores,
             longest,
+            hoists_by_rule,
+        })
+    }
+
+    /// Whether each hoisted link at `root` leads to the instance that `edges`
+    /// chooses. One that is absent, as for another platform's package, does
+    /// not count against it.
+    fn has_ruled_links(edges: &LockEdges, root: &Path) -> bool {
+        edges.hoisted.list_choices().all(|(name, key)| {
+            let lookup = LinkLookup {
+                base: LookupBase::Hoisted,
+                name: name.to_owned(),
+            };
+            let link = DiskLink::read_link(&root.join(lookup.to_link_path()));
+            let store = DependencyPath(key).name_directory(LONGEST_NAME);
+            !link.is_present || link.leads_through(|part| part == store)
         })
     }
 

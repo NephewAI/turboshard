@@ -25,6 +25,9 @@ pub enum LinkBase {
     Snapshot(String),
     /// The one pnpm hoists packages into.
     Hoisted,
+    /// The same one, for a link in it that leads where pnpm's rule for picking
+    /// among the lockfile's instances of the name says.
+    HoistedChoice,
     /// All of them at once, for a link whose target pnpm picks from the whole
     /// lockfile and that no entry of it names.
     WholeLockfile,
@@ -36,7 +39,10 @@ impl LinkBase {
     pub(super) fn link_origin(&self) -> &str {
         match self {
             Self::Importer(directory) => directory,
-            Self::Snapshot(_) | Self::Hoisted | Self::WholeLockfile => "",
+            Self::Snapshot(_)
+            | Self::Hoisted
+            | Self::HoistedChoice
+            | Self::WholeLockfile => "",
         }
     }
 
