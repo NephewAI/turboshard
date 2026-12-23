@@ -133,11 +133,12 @@ impl TaskExplainer<'_, '_> {
         names.join(" ")
     }
 
-    /// Describes how many runners the group's classes took out of the number it
+    /// Describes how many runners the group's shards take out of the number it
     /// wanted.
     fn describe_runners(&self, group: &JobGroup) -> String {
         let layout = self.layout;
-        let took = layout.placed.count_group_runners(&layout.classes, group);
+        let shards = layout.shards.iter();
+        let took = shards.filter(|shard| shard.entry.group == *group).count();
         let wanted = &layout.placed.wanted;
         let wanted = wanted.get(group).map_or(0, |count| count.0);
         format!("group {group} took {took} runners, of {wanted} wanted")

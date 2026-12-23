@@ -88,18 +88,6 @@ impl PlacedRunners {
             notes: placer.notes,
         })
     }
-
-    /// Counts the runners that the classes of one group took.
-    pub(crate) fn count_group_runners(
-        &self,
-        classes: &[RoutingClass],
-        group: &JobGroup,
-    ) -> usize {
-        let own = classes.iter().zip(&self.runners);
-        own.filter(|(class, _)| class.group == *group)
-            .map(|(_, runners)| runners.len())
-            .sum()
-    }
 }
 
 impl ShardPlacer<'_> {
