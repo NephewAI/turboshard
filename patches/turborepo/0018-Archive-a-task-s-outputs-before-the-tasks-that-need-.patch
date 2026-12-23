@@ -1,0 +1,146 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Luke Bailey <baileylu@tcd.ie>
+Date: Wed, 23 Dec 2026 21:38:00 +0000
+Subject: [PATCH] Archive a task's outputs before the tasks that need it start
+
+---
+ crates/turborepo-cache/src/async_cache.rs | 17 ++++++++++++--
+ crates/turborepo-cache/src/multiplexer.rs | 28 ++++++++++++++++++++---
+ 2 files changed, 40 insertions(+), 5 deletions(-)
+
+diff --git a/crates/turborepo-cache/src/async_cache.rs b/crates/turborepo-cache/src/async_cache.rs
+index 94ce898..7139a07 100644
+--- a/crates/turborepo-cache/src/async_cache.rs
++++ b/crates/turborepo-cache/src/async_cache.rs
+@@ -27,6 +27,8 @@ enum WorkerRequest {
+         key: String,
+         duration: u64,
+         files: Vec<AnchoredSystemPathBuf>,
++        /// Dropped once the files are no longer read.
++        archived: oneshot::Sender<()>,
+     },
+     Flush(oneshot::Sender<()>),
+     /// Shutdown the cache. The first oneshot notifies when shutdown starts and
+@@ -74,6 +76,7 @@ impl AsyncCache {
+                         key,
+                         duration,
+                         files,
++                        archived,
+                     } => {
+                         let Ok(permit) = semaphore.clone().acquire_owned().await else {
+                             break;
+@@ -83,8 +86,9 @@ impl AsyncCache {
+                         let worker_span = tracing::span!(Level::TRACE, "cache worker: cache PUT");
+                         workers.push(tokio::spawn(
+                             async move {
+-                                if let Err(err) =
+-                                    real_cache.put(&anchor, &key, &files, duration).await
++                                if let Err(err) = real_cache
++                                    .put_archived(&anchor, &key, &files, duration, archived)
++                                    .await
+                                 {
+                                     let num_warnings =
+                                         warnings.load(std::sync::atomic::Ordering::Acquire);
+@@ -170,6 +174,8 @@ impl AsyncCache {
+         })
+     }
+ 
++    /// Queues the files for the cache and returns once they are archived, so
++    /// that a task which changes them can start. The upload goes on behind it.
+     #[tracing::instrument(skip_all)]
+     pub async fn put(
+         &self,
+@@ -178,6 +184,7 @@ impl AsyncCache {
+         files: Vec<AnchoredSystemPathBuf>,
+         duration: u64,
+     ) -> Result<(), CacheError> {
++        let (archived, has_archived) = oneshot::channel();
+         if self
+             .writer_sender
+             .send(WorkerRequest::WriteRequest {
+@@ -185,12 +192,15 @@ impl AsyncCache {
+                 key,
+                 duration,
+                 files,
++                archived,
+             })
+             .await
+             .is_err()
+         {
+             Err(CacheError::CacheShuttingDown)
+         } else {
++            // The worker only ever drops its end.
++            has_archived.await.ok();
+             Ok(())
+         }
+     }
+@@ -606,6 +616,9 @@ mod tests {
+             .await
+             .unwrap();
+ 
++        // The next task may remove the outputs while the upload goes on.
++        std::fs::remove_dir_all(&repo_root_path)?;
++
+         // Wait for async cache to process
+         async_cache.wait().await.unwrap();
+ 
+diff --git a/crates/turborepo-cache/src/multiplexer.rs b/crates/turborepo-cache/src/multiplexer.rs
+index e0aba08..e36cdae 100644
+--- a/crates/turborepo-cache/src/multiplexer.rs
++++ b/crates/turborepo-cache/src/multiplexer.rs
+@@ -4,6 +4,7 @@ use std::sync::{
+ };
+ 
+ use futures::{StreamExt, stream};
++use tokio::sync::oneshot;
+ use tracing::{debug, info, warn};
+ use turbopath::{AbsoluteSystemPath, AnchoredSystemPathBuf};
+ use turborepo_analytics::AnalyticsSender;
+@@ -145,6 +146,21 @@ impl CacheMultiplexer {
+         key: &str,
+         files: &[AnchoredSystemPathBuf],
+         duration: u64,
++    ) -> Result<(), CacheError> {
++        let (archived, _) = oneshot::channel();
++        self.put_archived(anchor, key, files, duration, archived)
++            .await
++    }
++
++    /// Like [`Self::put`], and drops `archived` once the files are no longer
++    /// read, before the upload.
++    pub(crate) async fn put_archived(
++        &self,
++        anchor: &AbsoluteSystemPath,
++        key: &str,
++        files: &[AnchoredSystemPathBuf],
++        duration: u64,
++        archived: oneshot::Sender<()>,
+     ) -> Result<(), CacheError> {
+         // Wait for the background SCM computation to finish so that both
+         // the FS sidecar metadata and the HTTP headers carry provenance
+@@ -169,6 +185,7 @@ impl CacheMultiplexer {
+                 })
+                 .await??
+             };
++            drop(archived);
+             let upload = artifact.body().clone();
+ 
+             // Install the archive locally and upload it at the same time.
+@@ -217,9 +234,14 @@ impl CacheMultiplexer {
+             Some(http) if self.cache_config.remote.write && http.uploads_disabled() => None,
+             Some(http) => {
+                 if self.cache_config.remote.write {
+-                    let http_result = http.put(anchor, key, files, duration).await;
+-
+-                    Some(http_result)
++                    let anchor = anchor.to_owned();
++                    let files = files.to_vec();
++                    let artifact = tokio::task::spawn_blocking(move || {
++                        crate::artifact_body::Artifact::from_files(&anchor, &files)
++                    })
++                    .await??;
++                    drop(archived);
++                    Some(http.put_body(key, artifact.body().clone(), duration).await)
+                 } else {
+                     // Remote writes are disabled by configuration. The run
+                     // header already reports the cache as read-only.
