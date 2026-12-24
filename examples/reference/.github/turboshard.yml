@@ -32,11 +32,13 @@ before-tasks: [] # setup capabilities that turbo needs before it starts any task
   #   one that provides its package manager. Turbo's run waits for them
   #   and sees their GITHUB_ENV and GITHUB_PATH; every task does too
 
-plan-hooks: {} # <name>: { steps: […], post: […] }
+plan-hooks: {} # <name>: { when: plan-starts, steps: […], post: […] }
   #   workflow steps that plan runs at its start, beside the hashing. What they
   #   write to GITHUB_OUTPUT decides the plan: skip=<why> plans nothing,
   #   defer=<why> defers the run, fail=<why> fails the plan, defer-to=<run id>
-  #   leaves out what that run plans; any other key passes through as an output
+  #   leaves out what that run plans; any other key passes through as an output.
+  #   With when: traces-changed they run once the traces are judged, and write
+  #   the tasks that the changed files cannot affect to unaffected
 
 weights: # durations come from the remote cache; these fill its gaps
   fallback: [] # [{ id | task | package | tag: ..., seconds: n }], first match wins

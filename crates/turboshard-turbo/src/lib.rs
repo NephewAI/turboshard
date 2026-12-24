@@ -34,12 +34,12 @@ pub use tag_literal::{TaskTagLiteral, TurboJsonScope};
 #[cfg(feature = "mock")]
 pub use trace::TestShim;
 pub use trace::{
-    BlobId, BundleKey, BundlePart, DirectoryListing, FileRead, GitHead, Hazard,
-    HeadView, MemoryHead, MissKind, MissPath, PathIndex, RecordedTrace,
-    RunnerManifest, ShardTracing, StoredBundle, StoredTrace, TaskBasis, Trace,
-    TraceBytes, TraceFinder, TraceFindings, TraceIdentity, TraceJson,
-    TraceJudging, TraceMiss, TraceRecorder, TraceSettings, TraceUnavailable,
-    TraceVersion, WeakKey,
+    BlobId, BundleKey, BundlePart, ChangedTrace, DirectoryListing, FileRead,
+    GitHead, Hazard, HeadView, MemoryHead, MissKind, MissPath, PathIndex,
+    RecordedTrace, RunnerManifest, ShardTracing, StoredBundle, StoredTrace,
+    TaskBasis, Trace, TraceBytes, TraceFinder, TraceFindings, TraceIdentity,
+    TraceJson, TraceJudging, TraceMiss, TraceRecorder, TraceSettings,
+    TraceUnavailable, TraceVersion, WeakKey,
 };
 pub use turbopath::{AbsoluteSystemPathBuf, PathError};
 

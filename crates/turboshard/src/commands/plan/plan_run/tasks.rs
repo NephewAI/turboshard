@@ -4,6 +4,7 @@
 use super::{Observed, PlanRun};
 use crate::commands::plan::github::PlanLookups;
 use crate::commands::plan::github::hash_and_look_up;
+use crate::commands::plan::hooks::OfferedTask;
 use crate::commands::plan::observations::PlanObservations;
 use crate::commands::plan::phase_timer::PhaseTimer;
 use crate::commands::plan::request::build_request;
@@ -25,6 +26,12 @@ impl PlanRun<'_> {
         );
         let (graph, mut github) = Box::pin(looking).await?;
         let findings = std::mem::take(&mut github.findings);
+        let offered = github.earlier.take().map(|earlier| {
+            OfferedTask::list_offered(&findings, &graph, &earlier.0)
+        });
+        let offered = offered.unwrap_or_default();
+        let unaffected = self.hooks.ask_unaffected(&offered).await;
+        let findings = findings.accept_unaffected(&unaffected);
         let mut facts = github.into_observations(&graph.graph);
         let traces = TraceOutcome::from_findings(self.skip, findings);
         facts.traces = traces.to_matches();

@@ -12,6 +12,7 @@ use turboshard_turbo::{
     TraceJudging, TurboError,
 };
 
+use super::earlier_plans::EarlierPlans;
 use super::recent_traces::read_recent_traces;
 use super::{FoundRecentPlan, PlanLookups, WorkflowHub};
 use crate::commands::CheckoutWorkspace;
@@ -120,11 +121,14 @@ pub(super) async fn find_recent_and_ask_cache(
             None => BTreeMap::new(),
         }
     };
-    let (answers, findings) = tokio::join!(asking, reading);
+    let listing =
+        EarlierPlans::read_earlier(hub, caches.plans.as_ref(), &recent);
+    let (answers, findings, earlier) = tokio::join!(asking, reading, listing);
     RecentLookup {
         recent,
         answers,
         findings,
+        earlier,
     }
 }
 
@@ -136,4 +140,6 @@ pub(super) struct RecentLookup {
     pub(super) answers: BTreeMap<TaskHash, CacheLookup>,
     /// What the traces of the newest recent runs say about the missed tasks.
     pub(super) findings: TraceFindings,
+    /// What earlier runs planned, or `None` when that is not known.
+    pub(super) earlier: Option<EarlierPlans>,
 }

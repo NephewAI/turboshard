@@ -63,6 +63,7 @@ impl PlanInputs {
             &loaded.config.plan_hooks,
             environment,
             self,
+            &workspace,
         )?;
         let mut out = PlanOutput { protocol, log };
         let planned = async {

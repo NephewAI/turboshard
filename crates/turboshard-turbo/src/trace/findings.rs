@@ -1,9 +1,11 @@
 //! What the stored traces say about the tasks that missed turbo's cache.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use turboshard_plan::{ReportCount, TaskKey};
 
+use super::changed_trace::ChangedTrace;
+use super::failed_candidates::FailedVerdict;
 use super::miss::{MissKind, TraceMiss, cut_path};
 use super::stored::StoredTrace;
 
@@ -31,6 +33,9 @@ pub struct TraceFindings {
     /// Why each of the other missed tasks has no trace that holds, with the
     /// path or package that differs.
     pub missed: BTreeMap<TaskKey, TraceMiss>,
+    /// The tasks in `missed` with a trace that only changed files keep from
+    /// holding, each with the trace that the fewest changed paths do.
+    pub changed: BTreeMap<TaskKey, ChangedTrace>,
     /// The traces of tasks that hit turbo's cache under the hash they were
     /// recorded at, which stay valid for the commit.
     pub refreshed: Vec<StoredTrace>,
@@ -112,6 +117,23 @@ impl TraceFindings {
         why.into_iter().chain(blockers).collect()
     }
 
+    /// # Accept Unaffected Tasks
+    ///
+    /// Counts the traces of `tasks` as holding although paths they read
+    /// changed, because something else knows that the tasks are unaffected. A
+    /// task that has no such trace stays as it is.
+    #[must_use]
+    pub fn accept_unaffected(mut self, tasks: &BTreeSet<TaskKey>) -> Self {
+        let (held, changed): (BTreeMap<_, _>, BTreeMap<_, _>) =
+            std::mem::take(&mut self.changed)
+                .into_iter()
+                .partition(|(task, _)| tasks.contains(task));
+        self.missed.retain(|task, _| !held.contains_key(task));
+        let held = held.into_iter().map(|(task, found)| (task, found.trace));
+        self.matched.extend(held);
+        Self { changed, ..self }
+    }
+
     /// # Count Considered Tasks
     ///
     /// Counts the missed tasks the findings judge.
@@ -133,12 +155,18 @@ impl TraceFindings {
     pub(super) fn with_verdict(
         mut self,
         key: &TaskKey,
-        verdict: Result<StoredTrace, TraceMiss>,
+        verdict: Result<StoredTrace, FailedVerdict>,
     ) -> Self {
         match verdict {
-            Ok(trace) => self.matched.insert(key.clone(), trace).map(drop),
-            Err(miss) => self.missed.insert(key.clone(), miss).map(drop),
-        };
+            Ok(trace) => {
+                self.matched.insert(key.clone(), trace);
+            }
+            Err(FailedVerdict { miss, closest }) => {
+                self.missed.insert(key.clone(), miss);
+                let closest = closest.map(|found| (key.clone(), found));
+                self.changed.extend(closest);
+            }
+        }
         self
     }
 }

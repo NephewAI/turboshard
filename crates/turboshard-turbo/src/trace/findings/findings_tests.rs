@@ -12,7 +12,10 @@ fn miss_all(misses: &[(MissKind, &str)]) -> TraceFindings {
         |found, (at, (kind, detail))| {
             found.with_verdict(
                 &format!("p{at}#test").parse().unwrap(),
-                Err(TraceMiss::about(*kind, detail)),
+                Err(FailedVerdict {
+                    miss: TraceMiss::about(*kind, detail),
+                    closest: None,
+                }),
             )
         },
     )
