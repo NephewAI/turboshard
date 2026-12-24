@@ -23,6 +23,8 @@ mod blob;
 mod blob_reader;
 mod builder;
 mod bundler_listing;
+mod candidate_miss;
+mod changed_trace;
 mod checker;
 mod codec;
 mod commit_links;
@@ -82,6 +84,7 @@ mod wanted;
 mod watched;
 
 pub use blob::BlobId;
+pub use changed_trace::ChangedTrace;
 pub use codec::TraceJson;
 pub use finder::TraceFinder;
 pub use findings::{MissPath, TraceFindings};

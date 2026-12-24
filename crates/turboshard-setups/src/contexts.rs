@@ -17,6 +17,7 @@ use serde_json::Value;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::{fmt, io};
+use turboshard_plan::EnvVar;
 
 pub use base_env::BaseEnv;
 pub use expression_helper::ExpressionHelper;
@@ -99,6 +100,15 @@ impl SetupContexts {
             sink: LogSink::from(io::stdout()),
             expressions,
         })
+    }
+
+    /// # Variable Setter
+    ///
+    /// Adds a variable to the environment that steps start from.
+    #[must_use]
+    pub fn with_variable(mut self, name: EnvVar, value: String) -> Self {
+        self.env.0.insert(name, value);
+        self
     }
 
     /// # Github Token Setter

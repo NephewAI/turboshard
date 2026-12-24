@@ -3,6 +3,7 @@
 
 mod cache_lookups;
 mod deferred_plan;
+mod earlier_plans;
 mod event_file;
 mod fixed_fleets;
 mod fleet_identity;

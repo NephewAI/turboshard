@@ -129,9 +129,9 @@ impl<'a, Head: HeadView> TraceFinder<'a, Head> {
                 let judged = judged.judge_candidate(trace, |decoded| {
                     let outputs = &self.judging.outputs;
                     let checker = &self.checker;
-                    checker.check_decoded(head, layout, decoded).and_then(
-                        |()| outputs.check_other_outputs(&task, decoded),
-                    )
+                    checker.check_decoded(head, layout, decoded, || {
+                        outputs.check_other_outputs(&task, decoded)
+                    })
                 });
                 self.judged.insert(task, judged);
             }

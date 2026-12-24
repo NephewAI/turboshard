@@ -19,6 +19,8 @@ enum Source {
     DefinedHook,
     /// `token-from` naming a hook that nothing defines.
     MissingHook,
+    /// `token-from` naming a hook that waits for the traces.
+    LateHook,
     /// `token-env` and `token-from` naming the defined hook.
     Both,
 }
@@ -26,16 +28,17 @@ enum Source {
 impl Source {
     /// Whether the config refuses the capacity.
     const fn is_refused(self) -> bool {
-        matches!(self, Self::MissingHook | Self::Both)
+        matches!(self, Self::MissingHook | Self::LateHook | Self::Both)
     }
 
     /// Writes the token keys of the source into a capacity; the base config
-    /// defines the hook `h`.
+    /// defines the hook `h`, and the test the hook `late`.
     fn write_keys(self, capacity: &mut Value) {
         let env = matches!(self, Self::Env | Self::Both);
         let from = match self {
             Self::DefinedHook | Self::Both => Some("h.token"),
             Self::MissingHook => Some("nope.token"),
+            Self::LateHook => Some("late.token"),
             Self::Neither | Self::Env => None,
         };
         if env {
@@ -55,11 +58,15 @@ fn a_token_comes_from_one_defined_hook_or_from_the_environment() {
         .for_each(|source| {
             let mut config = build_base_config();
             source.write_keys(&mut config["pools"]["a"]["capacity"]);
+            config["plan-hooks"]["late"] = json!({
+                "when": "traces-changed", "steps": [{ "run": "x" }],
+            });
             let text = serde_json::to_string(&config)?;
             match LoadedConfig::parse_config_text("c.yml", &text) {
                 Ok(_) => assert!(!(*source).is_refused(), "{text}"),
                 Err(ConfigError::Unresolved { problems }) => {
-                    assert_eq!(*source, Source::MissingHook, "{text}");
+                    let unknown = [Source::MissingHook, Source::LateHook];
+                    assert!(unknown.contains(source), "{text}");
                     assert!(problems.iter().all(|p| p.kind == NameKind::Hook));
                 }
                 Err(ConfigError::Syntax { message, .. }) => {

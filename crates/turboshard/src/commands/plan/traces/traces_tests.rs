@@ -1,5 +1,7 @@
 //! What the plan says of the traces, and which traces it carries forward.
 
+use std::collections::BTreeMap;
+
 use rstest::rstest;
 use turboshard_plan::{
     PlanRequest, RunAttempt, RunId, ShardName, TaskKey, TracedTask,
@@ -69,6 +71,7 @@ fn build_outcome(mode: TraceSkip) -> TraceOutcome {
             (key("d"), TraceMiss::without_detail(MissKind::NoCandidate)),
         ]
         .into(),
+        changed: BTreeMap::new(),
         refreshed: vec![
             StoredTrace::store_trace(&build_trace("e", 3)).unwrap(),
         ],

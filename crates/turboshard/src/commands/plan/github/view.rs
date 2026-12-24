@@ -13,6 +13,7 @@ use super::cache_lookups::{
 };
 use super::count_free_runners;
 use super::deferred_plan::find_deferred;
+use super::earlier_plans::EarlierPlans;
 use super::{EventFile, FoundRecentPlan, WorkflowHub};
 use crate::commands::CheckoutWorkspace;
 use crate::commands::plan::hooks::PlanHooks;
@@ -70,6 +71,9 @@ pub(in crate::commands::plan) struct GitHubView {
     /// What the traces of the newest recent runs say about the missed tasks;
     /// empty when the plan reads none.
     pub(in crate::commands::plan) findings: TraceFindings,
+    /// What the recent runs and this run's previous attempt planned, or
+    /// `None` when that is not known.
+    pub(in crate::commands::plan) earlier: Option<EarlierPlans>,
 }
 
 /// Hashes the graph while the recent plan, the fleets and the plan to defer to
@@ -125,6 +129,7 @@ impl GitHubView {
             deferred,
             answers: answers.into_iter().chain(looked.answers).collect(),
             findings: looked.findings,
+            earlier: looked.earlier,
         }
     }
 }

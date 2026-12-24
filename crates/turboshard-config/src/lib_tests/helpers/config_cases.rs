@@ -5,7 +5,9 @@ use bolero::TypeGenerator;
 use miette::{Diagnostic, GraphicalReportHandler, GraphicalTheme};
 use turboshard_plan::{CapabilityKind, CapabilitySet};
 
-use crate::{ConfigError, ConfigSource, LoadedConfig, RawConfig};
+use crate::{
+    ConfigError, ConfigSource, HookMoment, LoadedConfig, RawConfig,
+};
 use serde_json::{Value, json};
 
 impl RawConfig {
@@ -36,11 +38,13 @@ impl RawConfig {
             .filter_map(|pool| pool.capacity.as_ref())
     }
 
-    /// Returns whether every `token-from` names a defined hook.
+    /// Returns whether every `token-from` names a defined hook that starts
+    /// with the plan.
     fn token_hooks_exist(&self) -> bool {
         self.token_sources()
             .filter_map(|capacity| capacity.token_from.as_ref())
-            .all(|from| self.plan_hooks.contains_key(&from.hook))
+            .filter_map(|from| self.plan_hooks.get(&from.hook))
+            .all(|hook| hook.when == HookMoment::PlanStarts)
     }
 
     /// Returns whether a pool's capacity has both `token-env` and

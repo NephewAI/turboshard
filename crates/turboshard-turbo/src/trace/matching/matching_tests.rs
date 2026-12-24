@@ -127,7 +127,7 @@ fn an_edited_file_blocks_the_match() {
             let result = TraceMatcher::new(&now).check_trace(&trace);
             assert_eq!(result.is_ok(), old == text);
             if let Err(miss) = result {
-                assert_eq!(miss.kind, MissKind::FileChanged);
+                assert_eq!(miss.miss.kind, MissKind::FileChanged);
             }
         },
     );
@@ -150,7 +150,7 @@ fn a_removed_file_is_an_untracked_read() {
             fewer.remove(number);
             let now = build_head(&fewer);
             let miss = TraceMatcher::new(&now).check_trace(&trace).unwrap_err();
-            assert_eq!(miss.kind, MissKind::UntrackedRead);
+            assert_eq!(miss.miss.kind, MissKind::UntrackedRead);
         });
 }
 
@@ -253,5 +253,49 @@ fn any_edit_of_a_read_manifest_blocks_the_match(
     trace.reads.push(FileRead(at, was.find_blob(path).unwrap()));
     let now = MemoryHead::default().with_file(path, after);
     let miss = TraceMatcher::new(&now).check_trace(&trace).unwrap_err();
-    assert_eq!(miss.kind, MissKind::FileChanged);
+    assert_eq!(miss.miss.kind, MissKind::FileChanged);
+}
+
+#[test]
+fn a_miss_names_every_path_that_changed_unless_a_read_file_is_gone() {
+    check!()
+        .with_type::<(Files, Files)>()
+        .for_each(|(before, after)| {
+            let head = build_head(before);
+            let mut trace = read_everything(before, &head);
+            let directory = intern(&mut trace, "src");
+            let names = before
+                .keys()
+                .map(|number| intern(&mut trace, &format!("f{number}.ts")))
+                .collect();
+            trace.listings.push(DirectoryListing(directory, names));
+            let now = build_head(after).with_file("src/.gitkeep", "");
+            let wanted: BTreeSet<String> = after
+                .iter()
+                .filter(|(number, text)| before.get(number) != Some(text))
+                .map(|(number, _)| name_file(*number))
+                .chain(["src/.gitkeep".to_owned()])
+                .collect();
+            let kept = before.keys().all(|number| after.contains_key(number));
+            let miss = TraceMatcher::new(&now).check_trace(&trace).unwrap_err();
+            assert_eq!(miss.changed, kept.then_some(wanted));
+        });
+}
+
+#[rstest]
+#[case::a_listed_directory_that_is_gone(|trace: &mut Trace, at| {
+    trace.listings.push(DirectoryListing(at, Vec::new()));
+})]
+#[case::a_searched_directory_that_is_gone(|trace: &mut Trace, at| {
+    trace.searched.push(DirectoryListing(at, Vec::new()));
+})]
+fn a_directory_that_is_gone_is_itself_the_change(
+    #[case] record: fn(&mut Trace, PathIndex),
+) {
+    let mut trace = build_trace();
+    let at = intern(&mut trace, "src/old");
+    record(&mut trace, at);
+    let now = MemoryHead::default().with_file("src/a.ts", "x");
+    let miss = TraceMatcher::new(&now).check_trace(&trace).unwrap_err();
+    assert_eq!(miss.changed, Some(["src/old".to_owned()].into()));
 }

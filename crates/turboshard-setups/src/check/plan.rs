@@ -74,9 +74,12 @@ impl SetupPlan {
         &self.order
     }
 
+    /// # Resolve Needed Setups
+    ///
     /// Returns the needed setups and everything they wait for, leaving out the
     /// `provided` ones.
-    pub(crate) fn resolve_needed_setups(
+    #[must_use]
+    pub fn resolve_needed_setups(
         &self,
         needs: &BTreeSet<CapName>,
         provided: &BTreeSet<CapName>,

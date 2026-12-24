@@ -537,3 +537,79 @@ fn a_default_judging_leaves_every_task_without_a_candidate() {
     let found = TraceFinder::open_finder(&judging).finish_findings();
     assert!(found.matched.is_empty() && found.missed.is_empty());
 }
+
+/// A trace that also found each of `absent` missing.
+fn record_absent(absent: &[&str], source: &str, run: u64) -> Trace {
+    let mut trace = record_trace(source, run, "d1", "b");
+    for path in absent {
+        let at = PathIndex::at_position(trace.paths.len());
+        trace.paths.push((*path).to_owned());
+        trace.absent.push(at);
+    }
+    trace
+}
+
+/// Judges `candidates`, newest first, at a commit where `src/a.ts` holds `x`.
+fn judge_fixed(candidates: &[Trace]) -> TraceFindings {
+    let dir = tempfile::tempdir().unwrap();
+    run_git(dir.path(), &["init", "-q"]);
+    write_commit(dir.path(), "3.0.1", "1.3.0", "x");
+    judge(dir.path(), false, candidates)
+}
+
+#[rstest]
+#[case::an_edited_file(
+    &[record_absent(&[], "y", 9)],
+    Some((9, &["apps/web/src/a.ts"][..]))
+)]
+#[case::the_candidate_with_the_fewest_changes(
+    &[
+        record_absent(&["libs/ui/package.json"], "y", 9),
+        record_absent(&["libs/ui/package.json"], "x", 8),
+    ],
+    Some((8, &["libs/ui/package.json"][..]))
+)]
+#[case::the_newest_of_two_with_as_many(
+    &[
+        record_absent(&["libs/ui/package.json"], "x", 9),
+        record_absent(&[], "y", 8),
+    ],
+    Some((9, &["libs/ui/package.json"][..]))
+)]
+#[case::a_package_that_changed_too(
+    &[Trace {
+        links: vec![link_odd("9.9.9")],
+        ..record_absent(&[], "y", 9)
+    }],
+    None
+)]
+#[case::a_candidate_that_holds(
+    &[record_absent(&[], "y", 9), record_absent(&[], "x", 8)],
+    None
+)]
+fn a_missed_task_keeps_the_trace_that_the_fewest_changed_files_stop(
+    #[case] candidates: &[Trace],
+    #[case] wanted: Option<(u64, &[&str])>,
+) {
+    let found = judge_fixed(candidates);
+    let kept = found.changed.get(&key()).map(|kept| {
+        let changed = kept.changed.iter().map(String::as_str);
+        (kept.trace.identity().run.0, changed.collect::<Vec<_>>())
+    });
+    assert_eq!(kept, wanted.map(|(run, paths)| (run, paths.to_vec())));
+}
+
+#[rstest]
+#[case::the_task(key(), true)]
+#[case::another_task("ui#test".parse().unwrap(), false)]
+fn an_unaffected_task_holds_with_its_own_trace(
+    #[case] unaffected: TaskKey,
+    #[case] holds: bool,
+) {
+    let changed = record_absent(&[], "y", 9);
+    let found = judge_fixed(std::slice::from_ref(&changed))
+        .accept_unaffected(&[unaffected].into());
+    assert_eq!(held_trace(&found), holds.then_some(changed));
+    assert_eq!(found.missed.contains_key(&key()), !holds);
+    assert_eq!(found.changed.contains_key(&key()), !holds);
+}

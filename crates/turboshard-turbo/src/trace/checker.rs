@@ -2,6 +2,7 @@
 
 use turboshard_plan::WorkspaceLayout;
 
+use super::candidate_miss::CandidateMiss;
 use super::commit_links::CommitLinks;
 use super::format::Trace;
 use super::head::HeadView;
@@ -62,18 +63,25 @@ impl CommitChecker {
         }
     }
 
-    /// Checks a decoded trace against the commit at `head`.
+    /// Checks a decoded trace against the commit at `head`, and then with
+    /// `check_outputs`. A miss names the changed paths only when all else
+    /// passes.
     pub(super) fn check_decoded<Head: HeadView>(
         &self,
         head: &Head,
         layout: &WorkspaceLayout,
         decoded: &Trace,
-    ) -> Result<(), TraceMiss> {
-        let edges = self.edges.as_ref();
+        check_outputs: impl Fn() -> Result<(), TraceMiss>,
+    ) -> Result<(), CandidateMiss> {
+        let check_rest = || {
+            Self::check_edges(self.edges.as_ref(), layout, decoded)
+                .and_then(|()| self.check_runner(decoded))
+                .and_then(|()| check_outputs())
+        };
         TraceMatcher::new(head)
             .check_trace(decoded)
-            .and_then(|()| Self::check_edges(edges, layout, decoded))
-            .and_then(|()| self.check_runner(decoded))
+            .map_err(|miss| miss.with_check(check_rest))
+            .and_then(|()| check_rest().map_err(CandidateMiss::from))
     }
 }
 

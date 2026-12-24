@@ -13,5 +13,6 @@ mod properties;
 mod selection;
 mod sparse;
 mod stores;
+mod trace_hooks;
 mod traces;
 mod wall;

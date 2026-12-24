@@ -348,6 +348,29 @@ Every other key passes through as an output of the plan step, unless it is named
 
 `plan` waits for the hooks only where it needs them: before it plans and writes its outputs, and, for `token-from` and `defer-to`, in the probe or the lookup that uses them. When a hook says `skip` or `defer`, the plan ends without waiting for the cache check. A failed hook step fails the plan; hook `post` steps run at the end of the plan whatever its result. Each hook's duration is logged as `ran plan hook <name>`.
 
+**A hook with `when: traces-changed`** starts later, once the recorded traces are judged (`traces.skip` must be `on` or `shadow`), and only when some tasks would be skipped if files they read had not changed. `TURBOSHARD_CHANGED_TASKS` names a JSON file that lists them, and the hook answers with the output `unaffected`, a JSON list of the ids of the tasks that those changes cannot affect. The plan leaves these out as if their traces held.
+
+```yaml
+plan-hooks:
+  schema:
+    when: traces-changed
+    steps:
+      - run: echo "unaffected=$(node scripts/unaffected.ts "$TURBOSHARD_CHANGED_TASKS")" >> "$GITHUB_OUTPUT"
+```
+
+```json
+[
+  {
+    "task": "@acme/shop#test",
+    "directory": "libs/shop",
+    "hash": "0f1e2d3c4b5a6978",
+    "changed": ["migrations/0042_orders.sql"]
+  }
+]
+```
+
+`changed` holds every path the task read that the commit has otherwise, and `hash` is where turbo's cache keeps what the task made when it was recorded. The packages that the task loaded are unchanged. A task is not listed when a recent run, or the last attempt of this one, set out to run it at the hash it has now and left no pass. A hook that fails, or that names a task it was not asked about, is ignored with a warning, so those tasks run. A fleet's `token-from` cannot name such a hook, and a hook that starts with the plan cannot read its steps; it can read theirs.
+
 `token-from: <hook>.<output>` in a pool's `capacity` takes the probe token from a hook output instead of `token-env` or `github-token`; naming both `token-from` and `token-env` fails when the config loads, as does a hook that is not defined. Step ids are unique across the hooks, and are separate from the setups' ids.
 
 ## Failures

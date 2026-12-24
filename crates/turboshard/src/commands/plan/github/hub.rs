@@ -7,7 +7,7 @@ use crate::github::GitHubClient;
 use crate::github::recent::{BranchEvent, BranchRuns, RecentScope, RunRef};
 use camino::Utf8PathBuf;
 use eyre::eyre;
-use turboshard_plan::{PlanStep, RunId};
+use turboshard_plan::{PlanStep, RunAttempt, RunId};
 use turboshard_turbo::RunKey;
 
 /// A GitHub client bound to one repository and the workflow file that is
@@ -30,6 +30,8 @@ pub(in crate::commands::plan) struct WorkflowHub {
     pub(in crate::commands::plan) base_branch: Option<String>,
     /// The running run, which a recent-plan lookup never offers.
     pub(in crate::commands::plan) current_run: RunId,
+    /// The attempt of the running run, counted from 1.
+    pub(in crate::commands::plan) current_attempt: RunAttempt,
     /// The repository as `owner/name`, used in plan cache keys.
     pub(in crate::commands::plan) repository: String,
     /// The step that is planning, whose plan in another run stands for that
@@ -70,6 +72,7 @@ impl WorkflowHub {
             own_branch,
             base_branch,
             current_run: run.run_id,
+            current_attempt: run.run_attempt,
             repository,
             step: run.step.clone(),
         })
