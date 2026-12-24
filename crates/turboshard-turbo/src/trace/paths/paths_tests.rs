@@ -178,6 +178,7 @@ fn stepping_up_out_of_the_root_leaves_the_repository() {
 #[case::a_state_lookalike("/home/me/.local/share/vitest-x/x", false)]
 #[case::above_a_state_directory("/home/me/.cache/node", false)]
 #[case::above_the_hosted_tool_cache("/opt", false)]
+#[case::bash_settings("/home/me/.bashrc", true)]
 #[case::git_settings("/home/me/.gitconfig", true)]
 #[case::npm_settings("/home/me/.npmrc", true)]
 #[case::pnpm_state("/home/me/.local/state/pnpm/pnpm-state.json", true)]
