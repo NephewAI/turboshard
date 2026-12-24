@@ -279,7 +279,7 @@ impl PlanCase {
                     .into_owned(),
                 log: String::from_utf8_lossy(&log).into_owned(),
                 phases: trace,
-                file: self.read_stored_plan(setup.run),
+                file: self.read_stored_plan(&environment),
             })
     }
 
@@ -421,11 +421,17 @@ impl PlanCase {
             .collect()
     }
 
-    /// Reads the plan that run `id` stored, or null when it stored none.
-    fn read_stored_plan(&self, id: u64) -> Value {
+    /// Reads the plan that the run attempt of `environment` stored, or null
+    /// when it stored none.
+    fn read_stored_plan(&self, environment: &ProcessEnvironment) -> Value {
+        let run = &environment.guaranteed;
+        let key = RunKey {
+            attempt: run.run_attempt,
+            ..self.stored_key(run.run_id.0)
+        };
         let stored = run_case_on_runtime(async {
             let cache = self.stored_cache();
-            cache.read_plan(&self.stored_key(id)).await.expect("read")
+            cache.read_plan(&key).await.expect("read")
         })
         .expect("a runtime");
         stored.unwrap_or(Value::Null)

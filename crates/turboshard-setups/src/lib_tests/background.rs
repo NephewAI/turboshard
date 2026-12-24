@@ -15,6 +15,15 @@ const WAIT_FOR: &str = concat!(
     "sleep 0.01; done; echo \"TIMEOUT $1\"; exit 1; }\n"
 );
 
+/// A script that leaves its process id and exits.
+const LEAVES_PID: &str = "echo $$ > pid.new && mv pid.new pid";
+
+/// A script that waits until the process of [`LEAVES_PID`] has exited.
+const WAIT_FOR_EXIT: &str = concat!(
+    "wait_for pid\n",
+    "while kill -0 \"$(cat pid)\" 2>/dev/null; do sleep 0.01; done"
+);
+
 /// Writes a `bash` step with the extra keys and the lines of its script.
 fn bash_step(keys: &str, script: &str) -> String {
     let body: String = script
@@ -115,16 +124,28 @@ async fn a_failed_background_step_fails_the_setup_at_its_wait(
 }
 
 #[rstest]
-#[case::signalled(": > up\nexec sleep 30", "OUT cancelled/cancelled", false)]
+#[case::signalled(
+    ": > up\nexec sleep 30",
+    "wait_for up",
+    "OUT cancelled/cancelled",
+    false
+)]
 #[case::cleaning_up(
     "trap 'echo CLEANED; exit 0' INT\n: > up\nwhile :; do sleep 0.05; done",
+    "wait_for up",
     "OUT cancelled/cancelled",
     true
 )]
-#[case::already_finished(": > up", "OUT success/success", false)]
+#[case::already_finished(
+    LEAVES_PID,
+    WAIT_FOR_EXIT,
+    "OUT success/success",
+    false
+)]
 #[tokio::test(flavor = "multi_thread")]
 async fn cancel_stops_the_process_of_a_background_step(
     #[case] script: &str,
+    #[case] ready: &str,
     #[case] outcome: &str,
     #[case] cleaned: bool,
 ) {
@@ -134,7 +155,7 @@ async fn cancel_stops_the_process_of_a_background_step(
         "echo \"OUT ${{ steps.s.outcome }}/${{ steps.s.conclusion }}\"";
     let steps = [
         bash_step("  id: s\n  background: true\n", script),
-        bash_step("", &format!("{WAIT_FOR}wait_for up")),
+        bash_step("", &format!("{WAIT_FOR}{ready}")),
         String::from("- cancel: s\n"),
         bash_step("  if: always()\n", report),
     ]
@@ -155,16 +176,10 @@ async fn a_step_that_failed_before_its_cancel_still_fails_the_setup() {
     let steps = [
         bash_step(
             "  id: s\n  background: true\n",
-            "echo $$ > pid.new && mv pid.new pid\nexit 1",
+            &format!("{LEAVES_PID}\nexit 1"),
         ),
         // The cancel must come after the step has exited, not just started.
-        bash_step(
-            "",
-            &format!(
-                "{WAIT_FOR}wait_for pid\n\
-                 while kill -0 \"$(cat pid)\" 2>/dev/null; do sleep 0.01; done"
-            ),
-        ),
+        bash_step("", &format!("{WAIT_FOR}{WAIT_FOR_EXIT}")),
         String::from("- cancel: s\n"),
     ]
     .concat();

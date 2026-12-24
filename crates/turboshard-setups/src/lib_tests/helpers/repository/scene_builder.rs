@@ -138,9 +138,8 @@ impl<'r> SceneBuilder<'r> {
         })
         .with_sink(LogSink::from(self.repo.log.clone()));
         let own = self.env.0.clone().into_iter();
-        let contexts = own.fold(contexts, |contexts, (name, value)| {
-            contexts.with_variable(name, value)
-        });
+        let contexts =
+            own.fold(contexts, |all, (name, to)| all.with_variable(name, to));
         Ok(match &self.token {
             Some(token) => contexts.with_token(token.clone()),
             None => contexts,
