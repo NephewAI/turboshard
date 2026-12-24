@@ -22,12 +22,13 @@ const SYSTEM_DIRECTORIES: [&[&str]; 14] = [
 /// The components, below any directory, of where tools keep state that no task
 /// input depends on: vitest's own state, the package managers corepack
 /// installs at the version `package.json` pins, the code Node compiled from
-/// files it reads as well, and the user's settings and state of git and of the
-/// package managers that start the scripts.
-const TOOL_STATE: [&[&str]; 9] = [
+/// files it reads as well, and the user's settings and state of bash, git and
+/// the package managers that start the scripts.
+const TOOL_STATE: [&[&str]; 10] = [
     &[".local", "share", "vitest"],
     &[".cache", "node", "corepack"],
     &["node-compile-cache"],
+    &[".bashrc"],
     &[".gitconfig"],
     &[".config", "git"],
     &[".npmrc"],

@@ -41,7 +41,8 @@ impl WorkflowHub {
     /// Reads the plans of the recent runs at the same time and returns the
     /// stored ones in tier order, newest first within a tier.
     async fn stored_plans(&self, plans: &PlanCache) -> Vec<FoundRecentPlan> {
-        let runs = self.client.recent_runs(&self.recent_scope()).await;
+        let scope = self.read_recent_scope().await;
+        let runs = self.client.recent_runs(&scope).await;
         let runs = runs
             .inspect_err(|error| {
                 tracing::warn!(%error, "couldn't list recent runs");

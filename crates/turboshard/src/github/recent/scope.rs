@@ -35,7 +35,8 @@ impl From<&WorkflowRun> for RunRef {
 /// accurate source of a plan to the least.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RecentTier {
-    /// The same workflow on the same pull request or pushed branch.
+    /// The same workflow on the same pull request or pushed branch, or on the
+    /// pull request that a merge queue entry wants to merge.
     ThisBranch,
     /// The base branch of the current pull request, when it is not the default
     /// branch.
@@ -124,9 +125,9 @@ pub struct RecentScope {
     pub workflow: Utf8PathBuf,
     /// The repository's default branch.
     pub default_branch: String,
-    /// The branch of the current pull request, push or manual run, or `None`
-    /// when the event has none or it is the default branch, whose pushes are
-    /// listed anyway.
+    /// The branch of the current pull request, queued pull request, push or
+    /// manual run, or `None` when the event has none or it is the default
+    /// branch, whose pushes are listed anyway.
     pub own: Option<BranchRuns>,
     /// The base branch of the current pull request, from `GITHUB_BASE_REF`, or
     /// `None` on other events and when it is the default branch, which is its

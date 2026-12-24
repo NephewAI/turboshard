@@ -17,11 +17,12 @@ pub use self::scope::{
 impl GitHubClient {
     /// # Recent Finished Runs
     ///
-    /// Lists the newest completed runs of this branch, then of a pull
-    /// request's base branch, then of pushes to the default branch, then of
-    /// merge-queue events, each tier newest first and at most three, without
-    /// the current run. The listings run concurrently, and a failed one leaves
-    /// the others' runs.
+    /// Lists the newest completed run of this branch, of a pull request's base
+    /// branch, of pushes to the default branch and of merge-queue events, in
+    /// that order, then the second newest of each, then the third, without the
+    /// current run. A run's plan keeps what the runs before it recorded, so the
+    /// newest of each listing tell the most. The listings run concurrently, and
+    /// a failed one leaves the others' runs.
     pub async fn recent_runs(
         &self,
         scope: &RecentScope,
@@ -42,6 +43,7 @@ impl GitHubClient {
             .map(TierRuns)
             .reduce(TierRuns::merge_with)
             .map_or_else(|| Ok(Vec::new()), |merged| merged.0)
+            .map(interleave_tiers)
     }
 
     /// Lists the runs that a query selects, and logs a warning when the
@@ -57,8 +59,11 @@ impl GitHubClient {
     }
 }
 
+/// A run with its place among the runs of its tier, where 0 is the newest.
+type PlacedRun = (usize, RecentRun);
+
 /// The runs that one or more tiers listed, or the error of a failed listing.
-struct TierRuns(Result<Vec<RecentRun>, GitHubError>);
+struct TierRuns(Result<Vec<PlacedRun>, GitHubError>);
 
 impl TierRuns {
     /// Joins the runs of two listings. One listing failing leaves the other's
@@ -72,12 +77,19 @@ impl TierRuns {
     }
 }
 
+/// Orders the runs of all tiers by their place, and those with the same place
+/// in the order of their tiers.
+fn interleave_tiers(mut runs: Vec<PlacedRun>) -> Vec<RecentRun> {
+    runs.sort_by_key(|(place, _)| *place);
+    runs.into_iter().map(|(_, run)| run).collect()
+}
+
 /// Orders one tier's runs newest first and drops the current run.
 fn sort_newest_first(
     tier: RecentTier,
     mut runs: Vec<WorkflowRun>,
     current: RunId,
-) -> Vec<RecentRun> {
+) -> Vec<PlacedRun> {
     runs.sort_by_key(|run| Reverse((run.updated_at, run.id)));
     runs.iter()
         .filter(|run| run.id != current)
@@ -85,6 +97,7 @@ fn sort_newest_first(
             tier,
             run: RunRef::from(run),
         })
+        .enumerate()
         .collect()
 }
 

@@ -1,12 +1,13 @@
 //! The GitHub client together with the repository and workflow facts the plan
 //! needs.
 
-use super::event_file::EventFile;
+use super::event_file::{EventFile, OwnRuns};
 use crate::environment::ProcessEnvironment;
 use crate::github::GitHubClient;
 use crate::github::recent::{BranchEvent, BranchRuns, RecentScope, RunRef};
 use camino::Utf8PathBuf;
 use eyre::eyre;
+use futures::future::OptionFuture;
 use turboshard_plan::{PlanStep, RunAttempt, RunId};
 use turboshard_turbo::RunKey;
 
@@ -20,10 +21,9 @@ pub(in crate::commands::plan) struct WorkflowHub {
     pub(in crate::commands::plan) workflow: Utf8PathBuf,
     /// The default branch, from which recent plans are looked up.
     pub(in crate::commands::plan) default_branch: String,
-    /// The branch of the pull request, push or manual run, whose runs come
-    /// first in the recent-plan lookup, or `None` for other events and for
-    /// pushes and manual runs on the default branch.
-    pub(in crate::commands::plan) own_branch: Option<BranchRuns>,
+    /// The runs that come first in the recent-plan lookup, or `None` for events
+    /// without any and for pushes and manual runs on the default branch.
+    pub(in crate::commands::plan) own_runs: Option<OwnRuns>,
     /// The base branch of a pull request, from `GITHUB_BASE_REF`, whose runs
     /// come after this branch's, or `None` for other events and when it is the
     /// default branch.
@@ -54,12 +54,7 @@ impl WorkflowHub {
                 eyre!("GITHUB_WORKFLOW_REF is no workflow of this repo")
             })?;
         let default_branch = event.default_branch();
-        let own_branch = event
-            .own_branch(&run.event_name, &run.ref_name)
-            .filter(|own| {
-                own.event == BranchEvent::PullRequest
-                    || own.branch != default_branch
-            });
+        let own_runs = event.own_runs(&run.event_name, &run.ref_name);
         let pulled = BranchEvent::from_event_name(&run.event_name)
             == Some(BranchEvent::PullRequest);
         let base_branch = environment.run.base_ref.clone().filter(|base| {
@@ -69,7 +64,7 @@ impl WorkflowHub {
             client,
             workflow,
             default_branch,
-            own_branch,
+            own_runs,
             base_branch,
             current_run: run.run_id,
             current_attempt: run.run_attempt,
@@ -90,14 +85,38 @@ impl WorkflowHub {
         Some(Utf8PathBuf::from(path))
     }
 
-    /// Gathers what the recent-plan lookup asks GitHub about.
-    pub(in crate::commands::plan) fn recent_scope(&self) -> RecentScope {
+    /// Gathers what the recent-plan lookup asks GitHub about, which takes a
+    /// call for the branch of a queued pull request.
+    pub(in crate::commands::plan) async fn read_recent_scope(
+        &self,
+    ) -> RecentScope {
+        let own = self.own_runs.as_ref().map(|own| self.read_own_branch(own));
         RecentScope {
             workflow: self.workflow.clone(),
             default_branch: self.default_branch.clone(),
-            own: self.own_branch.clone(),
+            own: OptionFuture::from(own).await.flatten(),
             base: self.base_branch.clone(),
             current: self.current_run,
+        }
+    }
+
+    /// Reads which branch `own` lies on, or logs a warning and returns `None`
+    /// when GitHub does not tell the branch of a queued pull request.
+    async fn read_own_branch(&self, own: &OwnRuns) -> Option<BranchRuns> {
+        match own {
+            OwnRuns::Branch(runs) => Some(runs.clone()),
+            OwnRuns::Queued(pull) => {
+                let branch = self.client.read_head_branch(*pull).await;
+                branch
+                    .inspect_err(|error| {
+                        tracing::warn!(%error, "couldn't read the queued pull");
+                    })
+                    .ok()
+                    .map(|branch| BranchRuns {
+                        event: BranchEvent::PullRequest,
+                        branch,
+                    })
+            }
         }
     }
 

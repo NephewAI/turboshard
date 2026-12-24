@@ -199,7 +199,7 @@ Recorded durations are in seconds of the reference runner, usually the paid pool
 
 `plan` also reads which pool ran each task in the recent plan. It divides the recorded duration by that pool's factor. A slow box then does not make a task look heavy everywhere. A plan stored without a pool, or a pool that the config no longer has, counts as 1.0.
 
-`plan` takes the recent plan from the first tier that has one. The tiers are this branch's runs, the base branch's runs, the default branch's pushes and the merge queue. The base branch comes from `GITHUB_BASE_REF`. Pushes and pull requests on the default branch skip that tier. A stacked pull request finds the plan of the branch below it. The log line names the tier that gave the plan.
+`plan` takes the recent plan from the first tier that has one. The tiers are this branch's runs, the base branch's runs, the default branch's pushes and the merge queue. An entry of the merge queue takes the runs of its pull request for the first tier. For that, the job needs `pull-requests: read`. The base branch comes from `GITHUB_BASE_REF`. Pushes and pull requests on the default branch skip that tier. A stacked pull request finds the plan of the branch below it. The log line names the tier that gave the plan.
 
 `wall-target-seconds` is the time that each shard must finish within. With it, the planner fills the `cost: 0` pools first. Each free runner takes as much work as finishes within the target at its factor and concurrency. The paid pools get only what is left, packed evenly. Without the key, the planner packs all shards evenly. A class of tasks with no paid runner stays even whatever the target, because balancing free runners costs nothing.
 
