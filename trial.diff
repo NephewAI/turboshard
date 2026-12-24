@@ -1,0 +1,407 @@
+diff --git a/crates/turboshard-setups/src/lib_tests/background.rs b/crates/turboshard-setups/src/lib_tests/background.rs
+index 07f478f6..8dffe64b 100644
+--- a/crates/turboshard-setups/src/lib_tests/background.rs
++++ b/crates/turboshard-setups/src/lib_tests/background.rs
+@@ -15,6 +15,15 @@ const WAIT_FOR: &str = concat!(
+     "sleep 0.01; done; echo \"TIMEOUT $1\"; exit 1; }\n"
+ );
+ 
++/// A script that leaves its process id and exits.
++const LEAVES_PID: &str = "echo $$ > pid.new && mv pid.new pid";
++
++/// A script that waits until the process of [`LEAVES_PID`] has exited.
++const WAIT_FOR_EXIT: &str = concat!(
++    "wait_for pid\n",
++    "while kill -0 \"$(cat pid)\" 2>/dev/null; do sleep 0.01; done"
++);
++
+ /// Writes a `bash` step with the extra keys and the lines of its script.
+ fn bash_step(keys: &str, script: &str) -> String {
+     let body: String = script
+@@ -115,16 +124,28 @@ async fn a_failed_background_step_fails_the_setup_at_its_wait(
+ }
+ 
+ #[rstest]
+-#[case::signalled(": > up\nexec sleep 30", "OUT cancelled/cancelled", false)]
++#[case::signalled(
++    ": > up\nexec sleep 30",
++    "wait_for up",
++    "OUT cancelled/cancelled",
++    false
++)]
+ #[case::cleaning_up(
+     "trap 'echo CLEANED; exit 0' INT\n: > up\nwhile :; do sleep 0.05; done",
++    "wait_for up",
+     "OUT cancelled/cancelled",
+     true
+ )]
+-#[case::already_finished(": > up", "OUT success/success", false)]
++#[case::already_finished(
++    LEAVES_PID,
++    WAIT_FOR_EXIT,
++    "OUT success/success",
++    false
++)]
+ #[tokio::test(flavor = "multi_thread")]
+ async fn cancel_stops_the_process_of_a_background_step(
+     #[case] script: &str,
++    #[case] ready: &str,
+     #[case] outcome: &str,
+     #[case] cleaned: bool,
+ ) {
+@@ -134,7 +155,7 @@ async fn cancel_stops_the_process_of_a_background_step(
+         "echo \"OUT ${{ steps.s.outcome }}/${{ steps.s.conclusion }}\"";
+     let steps = [
+         bash_step("  id: s\n  background: true\n", script),
+-        bash_step("", &format!("{WAIT_FOR}wait_for up")),
++        bash_step("", &format!("{WAIT_FOR}{ready}")),
+         String::from("- cancel: s\n"),
+         bash_step("  if: always()\n", report),
+     ]
+@@ -155,16 +176,10 @@ async fn a_step_that_failed_before_its_cancel_still_fails_the_setup() {
+     let steps = [
+         bash_step(
+             "  id: s\n  background: true\n",
+-            "echo $$ > pid.new && mv pid.new pid\nexit 1",
++            &format!("{LEAVES_PID}\nexit 1"),
+         ),
+         // The cancel must come after the step has exited, not just started.
+-        bash_step(
+-            "",
+-            &format!(
+-                "{WAIT_FOR}wait_for pid\n\
+-                 while kill -0 \"$(cat pid)\" 2>/dev/null; do sleep 0.01; done"
+-            ),
+-        ),
++        bash_step("", &format!("{WAIT_FOR}{WAIT_FOR_EXIT}")),
+         String::from("- cancel: s\n"),
+     ]
+     .concat();
+diff --git a/crates/turboshard-setups/src/lib_tests/helpers/repository/scene_builder.rs b/crates/turboshard-setups/src/lib_tests/helpers/repository/scene_builder.rs
+index 48a85243..3c6947fa 100644
+--- a/crates/turboshard-setups/src/lib_tests/helpers/repository/scene_builder.rs
++++ b/crates/turboshard-setups/src/lib_tests/helpers/repository/scene_builder.rs
+@@ -123,12 +123,10 @@ impl<'r> SceneBuilder<'r> {
+             name: None,
+             debug: RunnerDebug::Off,
+         };
+-        let mut env = self.repo.runner_env();
+-        env.0.extend(self.env.0.clone());
+         let contexts = SetupContexts::new(
+             self.run.clone(),
+             runner,
+-            env,
++            self.repo.runner_env(),
+             serde_json::json!({"name": "test 1/1"}),
+             find_expression_helper(),
+         )
+@@ -139,6 +137,9 @@ impl<'r> SceneBuilder<'r> {
+             vars: self.vars.clone(),
+         })
+         .with_sink(LogSink::from(self.repo.log.clone()));
++        let own = self.env.0.clone().into_iter();
++        let contexts =
++            own.fold(contexts, |all, (name, to)| all.with_variable(name, to));
+         Ok(match &self.token {
+             Some(token) => contexts.with_token(token.clone()),
+             None => contexts,
+diff --git a/crates/turboshard-turbo/src/trace.rs b/crates/turboshard-turbo/src/trace.rs
+index 3405d7bc..aae736aa 100644
+--- a/crates/turboshard-turbo/src/trace.rs
++++ b/crates/turboshard-turbo/src/trace.rs
+@@ -50,7 +50,6 @@ mod links;
+ mod listings;
+ mod lock_document;
+ mod lock_edges;
+-mod lock_key;
+ mod log_hazards;
+ mod lookup;
+ mod matching;
+diff --git a/crates/turboshard-turbo/src/trace/link_check/link_check_tests.rs b/crates/turboshard-turbo/src/trace/link_check/link_check_tests.rs
+index 26e97e98..53e16ba5 100644
+--- a/crates/turboshard-turbo/src/trace/link_check/link_check_tests.rs
++++ b/crates/turboshard-turbo/src/trace/link_check/link_check_tests.rs
+@@ -64,6 +64,18 @@ fn a_link_must_be_what_the_lockfile_declares(
+     assert_eq!(found.is_ok(), answered);
+ }
+ 
++#[test]
++fn no_look_is_answered_without_a_lockfile() {
++    let lookup = LinkLookup {
++        base: LookupBase::Importer("app".to_owned()),
++        name: "a".to_owned(),
++    };
++    let looks = BTreeMap::from([(lookup, false)]);
++    let recorded = RecordedLinks::record_links(None, Path::new("/"), &looks);
++    assert!(recorded.links.is_empty());
++    assert_eq!(recorded.unanswered, ["app/node_modules/a"]);
++}
++
+ #[test]
+ fn a_hoisted_name_that_is_absent_is_answered() {
+     let dir = tempfile::tempdir().unwrap();
+diff --git a/crates/turboshard-turbo/src/trace/lock_key.rs b/crates/turboshard-turbo/src/trace/lock_key.rs
+deleted file mode 100644
+index e4a4ed56..00000000
+--- a/crates/turboshard-turbo/src/trace/lock_key.rs
++++ /dev/null
+@@ -1,30 +0,0 @@
+-//! Reads a package's name and version out of a lockfile key.
+-
+-/// A lockfile key without its leading slash and its peer suffix, such as
+-/// `react@18.2.0`, or `react/18.2.0_x@1` in the older form.
+-pub(super) struct LockKey<'a>(&'a str);
+-
+-impl<'a> LockKey<'a> {
+-    /// Drops the leading slash and everything from the first parenthesis.
+-    pub(super) fn strip_peers(key: &'a str) -> Self {
+-        let bare = key.strip_prefix('/').unwrap_or(key);
+-        Self(bare.split('(').next().unwrap_or(bare))
+-    }
+-
+-    /// Splits `react/18.2.0_x@1` into the name and the version before the
+-    /// peer suffix.
+-    pub(super) fn split_older_form(&self) -> Option<(&'a str, &'a str)> {
+-        let (name, version) = self.0.rsplit_once('/')?;
+-        let digit = version.starts_with(|ch: char| ch.is_ascii_digit());
+-        let plain = !name.chars().skip(1).any(|ch| ch == '@');
+-        (digit && plain).then_some(())?;
+-        Some((name, version.split('_').next()?))
+-    }
+-
+-    /// Splits `react@18.2.0` at the `@` that is not a scope's.
+-    pub(super) fn split_current_form(&self) -> Option<(&'a str, &'a str)> {
+-        let (at, _) =
+-            self.0.char_indices().skip(1).find(|(_, ch)| *ch == '@')?;
+-        Some((self.0.get(..at)?, self.0.get(at.saturating_add(1)..)?))
+-    }
+-}
+diff --git a/crates/turboshard-turbo/src/trace/resolution.rs b/crates/turboshard-turbo/src/trace/resolution.rs
+index 69e1332f..f9e5f72a 100644
+--- a/crates/turboshard-turbo/src/trace/resolution.rs
++++ b/crates/turboshard-turbo/src/trace/resolution.rs
+@@ -2,8 +2,6 @@
+ 
+ use bolero_generator::TypeGenerator;
+ 
+-use super::lock_key::LockKey;
+-
+ /// The directory that holds an installed package's files.
+ pub(super) const MODULES_DIRECTORY: &str = "node_modules";
+ /// The directory of pnpm's virtual store, inside `node_modules`.
+@@ -60,14 +58,11 @@ impl PackageResolution {
+     /// Reads the package from its key in a lockfile, such as
+     /// `react-dom@18.2.0(react@18.2.0)`.
+     pub(super) fn from_lock_key(key: &str) -> Option<Self> {
+-        let bare = LockKey::strip_peers(key);
+-        let (name, version) = bare
+-            .split_older_form()
+-            .or_else(|| bare.split_current_form())
+-            .filter(|(name, version)| {
+-                !name.is_empty() && !version.is_empty()
+-            })?;
+-        let suffix = key.split_once('(').map_or("", |(_, suffix)| suffix);
++        let (bare, suffix) = key.split_once('(').unwrap_or((key, ""));
++        // A scope's own `@` comes first.
++        let (at, _) = bare.char_indices().skip(1).find(|(_, ch)| *ch == '@')?;
++        let (name, version) = bare.split_at_checked(at)?;
++        let version = version.strip_prefix('@').filter(|v| !v.is_empty())?;
+         Some(Self {
+             name: name.to_owned(),
+             version: PackageVersion::with_patch(version, suffix),
+@@ -124,3 +119,6 @@ impl PackageResolution {
+             .then(|| PackageVersion::with_patch(version, suffix))
+     }
+ }
++
++#[cfg(test)]
++mod resolution_tests;
+diff --git a/crates/turboshard-turbo/src/trace/resolution/resolution_tests.rs b/crates/turboshard-turbo/src/trace/resolution/resolution_tests.rs
+new file mode 100644
+index 00000000..251cce66
+--- /dev/null
++++ b/crates/turboshard-turbo/src/trace/resolution/resolution_tests.rs
+@@ -0,0 +1,47 @@
++//! A package reads the same from its key in the lockfile and from pnpm's store.
++
++use rstest::rstest;
++
++use super::*;
++
++#[rstest]
++#[case::alone("react@18.2.0", "react@18.2.0", &["react"], "18.2.0")]
++#[case::with_a_peer(
++    "react-dom@18.2.0(react@18.2.0)",
++    "react-dom@18.2.0_react@18.2.0",
++    &["react-dom"],
++    "18.2.0"
++)]
++#[case::in_a_scope(
++    "@types/7zip@1.0.0",
++    "@types+7zip@1.0.0",
++    &["@types", "7zip"],
++    "1.0.0"
++)]
++#[case::patched(
++    "a@1.0.0(patch_hash=0123456789abcdef0123)(b@2.0.0)",
++    "a@1.0.0_patch_hash=0123456789abcdef0123_b@2.0.0",
++    &["a"],
++    "1.0.0_patch_hash=0123456789abcdef"
++)]
++fn a_package_reads_the_same_from_the_lockfile_and_the_store(
++    #[case] key: &str,
++    #[case] store: &str,
++    #[case] folders: &[&str],
++    #[case] version: &str,
++) {
++    let locked = PackageResolution::from_lock_key(key).unwrap();
++    assert_eq!(locked.name, folders.join("/"));
++    assert_eq!(locked.version.0, version);
++    let below = [&[PNPM_STORE, store, MODULES_DIRECTORY], folders].concat();
++    assert_eq!(PackageResolution::read_below_modules(&below), Some(locked));
++}
++
++#[rstest]
++#[case::a_version("1.0.0")]
++#[case::a_version_with_a_peer("1.0.0(vue@3.5.0)")]
++#[case::a_name("react@")]
++#[case::an_archive("https://codeload.github.com/some/tool/tar.gz/1f2e3d")]
++fn text_without_a_name_and_a_version_is_no_key(#[case] text: &str) {
++    assert_eq!(PackageResolution::from_lock_key(text), None);
++}
+diff --git a/crates/turboshard-turbo/src/trace/runner_manifest.rs b/crates/turboshard-turbo/src/trace/runner_manifest.rs
+index d5f192e7..b64ccd4b 100644
+--- a/crates/turboshard-turbo/src/trace/runner_manifest.rs
++++ b/crates/turboshard-turbo/src/trace/runner_manifest.rs
+@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
+ use serde_json::Value;
+ 
+ use super::blob::BlobId;
+-use super::probe::{AccessKind, FileStamp, Probe};
++use super::probe::FileStamp;
+ 
+ /// The manifest at the root of the repository.
+ pub(super) const ROOT_MANIFEST: &str = "package.json";
+@@ -76,14 +76,12 @@ impl RunnerRead {
+         path: &Path,
+         started: SystemTime,
+     ) -> Option<Self> {
+-        let probe = Probe::probe_path(path, AccessKind::Observe)
+-            .mark_changed_since(started);
++        let meta = std::fs::symlink_metadata(path).ok()?;
+         let text = std::fs::read_to_string(path).ok()?;
+-        let manifest = RunnerManifest::parse_manifest(&text)?;
+-        match probe {
+-            Probe::File(stamp) => Some(Self { stamp, manifest }),
+-            Probe::Directory(_) | Probe::Absent | Probe::Unknown => None,
+-        }
++        Some(Self {
++            stamp: FileStamp::stamp_metadata(&meta).mark_changed_since(started),
++            manifest: RunnerManifest::parse_manifest(&text)?,
++        })
+     }
+ }
+ 
+diff --git a/crates/turboshard/src/commands/plan/hooks/trace_hooks.rs b/crates/turboshard/src/commands/plan/hooks/trace_hooks.rs
+index 33696ca5..b9ba12d2 100644
+--- a/crates/turboshard/src/commands/plan/hooks/trace_hooks.rs
++++ b/crates/turboshard/src/commands/plan/hooks/trace_hooks.rs
+@@ -92,7 +92,7 @@ impl PlanHooks {
+     ) -> BTreeSet<TaskKey> {
+         let judging = TraceHooks::name_judging();
+         self.running.note_task_end(&judging, TaskEnd::Succeeded);
+-        let asked = self.traces.names.iter().map(|name| async move {
++        let answers = self.traces.names.iter().map(|name| async move {
+             self.read_unaffected(name, offered)
+                 .await
+                 .map_err(eyre::Report::new)
+@@ -102,12 +102,12 @@ impl PlanHooks {
+                 .unwrap_or_default()
+         });
+         let unaffected: BTreeSet<TaskKey> =
+-            join_all(asked).await.into_iter().flatten().collect();
++            join_all(answers).await.into_iter().flatten().collect();
++        let (settled, asked) = (unaffected.len(), offered.len());
+         tracing::info!(
+             target: PHASE_TARGET,
+-            "traces: the hooks say {} of {} changed tasks are unaffected",
+-            unaffected.len(),
+-            offered.len(),
++            "traces: the hooks say {settled} of {asked} changed tasks are \
++             unaffected",
+         );
+         unaffected
+     }
+diff --git a/crates/turboshard/src/commands/plan/plan_tests/helpers/plan_workspaces/case.rs b/crates/turboshard/src/commands/plan/plan_tests/helpers/plan_workspaces/case.rs
+index 367908dc..55d5e986 100644
+--- a/crates/turboshard/src/commands/plan/plan_tests/helpers/plan_workspaces/case.rs
++++ b/crates/turboshard/src/commands/plan/plan_tests/helpers/plan_workspaces/case.rs
+@@ -279,7 +279,7 @@ impl PlanCase {
+                     .into_owned(),
+                 log: String::from_utf8_lossy(&log).into_owned(),
+                 phases: trace,
+-                file: self.read_stored_plan(setup.run),
++                file: self.read_stored_plan(&environment),
+             })
+     }
+ 
+@@ -421,11 +421,17 @@ impl PlanCase {
+             .collect()
+     }
+ 
+-    /// Reads the plan that run `id` stored, or null when it stored none.
+-    fn read_stored_plan(&self, id: u64) -> Value {
++    /// Reads the plan that the run attempt of `environment` stored, or null
++    /// when it stored none.
++    fn read_stored_plan(&self, environment: &ProcessEnvironment) -> Value {
++        let run = &environment.guaranteed;
++        let key = RunKey {
++            attempt: run.run_attempt,
++            ..self.stored_key(run.run_id.0)
++        };
+         let stored = run_case_on_runtime(async {
+             let cache = self.stored_cache();
+-            cache.read_plan(&self.stored_key(id)).await.expect("read")
++            cache.read_plan(&key).await.expect("read")
+         })
+         .expect("a runtime");
+         stored.unwrap_or(Value::Null)
+diff --git a/crates/turboshard/src/commands/plan/plan_tests/trace_hooks.rs b/crates/turboshard/src/commands/plan/plan_tests/trace_hooks.rs
+index a9cb8b56..8696fe73 100644
+--- a/crates/turboshard/src/commands/plan/plan_tests/trace_hooks.rs
++++ b/crates/turboshard/src/commands/plan/plan_tests/trace_hooks.rs
+@@ -173,6 +173,15 @@ fn write_noting_hook(case: &PlanCase) -> PathBuf {
+     &[RECORDED],
+     (false, false)
+ )]
++#[case::the_last_attempts_plan_is_unreadable(
++    |case: &PlanCase| {
++        case.write(READ_FILE, "edited\n");
++        case.store_plan(RECORDED + 2, &json!("no plan"));
++    },
++    2,
++    &[RECORDED],
++    (false, false)
++)]
+ fn the_hook_starts_only_for_changes_that_no_run_has_tried(
+     #[case] arrange: fn(&PlanCase),
+     #[case] attempt: u32,
+@@ -198,6 +207,18 @@ fn the_hook_starts_only_for_changes_that_no_run_has_tried(
+     );
+ }
+ 
++#[test]
++fn a_list_that_cannot_be_written_starts_no_hook() {
++    let case = PlanCase::open(&SINGLE);
++    let note = write_noting_hook(&case);
++    record_run(&case);
++    let list = note.with_file_name("changed-tasks.json");
++    std::fs::create_dir(list).expect("put a directory in its place");
++    let outcome = plan_edited(&case);
++    assert_eq!(outcome.planned_ids(), BOTH);
++    assert_eq!(std::fs::read_to_string(note).expect("read the note"), "");
++}
++
+ #[test]
+ fn a_hook_with_the_plan_cannot_wait_for_one_after_the_traces() {
+     let case = PlanCase::open(&SINGLE);
