@@ -123,12 +123,10 @@ impl<'r> SceneBuilder<'r> {
             name: None,
             debug: RunnerDebug::Off,
         };
-        let mut env = self.repo.runner_env();
-        env.0.extend(self.env.0.clone());
         let contexts = SetupContexts::new(
             self.run.clone(),
             runner,
-            env,
+            self.repo.runner_env(),
             serde_json::json!({"name": "test 1/1"}),
             find_expression_helper(),
         )
@@ -139,6 +137,10 @@ impl<'r> SceneBuilder<'r> {
             vars: self.vars.clone(),
         })
         .with_sink(LogSink::from(self.repo.log.clone()));
+        let own = self.env.0.clone().into_iter();
+        let contexts = own.fold(contexts, |contexts, (name, value)| {
+            contexts.with_variable(name, value)
+        });
         Ok(match &self.token {
             Some(token) => contexts.with_token(token.clone()),
             None => contexts,

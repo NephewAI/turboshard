@@ -2,8 +2,6 @@
 
 use bolero_generator::TypeGenerator;
 
-use super::lock_key::LockKey;
-
 /// The directory that holds an installed package's files.
 pub(super) const MODULES_DIRECTORY: &str = "node_modules";
 /// The directory of pnpm's virtual store, inside `node_modules`.
@@ -60,14 +58,11 @@ impl PackageResolution {
     /// Reads the package from its key in a lockfile, such as
     /// `react-dom@18.2.0(react@18.2.0)`.
     pub(super) fn from_lock_key(key: &str) -> Option<Self> {
-        let bare = LockKey::strip_peers(key);
-        let (name, version) = bare
-            .split_older_form()
-            .or_else(|| bare.split_current_form())
-            .filter(|(name, version)| {
-                !name.is_empty() && !version.is_empty()
-            })?;
-        let suffix = key.split_once('(').map_or("", |(_, suffix)| suffix);
+        let (bare, suffix) = key.split_once('(').unwrap_or((key, ""));
+        // A scope's own `@` comes first.
+        let (at, _) = bare.char_indices().skip(1).find(|(_, ch)| *ch == '@')?;
+        let (name, version) = bare.split_at_checked(at)?;
+        let version = version.strip_prefix('@').filter(|v| !v.is_empty())?;
         Some(Self {
             name: name.to_owned(),
             version: PackageVersion::with_patch(version, suffix),
@@ -124,3 +119,6 @@ impl PackageResolution {
             .then(|| PackageVersion::with_patch(version, suffix))
     }
 }
+
+#[cfg(test)]
+mod resolution_tests;

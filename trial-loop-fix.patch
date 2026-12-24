@@ -1,0 +1,66 @@
+diff --git a/crates/turborepo-engine/src/execute.rs b/crates/turborepo-engine/src/execute.rs
+index 6019aa4..bcbd05f 100644
+--- a/crates/turborepo-engine/src/execute.rs
++++ b/crates/turborepo-engine/src/execute.rs
+@@ -273,6 +273,15 @@ struct Loop {
+     frontier: Frontier,
+ }
+ 
++impl Loop {
++    /// Drops the tasks that wait for a slot or a gate. The walker ends only
++    /// once every task it released has ended or is dropped.
++    fn drop_waiting(&mut self) {
++        self.ready.clear();
++        self.gating.clear();
++    }
++}
++
+ impl<T: TaskDefinitionInfo + Clone + Send + Sync + 'static> Engine<Built, T> {
+     /// [`Engine::execute`] with a scheduler: released tasks wait in a list
+     /// instead of racing for a semaphore, each free slot takes the one with
+@@ -315,11 +324,15 @@ impl<T: TaskDefinitionInfo + Clone + Send + Sync + 'static> Engine<Built, T> {
+                 // Every node the walker is about to release competes for the
+                 // free slots on priority, so take them all before choosing.
+                 while state.walking && !state.frontier.expected.is_empty() {
+-                    match nodes.recv().await {
+-                        Some((node_id, done)) => {
+-                            self.release(node_id, done, scheduler.as_ref(), &mut state);
+-                        }
+-                        None => state.walking = false,
++                    tokio::select! {
++                        node = nodes.recv() => match node {
++                            Some((node_id, done)) => {
++                                self.release(node_id, done, scheduler.as_ref(), &mut state);
++                            }
++                            None => state.walking = false,
++                        },
++                        // A stopped walker may never release the others.
++                        Ok(()) = stopped.changed() => break,
+                     }
+                 }
+             }
+@@ -327,6 +340,11 @@ impl<T: TaskDefinitionInfo + Clone + Send + Sync + 'static> Engine<Built, T> {
+             while let Some(Some(task)) = state.gating.next().now_or_never() {
+                 state.ready.push(task);
+             }
++            // On every turn, since the walker may have released a task just
++            // before it stopped.
++            if cancel_fired || *stopped.borrow() {
++                state.drop_waiting();
++            }
+             while !(cancel_fired || *stopped.borrow())
+                 && running.len() < slots
+                 && !state.ready.is_empty()
+@@ -373,11 +391,9 @@ impl<T: TaskDefinitionInfo + Clone + Send + Sync + 'static> Engine<Built, T> {
+                         .batching()
+                         .map_or(std::task::Poll::Pending, |batching| batching.poll_held(free_slots, cx))
+                 }), if holding => {}
+-                Ok(()) = stopped.changed(), if !state.gating.is_empty() => state.gating.clear(),
++                Ok(()) = stopped.changed(), if !state.gating.is_empty() => {}
+                 () = &mut cancelled, if !cancel_fired && (state.walking || !running.is_empty() || !state.gating.is_empty()) => {
+                     cancel_fired = true;
+-                    state.gating.clear();
+-                    state.ready.clear();
+                     walker
+                         .lock()
+                         .unwrap_or_else(|poisoned| poisoned.into_inner())

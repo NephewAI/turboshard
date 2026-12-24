@@ -50,7 +50,6 @@ mod links;
 mod listings;
 mod lock_document;
 mod lock_edges;
-mod lock_key;
 mod log_hazards;
 mod lookup;
 mod matching;
