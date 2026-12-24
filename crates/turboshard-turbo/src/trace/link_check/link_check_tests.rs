@@ -65,6 +65,18 @@ fn a_link_must_be_what_the_lockfile_declares(
 }
 
 #[test]
+fn no_look_is_answered_without_a_lockfile() {
+    let lookup = LinkLookup {
+        base: LookupBase::Importer("app".to_owned()),
+        name: "a".to_owned(),
+    };
+    let looks = BTreeMap::from([(lookup, false)]);
+    let recorded = RecordedLinks::record_links(None, Path::new("/"), &looks);
+    assert!(recorded.links.is_empty());
+    assert_eq!(recorded.unanswered, ["app/node_modules/a"]);
+}
+
+#[test]
 fn a_hoisted_name_that_is_absent_is_answered() {
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(dir.path().join(LOCKFILE), LOCKFILE_TEXT).unwrap();

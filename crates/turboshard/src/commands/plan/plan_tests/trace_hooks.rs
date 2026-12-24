@@ -173,6 +173,15 @@ fn write_noting_hook(case: &PlanCase) -> PathBuf {
     &[RECORDED],
     (false, false)
 )]
+#[case::the_last_attempts_plan_is_unreadable(
+    |case: &PlanCase| {
+        case.write(READ_FILE, "edited\n");
+        case.store_plan(RECORDED + 2, &json!("no plan"));
+    },
+    2,
+    &[RECORDED],
+    (false, false)
+)]
 fn the_hook_starts_only_for_changes_that_no_run_has_tried(
     #[case] arrange: fn(&PlanCase),
     #[case] attempt: u32,
@@ -196,6 +205,18 @@ fn the_hook_starts_only_for_changes_that_no_run_has_tried(
         "{}",
         outcome.phases
     );
+}
+
+#[test]
+fn a_list_that_cannot_be_written_starts_no_hook() {
+    let case = PlanCase::open(&SINGLE);
+    let note = write_noting_hook(&case);
+    record_run(&case);
+    let list = note.with_file_name("changed-tasks.json");
+    std::fs::create_dir(list).expect("put a directory in its place");
+    let outcome = plan_edited(&case);
+    assert_eq!(outcome.planned_ids(), BOTH);
+    assert_eq!(std::fs::read_to_string(note).expect("read the note"), "");
 }
 
 #[test]

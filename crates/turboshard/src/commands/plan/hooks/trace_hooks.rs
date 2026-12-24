@@ -92,7 +92,7 @@ impl PlanHooks {
     ) -> BTreeSet<TaskKey> {
         let judging = TraceHooks::name_judging();
         self.running.note_task_end(&judging, TaskEnd::Succeeded);
-        let asked = self.traces.names.iter().map(|name| async move {
+        let answers = self.traces.names.iter().map(|name| async move {
             self.read_unaffected(name, offered)
                 .await
                 .map_err(eyre::Report::new)
@@ -102,12 +102,12 @@ impl PlanHooks {
                 .unwrap_or_default()
         });
         let unaffected: BTreeSet<TaskKey> =
-            join_all(asked).await.into_iter().flatten().collect();
+            join_all(answers).await.into_iter().flatten().collect();
+        let (settled, asked) = (unaffected.len(), offered.len());
         tracing::info!(
             target: PHASE_TARGET,
-            "traces: the hooks say {} of {} changed tasks are unaffected",
-            unaffected.len(),
-            offered.len(),
+            "traces: the hooks say {settled} of {asked} changed tasks are \
+             unaffected",
         );
         unaffected
     }
