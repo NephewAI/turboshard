@@ -64,6 +64,7 @@ impl TraceSettings {
             task: task.clone(),
             task_hash: None,
             weak_key: None,
+            portable_key: None,
             run: self.run,
             attempt: self.attempt,
             shard: self.shard.clone(),

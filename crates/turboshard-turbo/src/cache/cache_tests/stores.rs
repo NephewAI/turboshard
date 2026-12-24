@@ -100,6 +100,8 @@ fn build_trace(run: RunId) -> Trace {
     let basis = TaskBasis {
         definition: ShortHash::from("abcd1234"),
         global_inputs: ShortHash::from("g"),
+        global: ShortHash::from("g"),
+        external: None,
         env: std::collections::BTreeMap::new(),
     };
     Trace {
@@ -108,6 +110,7 @@ fn build_trace(run: RunId) -> Trace {
             task: "app#check".parse::<TaskKey>().unwrap(),
             task_hash: None,
             weak_key: Some(WeakKey::derive_weak_key(&basis)),
+            portable_key: None,
             run,
             attempt: RunAttempt(1),
             shard: ShardName::from("linux-1"),

@@ -149,23 +149,32 @@ fn link_odd(version: &str) -> LinkRead {
     }
 }
 
-/// A trace of the task that read `src/a.ts` as `source` and loaded `is-odd`.
-fn record_trace(source: &str, run: u64, definition: &str, hash: &str) -> Trace {
+/// The identity of the task in run `run`, defined as `definition` and hashed as
+/// `hash`.
+fn build_identity(run: u64, definition: &str, hash: &str) -> TraceIdentity {
     let basis = TaskBasis {
         definition: ShortHash::from(definition),
         global_inputs: ShortHash::from("g"),
+        global: ShortHash::from("g"),
+        external: None,
         env: BTreeMap::new(),
     };
+    TraceIdentity {
+        task: key(),
+        task_hash: Some(TaskHash::from(hash)),
+        weak_key: Some(WeakKey::derive_weak_key(&basis)),
+        portable_key: None,
+        run: RunId(run),
+        attempt: RunAttempt(1),
+        shard: ShardName::from("s"),
+    }
+}
+
+/// A trace of the task that read `src/a.ts` as `source` and loaded `is-odd`.
+fn record_trace(source: &str, run: u64, definition: &str, hash: &str) -> Trace {
     Trace {
         version: TraceVersion::Four,
-        identity: TraceIdentity {
-            task: key(),
-            task_hash: Some(TaskHash::from(hash)),
-            weak_key: Some(WeakKey::derive_weak_key(&basis)),
-            run: RunId(run),
-            attempt: RunAttempt(1),
-            shard: ShardName::from("s"),
-        },
+        identity: build_identity(run, definition, hash),
         paths: vec!["apps/web/src/a.ts".to_owned()],
         reads: vec![FileRead(
             PathIndex::at_position(0),

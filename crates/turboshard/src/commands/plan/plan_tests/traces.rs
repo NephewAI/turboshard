@@ -32,6 +32,7 @@ fn record_trace(case: &PlanCase, task: &Value) -> Trace {
             task: id.parse::<TaskKey>().expect("a task key"),
             task_hash: None,
             weak_key: Some(WeakKey::derive_weak_key(&basis)),
+            portable_key: None,
             run: RunId(RECORDED),
             attempt: RunAttempt(1),
             shard: ShardName::from("shard"),

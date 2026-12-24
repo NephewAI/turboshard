@@ -38,6 +38,7 @@ fn build_trace() -> Trace {
             task: "app#test".parse::<TaskKey>().unwrap(),
             task_hash: None,
             weak_key: None,
+            portable_key: None,
             run: RunId(1),
             attempt: RunAttempt(1),
             shard: ShardName::from("s"),

@@ -31,6 +31,7 @@ fn build_identity() -> TraceIdentity {
         task: "app#check".parse::<TaskKey>().unwrap(),
         task_hash: None,
         weak_key: None,
+        portable_key: None,
         run: RunId(1),
         attempt: RunAttempt(1),
         shard: ShardName::from("s"),
@@ -164,6 +165,8 @@ fn a_task_the_summary_does_not_key_is_marked_unkeyed_and_one_it_keys_is_not() {
     let basis = TaskBasis {
         definition: ShortHash::from("abcd1234"),
         global_inputs: ShortHash::from("g"),
+        global: ShortHash::from("g"),
+        external: None,
         env: std::collections::BTreeMap::new(),
     };
     let keyed = recorded.clone().complete_identity(None, Some(&basis));
@@ -171,6 +174,10 @@ fn a_task_the_summary_does_not_key_is_marked_unkeyed_and_one_it_keys_is_not() {
     assert_eq!(
         keyed.trace.identity.weak_key,
         Some(WeakKey::derive_weak_key(&basis))
+    );
+    assert_eq!(
+        keyed.trace.identity.portable_key,
+        Some(WeakKey::derive_portable_key(&basis))
     );
     let unkeyed = recorded.complete_identity(None, None);
     assert_eq!(unkeyed.hazards, vec![Hazard::Unkeyed]);

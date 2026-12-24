@@ -11,6 +11,8 @@ fn build_basis(definition: &str) -> TaskBasis {
     TaskBasis {
         definition: ShortHash::from(definition),
         global_inputs: ShortHash::from("g"),
+        global: ShortHash::from("g"),
+        external: None,
         env: BTreeMap::new(),
     }
 }
@@ -36,6 +38,31 @@ fn a_weak_key_tells_apart_definitions() {
             let moved = format!("{definition}{other}x");
             assert_ne!(base, WeakKey::derive_weak_key(&build_basis(&moved)));
         });
+}
+
+#[test]
+fn a_portable_key_tells_apart_the_installed_dependencies() {
+    check!().with_type::<(String, String, String)>().for_each(
+        |(root, package, other)| {
+            let basis = TaskBasis {
+                global: ShortHash::from(root.as_str()),
+                external: Some(ShortHash::from(package.as_str())),
+                ..build_basis("d")
+            };
+            let moved_package = TaskBasis {
+                external: Some(ShortHash(format!("{package}{other}x"))),
+                ..basis.clone()
+            };
+            let moved_root = TaskBasis {
+                global: ShortHash(format!("{root}{other}x")),
+                ..basis.clone()
+            };
+            let key = WeakKey::derive_portable_key(&basis);
+            assert_ne!(key, WeakKey::derive_weak_key(&basis));
+            assert_ne!(key, WeakKey::derive_portable_key(&moved_package));
+            assert_ne!(key, WeakKey::derive_portable_key(&moved_root));
+        },
+    );
 }
 
 #[test]

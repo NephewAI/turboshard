@@ -13,6 +13,7 @@ fn build_trace(links: Vec<LinkRead>) -> Trace {
         task: "a#b".parse().unwrap(),
         task_hash: None,
         weak_key: None,
+        portable_key: None,
         run: turboshard_plan::RunId(1),
         attempt: turboshard_plan::RunAttempt(1),
         shard: "s".into(),

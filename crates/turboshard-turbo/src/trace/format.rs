@@ -87,6 +87,11 @@ pub struct TraceIdentity {
     /// The key that groups the traces of the same command; `None` when turbo
     /// recorded no definition hash for the task.
     pub weak_key: Option<WeakKey>,
+    /// The key that groups the traces of the same command with the same
+    /// installed dependencies on any architecture; `None` when there is no
+    /// weak key either.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub portable_key: Option<WeakKey>,
     /// The workflow run that recorded the trace.
     pub run: RunId,
     /// The attempt of that run.

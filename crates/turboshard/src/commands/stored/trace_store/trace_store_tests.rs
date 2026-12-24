@@ -98,6 +98,8 @@ fn build_trace(run: u64, keyed: bool) -> Trace {
     let basis = TaskBasis {
         definition: ShortHash::from("abcd1234"),
         global_inputs: ShortHash::from("g"),
+        global: ShortHash::from("g"),
+        external: None,
         env: BTreeMap::new(),
     };
     Trace {
@@ -106,6 +108,7 @@ fn build_trace(run: u64, keyed: bool) -> Trace {
             task: "app#check".parse::<TaskKey>().unwrap(),
             task_hash: None,
             weak_key: keyed.then(|| WeakKey::derive_weak_key(&basis)),
+            portable_key: None,
             run: RunId(run),
             attempt: RunAttempt(1),
             shard: ShardName::from("linux-1"),

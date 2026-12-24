@@ -20,9 +20,10 @@ const RECORDER_VERSION: &str = "3";
 /// What decides whether two runs of a task execute the same thing: the hash of
 /// its resolved definition, which turbo folds its command, outputs, arguments
 /// and environment settings into, the hash of the global inputs, and the hash
-/// of the value of each variable the task hashes. The plan job and a shard
-/// both read it from turbo's task
-/// hash parts, shortened the same way.
+/// of the value of each variable the task hashes. The hashes of the installed
+/// dependencies tell whether another architecture installs the same. The plan
+/// job and a shard both read them from turbo's task hash parts, shortened the
+/// same way.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TaskBasis {
     /// The shortened hash of the task's resolved definition.
@@ -30,6 +31,11 @@ pub struct TaskBasis {
     /// The shortened hash of what every task takes from the root: the global
     /// dependency files, the global environment values and the engines.
     pub global_inputs: ShortHash,
+    /// The shortened global hash, which holds the root's dependencies too.
+    pub global: ShortHash,
+    /// The shortened hash of the package's external dependencies, or `None`
+    /// when turbo has none, as in a single-package repository.
+    pub external: Option<ShortHash>,
     /// The shortened hash of each hashed variable's value.
     pub env: BTreeMap<EnvVar, ShortHash>,
 }
@@ -43,6 +49,8 @@ impl TaskBasis {
         Self {
             definition: parts.definition.clone(),
             global_inputs: parts.global_inputs.clone(),
+            global: parts.global.clone(),
+            external: parts.external.clone(),
             env: parts.env.clone(),
         }
     }
@@ -51,10 +59,10 @@ impl TaskBasis {
 /// # Weak Trace Key
 ///
 /// Groups the traces of one task that ran under the same resolved definition
-/// and values of hashed variables,
-/// with the same turboshard and recorder, on the same operating system and
-/// architecture. A trace is a candidate for a later run only when
-/// the weak keys agree.
+/// and values of hashed variables, with the same turboshard and recorder, on
+/// the same operating system. The traces also share the architecture or, under
+/// a portable key, the installed dependencies. A trace is a candidate for a
+/// later run only when a key of the one agrees with the other's.
 #[derive(
     Debug,
     Clone,
@@ -79,22 +87,38 @@ impl WeakKey {
     /// operating system and the architecture.
     #[must_use]
     pub fn derive_weak_key(basis: &TaskBasis) -> Self {
+        let machine = std::env::consts::ARCH;
+        Self::hash_basis(basis, ["trace-weak", &basis.global_inputs.0, machine])
+    }
+
+    /// # Derive Portable Key
+    ///
+    /// Hashes the basis as a weak key does, but with the installed dependencies
+    /// in place of the architecture. A lockfile can change what only another
+    /// architecture installs, which a trace does not show, so a trace from one
+    /// stands for the other only while the whole of these stays the same.
+    #[must_use]
+    pub fn derive_portable_key(basis: &TaskBasis) -> Self {
+        let external = basis.external.as_ref().map_or("", |hash| &hash.0);
+        Self::hash_basis(basis, ["trace-portable", &basis.global.0, external])
+    }
+
+    /// Hashes what both keys hold with the parts of one of them.
+    fn hash_basis(basis: &TaskBasis, own: [&str; 3]) -> Self {
         let env: Vec<String> = basis
             .env
             .iter()
             .map(|(name, hash)| format!("{name}={}", hash.0))
             .collect();
         let fixed = [
-            "trace-weak",
             &basis.definition.0,
-            &basis.global_inputs.0,
             env!("CARGO_PKG_VERSION"),
             RECORDER_VERSION,
             std::env::consts::OS,
-            std::env::consts::ARCH,
         ];
-        let parts: Vec<&str> = fixed
+        let parts: Vec<&str> = own
             .into_iter()
+            .chain(fixed)
             .chain(env.iter().map(String::as_str))
             .collect();
         Self(hash_parts(&parts))

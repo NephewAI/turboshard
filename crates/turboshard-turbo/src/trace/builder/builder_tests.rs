@@ -22,6 +22,19 @@ fn a_path_interned_twice_has_one_index_and_reads_back() {
     });
 }
 
+/// The identity of some task.
+fn build_identity() -> TraceIdentity {
+    TraceIdentity {
+        task: "a#b".parse().unwrap(),
+        task_hash: None,
+        weak_key: None,
+        portable_key: None,
+        run: turboshard_plan::RunId(1),
+        attempt: turboshard_plan::RunAttempt(1),
+        shard: "s".into(),
+    }
+}
+
 #[test]
 fn a_built_trace_holds_each_logged_path_once_and_finds_it() {
     check!().with_type::<(Vec<String>, Vec<String>)>().for_each(
@@ -31,15 +44,7 @@ fn a_built_trace_holds_each_logged_path_once_and_finds_it() {
                 executables: programs.iter().cloned().collect(),
                 ..AccessLog::default()
             };
-            let identity = TraceIdentity {
-                task: "a#b".parse().unwrap(),
-                task_hash: None,
-                weak_key: None,
-                run: turboshard_plan::RunId(1),
-                attempt: turboshard_plan::RunAttempt(1),
-                shard: "s".into(),
-            };
-            let trace = TraceBuilder::new(identity).build_trace(
+            let trace = TraceBuilder::new(build_identity()).build_trace(
                 &log,
                 Vec::new(),
                 &TraceExtras::default(),

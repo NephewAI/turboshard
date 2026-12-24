@@ -26,6 +26,7 @@ fn build_trace(name: &str, run: u64) -> Trace {
             task: key(name),
             task_hash: None,
             weak_key: None,
+            portable_key: None,
             run: RunId(run),
             attempt: RunAttempt(1),
             shard: ShardName::from("s"),

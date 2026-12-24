@@ -92,8 +92,8 @@ impl RecordedTrace {
     /// # Complete Trace Identity
     ///
     /// Adds what turbo's hashing says of the task: its hash, and from its
-    /// definition the weak key. A task with no definition hash is marked
-    /// unkeyed, which makes it not uploadable.
+    /// definition the weak and the portable key. A task with no definition hash
+    /// is marked unkeyed, which makes it not uploadable.
     #[must_use]
     pub fn complete_identity(
         mut self,
@@ -102,6 +102,8 @@ impl RecordedTrace {
     ) -> Self {
         self.trace.identity.task_hash = task_hash;
         self.trace.identity.weak_key = basis.map(WeakKey::derive_weak_key);
+        self.trace.identity.portable_key =
+            basis.map(WeakKey::derive_portable_key);
         if basis.is_none() {
             self.hazards.push(Hazard::Unkeyed);
         }

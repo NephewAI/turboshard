@@ -13,11 +13,26 @@ struct Want {
     /// The weak key a trace must have been recorded under, or `None` for a
     /// task without hash parts, which no trace can stand for.
     weak: Option<WeakKey>,
+    /// The key that stands in for the weak one when another architecture
+    /// recorded the trace.
+    portable: Option<WeakKey>,
     /// Whether the task missed turbo's cache, which needs every candidate; a
     /// task that hit needs only the trace recorded at its hash.
     missed: bool,
     /// The task's hash.
     hash: Option<TaskHash>,
+}
+
+impl Want {
+    /// Whether a trace of `identity` ran the same command, on this architecture
+    /// or with the same installed dependencies on another.
+    fn accepts_identity(&self, identity: &TraceIdentity) -> bool {
+        let is_same = |own: &Option<WeakKey>, other: &Option<WeakKey>| {
+            own.is_some() && own == other
+        };
+        is_same(&self.weak, &identity.weak_key)
+            || is_same(&self.portable, &identity.portable_key)
+    }
 }
 
 /// What the plan does with one stored trace.
@@ -51,11 +66,11 @@ impl TraceWanted {
                 .iter()
                 .filter(|(_, task)| task.cacheable == CachePolicy::Cached)
                 .map(|(key, task)| {
-                    let weak = task.parts.as_ref().map(|parts| {
-                        WeakKey::derive_weak_key(&TaskBasis::from_parts(parts))
-                    });
+                    let basis = task.parts.as_ref().map(TaskBasis::from_parts);
+                    let basis = basis.as_ref();
                     let want = Want {
-                        weak,
+                        weak: basis.map(WeakKey::derive_weak_key),
+                        portable: basis.map(WeakKey::derive_portable_key),
                         missed: missed.contains(key),
                         hash: task.hash.clone(),
                     };
@@ -69,9 +84,7 @@ impl TraceWanted {
     pub(super) fn classify(&self, identity: &TraceIdentity) -> Need {
         self.0
             .get(&identity.task)
-            .filter(|want| {
-                want.weak.is_some() && identity.weak_key == want.weak
-            })
+            .filter(|want| want.accepts_identity(identity))
             .map_or(Need::Nothing, |want| {
                 if want.missed {
                     Need::Judged

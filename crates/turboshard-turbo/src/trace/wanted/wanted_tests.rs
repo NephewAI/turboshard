@@ -22,6 +22,8 @@ fn weak(definition: &str) -> WeakKey {
     WeakKey::derive_weak_key(&TaskBasis {
         definition: ShortHash::from(definition),
         global_inputs: ShortHash::from("g"),
+        global: ShortHash::from("g"),
+        external: None,
         env: std::collections::BTreeMap::new(),
     })
 }
@@ -68,6 +70,7 @@ fn build_stored(
             task: task.parse().unwrap(),
             task_hash: hash.map(TaskHash::from),
             weak_key: Some(weak(definition)),
+            portable_key: None,
             run: RunId(run),
             attempt: RunAttempt(1),
             shard: ShardName::from("s"),
@@ -166,4 +169,38 @@ fn nothing_wanted_needs_nothing() {
         TraceWanted::default().classify(offered.identity()),
         Need::Nothing
     );
+}
+
+/// The hash parts of a task defined as `d1` whose package installs
+/// `installed`.
+fn list_parts(installed: &str) -> TaskHashParts {
+    TaskHashParts {
+        global: ShortHash::from("g"),
+        global_inputs: ShortHash::from("g"),
+        external: Some(ShortHash::from(installed)),
+        definition: ShortHash::from("d1"),
+        env: BTreeMap::new(),
+    }
+}
+
+#[rstest]
+#[case::that_installed_the_same(Some("e"), Need::Judged)]
+#[case::that_installed_something_else(Some("f"), Need::Nothing)]
+#[case::that_did_not_say_what_it_installed(None, Need::Nothing)]
+fn a_trace_counts_from_another_architecture(
+    #[case] installed: Option<&str>,
+    #[case] wanted: Need,
+) {
+    let task = TurboTask {
+        parts: Some(list_parts("e")),
+        ..build_task(Some("h"), None, CachePolicy::Cached)
+    };
+    let stored = build_stored("app#check", 8, Some("old"), "elsewhere");
+    let mut trace = stored.decode_stored().unwrap();
+    trace.identity.portable_key = installed.map(|installed| {
+        let basis = TaskBasis::from_parts(&list_parts(installed));
+        WeakKey::derive_portable_key(&basis)
+    });
+    let stored = StoredTrace::store_trace(&trace).unwrap();
+    assert_eq!(classify_offered(task, true, &stored), wanted);
 }
