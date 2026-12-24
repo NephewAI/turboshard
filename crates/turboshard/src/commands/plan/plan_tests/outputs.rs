@@ -82,6 +82,18 @@ fn plan_json_holds_the_plan_and_nothing_of_the_run() {
 }
 
 #[test]
+fn the_log_lists_every_planned_task_in_a_group() {
+    let outcome = PlanCase::open(&SINGLE).plan(&PlanSetup::for_run(8));
+    let group = outcome.log.split_once("::group::").expect("a group").1;
+    let list = group.split_once("\n::endgroup::").expect("its end").0;
+    insta::assert_snapshot!(list, @r"
+    2 planned tasks
+       10 s  c0-p0#build
+       10 s  c0-p0#test
+    ");
+}
+
+#[test]
 fn each_phase_of_a_plan_logs_how_long_it_took() {
     let case = PlanCase::open(&SINGLE);
     case.plan(&PlanSetup::for_run(4001));

@@ -2,6 +2,7 @@
 //! and warnings.
 
 mod action_outputs;
+mod planned_list;
 mod step_summary;
 
 use std::io::Write;
@@ -31,14 +32,15 @@ pub(super) struct PlanReport<'a> {
 }
 
 impl PlanReport<'_> {
-    /// Logs the requested explanations, warns about each plan note, then writes
-    /// the action outputs and step summary.
+    /// Logs the requested explanations and the planned tasks, warns about each
+    /// plan note, then writes the action outputs and step summary.
     pub(super) fn log_and_write_outputs<L: Write, F: Write>(
         &self,
         protocol: &mut RunnerProtocol<L, F>,
         log: &mut impl Write,
     ) -> eyre::Result<()> {
         self.log_explanations(log);
+        self.log_planned_tasks(log);
         self.plan
             .notes
             .iter()
