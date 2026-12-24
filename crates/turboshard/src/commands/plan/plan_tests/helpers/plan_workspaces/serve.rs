@@ -165,6 +165,16 @@ impl PlanCase {
         });
     }
 
+    /// Serves the pull request numbered `number`, which wants to merge
+    /// `branch`.
+    pub(crate) fn serve_pull(&self, number: u64, branch: &str) {
+        let path = format!("/repos/{}/repo/pulls/{number}", self.owner_name());
+        let body = json!({"number": number, "head": {"ref": branch}});
+        MockGithub::serve_route(Method::GET, &path, |_, then| {
+            then.status(200).body(body.to_string());
+        });
+    }
+
     /// Serves one run by its number.
     pub(crate) fn serve_run(&self, id: u64) {
         let path =

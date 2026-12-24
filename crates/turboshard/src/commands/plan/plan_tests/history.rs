@@ -129,6 +129,11 @@ const MAIN_RUN: u64 = 3200;
 const QUEUE_RUN: u64 = 3300;
 const BASE_RUN: u64 = 3400;
 
+/// The event of the merge queue entry of pull request 12.
+const QUEUE_EVENT: &str = r#"{"merge_group": {
+    "head_ref": "refs/heads/gh-readonly-queue/main/pr-12-d84d1c4d"
+}}"#;
+
 /// The `GITHUB_REF_NAME` that a case's steps run on.
 const OWN_BRANCH: &str = "7/merge";
 
@@ -194,6 +199,32 @@ const OWN_BRANCH: &str = "7/merge";
     },
     BASE_RUN,
     "the base branch's run 3400"
+)]
+#[case::a_queue_entry_looks_up_the_branch_of_its_pull_request(
+    |case: &PlanCase, setup: PlanSetup| {
+        let path = case.write_temp("event.json", QUEUE_EVENT);
+        case.serve_pull(12, "feature");
+        case.serve_listing("pull_request", Some("feature"), &[BRANCH_RUN]);
+        case.serve_listing("push", Some("main"), &[MAIN_RUN]);
+        case.serve_listing("merge_group", None, &[QUEUE_RUN]);
+        setup
+            .with_variable("GITHUB_EVENT_NAME", "merge_group")
+            .with_variable("GITHUB_EVENT_PATH", &path.display().to_string())
+    },
+    BRANCH_RUN,
+    "this branch's run 3100"
+)]
+#[case::a_queue_entry_whose_pull_request_cannot_be_read(
+    |case: &PlanCase, setup: PlanSetup| {
+        let path = case.write_temp("event.json", QUEUE_EVENT);
+        case.serve_listing("push", Some("main"), &[]);
+        case.serve_listing("merge_group", None, &[QUEUE_RUN]);
+        setup
+            .with_variable("GITHUB_EVENT_NAME", "merge_group")
+            .with_variable("GITHUB_EVENT_PATH", &path.display().to_string())
+    },
+    QUEUE_RUN,
+    "a merge queue run 3300"
 )]
 #[case::a_push_leaves_out_the_base_branch(
     |case: &PlanCase, setup: PlanSetup| {

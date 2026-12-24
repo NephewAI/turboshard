@@ -13,6 +13,7 @@ pub mod fleet;
 mod github_error;
 mod model;
 mod paging;
+mod pulls;
 mod queued;
 pub mod recent;
 mod runners;
@@ -25,7 +26,7 @@ mod wire;
 mod github_tests;
 
 pub use github_error::GitHubError;
-pub use model::{NewestRuns, RunQuery, WorkflowRun};
+pub use model::{NewestRuns, PullNumber, RunQuery, WorkflowRun};
 
 /// # GitHub REST Client
 ///

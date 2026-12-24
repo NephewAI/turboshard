@@ -128,13 +128,13 @@ fn finished_run(case: MockGithub, id: u64, updated: i64, attempt: u8) -> Value {
     &[pushed(10, 1), queued(30, 1), own(20, 2), pushed(25, 3), own(5, 1)],
     true,
     0,
-    &[(3, 2), (5, 1), (4, 3), (1, 1), (2, 1)]
+    &[(3, 2), (4, 3), (2, 1), (5, 1), (1, 1)]
 )]
 #[case::ties_go_to_the_higher_run_id(
     &[own(7, 1), own(7, 2), pushed(7, 1)],
     true,
     0,
-    &[(2, 2), (1, 1), (3, 1)]
+    &[(2, 2), (3, 1), (1, 1)]
 )]
 #[case::the_current_run_is_left_out(
     &[own(1, 1), own(2, 1), pushed(3, 1)],
@@ -152,7 +152,7 @@ fn finished_run(case: MockGithub, id: u64, updated: i64, attempt: u8) -> Value {
     &[own(1, 1), own(2, 1), own(3, 1), own(4, 1), queued(5, 1)],
     true,
     0,
-    &[(3, 1), (2, 1), (1, 1), (5, 1)]
+    &[(3, 1), (5, 1), (2, 1), (1, 1)]
 )]
 #[case::only_the_merge_queue(
     &[queued(3, 1), queued(1, 2)],
@@ -162,7 +162,7 @@ fn finished_run(case: MockGithub, id: u64, updated: i64, attempt: u8) -> Value {
 )]
 #[case::no_runs(&[], true, 0, &[])]
 #[tokio::test(flavor = "multi_thread")]
-async fn the_runs_come_tier_by_tier_each_tier_newest_first(
+async fn the_newest_run_of_every_tier_comes_before_the_second_newest(
     #[case] runs: &[Listed],
     #[case] asks_own: bool,
     #[case] current: u64,
@@ -197,10 +197,10 @@ async fn the_runs_come_tier_by_tier_each_tier_newest_first(
 }
 
 #[rstest]
-#[case::all_serve(SERVES, SERVES, SERVES, Ok(vec![2, 1, 4, 3, 6, 5]))]
-#[case::the_own_branch_fails(FAILS, SERVES, SERVES, Ok(vec![4, 3, 6, 5]))]
-#[case::the_pushes_fail(SERVES, FAILS, SERVES, Ok(vec![2, 1, 6, 5]))]
-#[case::the_queue_fails(SERVES, SERVES, FAILS, Ok(vec![2, 1, 4, 3]))]
+#[case::all_serve(SERVES, SERVES, SERVES, Ok(vec![2, 4, 6, 1, 3, 5]))]
+#[case::the_own_branch_fails(FAILS, SERVES, SERVES, Ok(vec![4, 6, 3, 5]))]
+#[case::the_pushes_fail(SERVES, FAILS, SERVES, Ok(vec![2, 6, 1, 5]))]
+#[case::the_queue_fails(SERVES, SERVES, FAILS, Ok(vec![2, 4, 1, 3]))]
 #[case::all_fail(
     FAILS,
     FAILS,

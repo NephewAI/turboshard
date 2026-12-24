@@ -52,6 +52,21 @@ pub(super) struct WireGroups {
     pub(super) runner_groups: Vec<WireGroup>,
 }
 
+/// The branch that a pull request wants to merge.
+#[derive(Debug, Deserialize)]
+pub(super) struct WireHead {
+    /// The branch's name.
+    #[serde(rename = "ref")]
+    pub(super) branch: String,
+}
+
+/// A pull request, with only the branch it wants to merge.
+#[derive(Debug, Deserialize)]
+pub(super) struct WirePull {
+    /// The branch.
+    pub(super) head: WireHead,
+}
+
 /// The repository that a run's code came from.
 #[derive(Debug, Deserialize)]
 pub(super) struct HeadRepository {
