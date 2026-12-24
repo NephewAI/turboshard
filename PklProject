@@ -1,0 +1,10 @@
+amends "pkl:Project"
+
+package {
+  name = "turboshard"
+  baseUri = "package://github.com/NephewAI/turboshard"
+  version = "0.2.0"
+  packageZipUrl = "https://github.com/NephewAI/turboshard/releases/download/v\(version)/turboshard-pkl-\(version).zip"
+  description = "Write turboshard's config in Pkl, checked as you write it"
+  license = "MIT"
+}
