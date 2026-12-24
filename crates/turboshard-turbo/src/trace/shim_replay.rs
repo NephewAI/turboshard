@@ -129,7 +129,7 @@ impl ShimReplay<'_> {
         path: &str,
     ) {
         let probe = if log.wants_probe(&class, kind) {
-            Probe::probe_path(Path::new(path), kind.is_listing())
+            Probe::probe_path(Path::new(path), kind)
         } else {
             Probe::Unknown
         };

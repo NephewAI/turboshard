@@ -11,7 +11,7 @@ mod written_workspace;
 pub(crate) use batch_case::{BatchCase, CaseSpec};
 pub(crate) use bin_installs::{Tail, Tool};
 pub(crate) use captured_logs::{capture_logs, read_log_lines};
-pub(crate) use git_clone::{GitClone, commit_all};
+pub(crate) use git_clone::{GitClone, commit_all, run_git};
 pub(crate) use shard_runs::{
     NoSetups, RecordingSetups, ScriptedSetups, build_hashed_entry,
     build_quiet_signals, build_timed_entry, run_quietly,

@@ -7,6 +7,8 @@ use std::time::{Duration, SystemTime};
 
 use bolero_generator::TypeGenerator;
 
+use super::searched_names::SearchedNames;
+
 /// How a call touches its path.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 pub(crate) enum AccessKind {
@@ -80,7 +82,7 @@ impl FileStamp {
 pub(crate) enum Probe {
     /// A file, or a link, with this stamp.
     File(FileStamp),
-    /// A directory, with its names when the call lists it.
+    /// A directory, with the names that count when the call lists it.
     Directory(Option<Vec<String>>),
     /// Nothing is there.
     Absent,
@@ -98,12 +100,13 @@ impl Probe {
         }
     }
 
-    /// Probes what lies at `path`; with `listing`, lists a directory it finds.
-    pub(crate) fn probe_path(path: &Path, listing: bool) -> Self {
+    /// Probes what lies at `path` for a call of `kind`, which may list a
+    /// directory it finds.
+    pub(crate) fn probe_path(path: &Path, kind: AccessKind) -> Self {
         match std::fs::symlink_metadata(path) {
-            Ok(meta) if meta.is_dir() => Self::Directory(
-                listing.then(|| Self::list_names(path)).flatten(),
-            ),
+            Ok(meta) if meta.is_dir() => {
+                Self::Directory(Self::list_counted(path, kind))
+            }
             Ok(meta) if meta.is_file() || meta.file_type().is_symlink() => {
                 Self::File(FileStamp::stamp_metadata(&meta))
             }
@@ -111,6 +114,22 @@ impl Probe {
                 Self::Absent
             }
             Ok(_) | Err(_) => Self::Unknown,
+        }
+    }
+
+    /// Lists the names in a directory that count for a call of `kind`, or
+    /// gives `None` when it lists none or the directory cannot be read.
+    pub(crate) fn list_counted(
+        directory: &Path,
+        kind: AccessKind,
+    ) -> Option<Vec<String>> {
+        match kind {
+            AccessKind::List => Self::list_names(directory),
+            AccessKind::LookUp => SearchedNames::list_present(directory),
+            AccessKind::Observe
+            | AccessKind::Write
+            | AccessKind::ListTracked
+            | AccessKind::Execute => None,
         }
     }
 

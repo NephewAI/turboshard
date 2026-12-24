@@ -3,7 +3,6 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use super::access::AccessLog;
 use super::format::{DirectoryListing, Trace};
 use super::head::HeadView;
 use super::ignored::join_child;
@@ -15,6 +14,12 @@ use super::ignored::join_child;
 pub(super) struct SearchedNames(pub(super) BTreeSet<String>);
 
 impl SearchedNames {
+    /// Whether a lookup can depend on `name`, where `is_directory` tells
+    /// whether it names a plain directory.
+    fn counts_name(name: &str, is_directory: impl FnOnce() -> bool) -> bool {
+        name.contains('.') || !is_directory()
+    }
+
     /// Keeps those of `names` that count, where `is_directory` tells the names
     /// of directories.
     fn from_names(
@@ -23,8 +28,29 @@ impl SearchedNames {
     ) -> Self {
         let names = names.into_iter();
         let counted =
-            names.filter(|name| name.contains('.') || !is_directory(name));
+            names.filter(|name| Self::counts_name(name, || is_directory(name)));
         Self(counted.collect())
+    }
+
+    /// Lists the sorted names that count in a directory on disk, or `None`
+    /// when it cannot be read. One read tells the names and which of them are
+    /// directories, since another task may remove one a moment later.
+    pub(super) fn list_present(directory: &Path) -> Option<Vec<String>> {
+        let mut names: Vec<String> = std::fs::read_dir(directory)
+            .ok()?
+            .map(|entry| {
+                let entry = entry?;
+                let is_directory = entry.file_type()?.is_dir();
+                let name = entry.file_name().to_string_lossy().into_owned();
+                Ok(Self::counts_name(&name, || is_directory).then_some(name))
+            })
+            .collect::<std::io::Result<Vec<_>>>()
+            .ok()?
+            .into_iter()
+            .flatten()
+            .collect();
+        names.sort();
+        Some(names)
     }
 
     /// Lists the names that count in the `directory` of a commit, or `None`
@@ -64,26 +90,5 @@ impl DirectoryListing {
         let Self(path, names) = self;
         let names = names.iter().filter_map(|name| trace.find_path(*name));
         Some((trace.find_path(*path)?, names.collect()))
-    }
-}
-
-impl AccessLog {
-    /// Returns the log of a task in the repository at `root`, with only the
-    /// names that count in each directory where the task just looked up names.
-    pub(super) fn keep_searched_names(&self, root: &Path) -> Self {
-        let mut log = self.clone();
-        log.listings
-            .iter_mut()
-            .filter(|(path, _)| self.searched.contains(*path))
-            .for_each(|(path, names)| {
-                let directory = root.join(path);
-                let found = std::mem::take(names);
-                let kept = SearchedNames::from_names(found, |name| {
-                    std::fs::symlink_metadata(directory.join(name))
-                        .is_ok_and(|meta| meta.is_dir())
-                });
-                names.extend(kept.0);
-            });
-        log
     }
 }

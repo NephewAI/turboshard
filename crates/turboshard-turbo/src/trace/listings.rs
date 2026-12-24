@@ -8,7 +8,7 @@ use super::access::AccessLog;
 use super::head::GitHead;
 use super::ignored::{IgnoredNames, join_child};
 use super::paths::RepoPath;
-use super::probe::Probe;
+use super::probe::{AccessKind, Probe};
 
 /// The sorted names in a directory, or `None` when it cannot be read.
 #[derive(Debug)]
@@ -20,7 +20,7 @@ struct DirectoryNames(Option<Vec<String>>);
 /// ignores among those and the ones the task saw.
 #[derive(Debug)]
 pub(super) struct ListingCheck {
-    /// The names each listed directory holds now.
+    /// The names that count in each listed directory now.
     current: BTreeMap<RepoPath, DirectoryNames>,
     /// The names git ignores, among the old and the current ones.
     ignored: IgnoredNames,
@@ -37,7 +37,12 @@ impl ListingCheck {
             .listings
             .keys()
             .map(|path| {
-                let names = Probe::list_names(&root.join(path));
+                let kind = if log.searched.contains(path) {
+                    AccessKind::LookUp
+                } else {
+                    AccessKind::List
+                };
+                let names = Probe::list_counted(&root.join(path), kind);
                 (path.clone(), DirectoryNames(names))
             })
             .collect();

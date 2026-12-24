@@ -55,9 +55,7 @@ impl TraceFinisher {
         let (extras, unlinked) = self.find_extras(log, &listings);
         let log = &tracked.drop_created(&listings.drop_ignored(log));
         let changed = self.find_changes(log, &listings);
-        let log = &log
-            .with_tracked_listings(head)
-            .keep_searched_names(&self.root);
+        let log = &log.with_tracked_listings(head);
         let failed = (!succeeded).then_some(Hazard::TaskFailed);
         let (trace, unreadable) = self.build_trace(log, identity, &extras);
         let inputs: BTreeSet<String> = changed
@@ -89,8 +87,7 @@ impl TraceFinisher {
             .flatten();
         let looked = RecordedLinks::record_links(lock, &self.root, &log.links)
             .with_unexplained(lock, &log.resolutions);
-        let seen = log.keep_searched_names(&self.root);
-        let mut hidden = listings.list_hidden(&seen);
+        let mut hidden = listings.list_hidden(log);
         hidden.extend(log.written.iter().cloned());
         let extras = TraceExtras {
             hidden,

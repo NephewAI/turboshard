@@ -121,8 +121,8 @@ impl AccessLog {
         }
     }
 
-    /// Records the names of a directory, which count in part as long as the
-    /// task only looks up names in it.
+    /// Records the names of a directory. The names that count for a lookup give
+    /// way to all of them once the task lists the directory as a whole.
     fn record_listing(
         &mut self,
         path: RepoPath,
@@ -130,7 +130,9 @@ impl AccessLog {
         names: Vec<String>,
     ) {
         if kind == AccessKind::List {
-            self.searched.remove(&path);
+            if self.searched.remove(&path) {
+                self.listings.remove(&path);
+            }
         } else if !self.listings.contains_key(&path) {
             self.searched.insert(path.clone());
         }

@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::blob::BlobId;
-use super::probe::{FileStamp, Probe};
+use super::probe::{AccessKind, FileStamp, Probe};
 
 /// The manifest at the root of the repository.
 pub(super) const ROOT_MANIFEST: &str = "package.json";
@@ -76,7 +76,8 @@ impl RunnerRead {
         path: &Path,
         started: SystemTime,
     ) -> Option<Self> {
-        let probe = Probe::probe_path(path, false).mark_changed_since(started);
+        let probe = Probe::probe_path(path, AccessKind::Observe)
+            .mark_changed_since(started);
         let text = std::fs::read_to_string(path).ok()?;
         let manifest = RunnerManifest::parse_manifest(&text)?;
         match probe {

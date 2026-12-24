@@ -7,6 +7,7 @@ use tempfile::TempDir;
 use turboshard_plan::{RunAttempt, RunId, ShardName, ShortHash, TaskKey};
 
 use super::*;
+use crate::lib_tests::helpers::run_git;
 use crate::trace::key::{TaskBasis, WeakKey};
 use crate::trace::paths::{PathClass, RepoPath};
 use crate::trace::probe::FileStamp;
@@ -50,12 +51,9 @@ fn see_first(dir: &Path, files: &[&str], listed: &[&str]) -> AccessLog {
         );
     }
     for path in listed {
-        let names = Probe::list_names(&dir.join(path));
-        log.record_access(
-            PathClass::Repository(RepoPath((*path).to_owned())),
-            AccessKind::List,
-            Probe::Directory(names),
-        );
+        let class = PathClass::Repository(RepoPath((*path).to_owned()));
+        let probe = Probe::probe_path(&dir.join(path), AccessKind::List);
+        log.record_access(class, AccessKind::List, probe);
     }
     log
 }
@@ -254,16 +252,30 @@ fn a_stored_listing_leaves_out_ignored_names() {
 }
 
 #[rstest]
-#[case::in_a_listing(AccessKind::List, &["src"], &["src/coverage"])]
-#[case::beside_a_name_looked_up(AccessKind::LookUp, &["src"], &[])]
+#[case::in_a_listing(AccessKind::List, &["src"], &[], &["src/coverage"])]
+#[case::in_a_listing_and_gone_since(
+    AccessKind::List,
+    &["src"],
+    &["src/coverage"],
+    &["src/coverage"],
+)]
+#[case::beside_a_name_looked_up(AccessKind::LookUp, &["src"], &[], &[])]
+#[case::beside_a_name_looked_up_and_gone_since(
+    AccessKind::LookUp,
+    &["src"],
+    &["src/coverage"],
+    &[],
+)]
 #[case::opened_by_a_look_up(
     AccessKind::LookUp,
     &["src", "src/coverage"],
+    &[],
     &["src/coverage", "src/coverage/x.json"],
 )]
 fn an_ignored_directory_is_hidden_when_the_task_can_have_used_it(
     #[case] kind: AccessKind,
     #[case] seen: &[&str],
+    #[case] gone: &[&str],
     #[case] hidden: &[&str],
 ) {
     let dir = write_repository(&[
@@ -274,16 +286,35 @@ fn an_ignored_directory_is_hidden_when_the_task_can_have_used_it(
     init_repository(dir.path());
     let mut log = AccessLog::default();
     for path in seen {
-        let names = Probe::list_names(&dir.path().join(path));
-        log.record_access(
-            PathClass::Repository(RepoPath((*path).to_owned())),
-            kind,
-            Probe::Directory(names),
-        );
+        let class = PathClass::Repository(RepoPath((*path).to_owned()));
+        let probe = Probe::probe_path(&dir.path().join(path), kind);
+        log.record_access(class, kind, probe);
+    }
+    for path in gone {
+        std::fs::remove_dir_all(dir.path().join(path)).unwrap();
     }
     let finisher = TraceFinisher::new(dir.path().to_path_buf());
     let trace = finisher.finish_trace(&log, true, build_identity()).trace;
     assert_eq!(trace.hidden_paths().collect::<Vec<_>>(), hidden);
+}
+
+#[test]
+fn what_git_tracks_replaces_the_names_of_a_look_up() {
+    let dir = write_repository(&[("src/a.txt", "a"), ("src/sub/b.txt", "b")]);
+    init_repository(dir.path());
+    run_git(dir.path(), &["add", "-A"]);
+    let mut log = AccessLog::default();
+    let class = PathClass::Repository(RepoPath("src".to_owned()));
+    let probe = Probe::probe_path(&dir.path().join("src"), AccessKind::LookUp);
+    log.record_access(class.clone(), AccessKind::LookUp, probe);
+    log.record_access(class, AccessKind::ListTracked, Probe::Unknown);
+    let finisher = TraceFinisher::new(dir.path().to_path_buf());
+    let trace = finisher.finish_trace(&log, true, build_identity()).trace;
+    let listed: Vec<_> = trace.listed_directories().collect();
+    assert_eq!(
+        listed,
+        vec![("src", vec!["a.txt", "sub"]), ("src/sub", vec!["b.txt"])]
+    );
 }
 
 #[rstest]

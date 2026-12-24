@@ -18,11 +18,12 @@ fn recording_the_same_access_twice_changes_nothing_the_second_time() {
 }
 
 #[test]
-fn a_directory_counts_as_searched_until_it_is_listed() {
+fn a_directory_has_all_its_names_once_it_is_listed_and_not_just_searched() {
     check!()
         .with_type::<(RepoPath, [bool; 3])>()
         .for_each(|(path, looks)| {
             let class = PathClass::Repository(path.clone());
+            let all = ["a.txt".to_owned(), "sub".to_owned()];
             let mut log = AccessLog::default();
             for is_lookup in looks {
                 let kind = if *is_lookup {
@@ -31,11 +32,13 @@ fn a_directory_counts_as_searched_until_it_is_listed() {
                     AccessKind::List
                 };
                 let lists = kind.is_listing() && log.wants_probe(&class, kind);
-                let probe = Probe::Directory(lists.then(Vec::new));
+                let names = &all[..=usize::from(!is_lookup)];
+                let probe = Probe::Directory(lists.then(|| names.to_vec()));
                 log.record_access(class.clone(), kind, probe);
             }
-            assert!(log.listings.contains_key(path));
             let only_searched = looks.iter().all(|is_lookup| *is_lookup);
+            let wanted = &all[..=usize::from(!only_searched)];
+            assert_eq!(log.listings.get(path).unwrap(), wanted);
             assert_eq!(log.searched.contains(path), only_searched);
         });
 }

@@ -8,9 +8,9 @@ use super::paths::RepoPath;
 
 impl AccessLog {
     /// Returns the log with a listing of every directory below which the task
-    /// listed tracked files, holding the names git tracks there; a listing the
-    /// task made itself stays. Without `head`, as when git cannot read the
-    /// index, the log has an unseen part more.
+    /// listed tracked files, holding the names git tracks there. A whole
+    /// listing the task made itself stays. Without `head`, as when git cannot
+    /// read the index, the log has an unseen part more.
     pub(super) fn with_tracked_listings(&self, head: Option<&GitHead>) -> Self {
         if self.indexed.is_empty() {
             return self.clone();
@@ -21,7 +21,7 @@ impl AccessLog {
             listings: found
                 .into_iter()
                 .flatten()
-                .chain(self.listings.clone())
+                .chain(self.list_untouched())
                 .collect(),
             searched: self
                 .searched
@@ -31,6 +31,19 @@ impl AccessLog {
                 .collect(),
             ..self.clone()
         }
+    }
+
+    /// Lists the listings that the tracked names do not replace: all but those
+    /// where the task only looked up names and git's index tells more.
+    fn list_untouched(
+        &self,
+    ) -> impl Iterator<Item = (RepoPath, Vec<String>)> + '_ {
+        self.listings
+            .iter()
+            .filter(|(path, _)| {
+                !(self.searched.contains(*path) && self.has_indexed(path))
+            })
+            .map(|(path, names)| (path.clone(), names.clone()))
     }
 
     /// Whether the task listed what git tracks in the directory.
