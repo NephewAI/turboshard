@@ -99,8 +99,7 @@ fn a_task_runs_unless_the_hook_says_the_changes_cannot_affect_it(
 fn the_hook_reads_where_each_task_is_and_what_changed() {
     let case = PlanCase::open(&SINGLE);
     let copy = case.write_temp("copy.json", "");
-    let script =
-        format!("cp \"$TURBOSHARD_CHANGED_TASKS\" {}", copy.display());
+    let script = format!("cp \"$TURBOSHARD_CHANGED_TASKS\" {}", copy.display());
     write_hook(&case, &script);
     let traces = record_run(&case);
     plan_edited(&case);

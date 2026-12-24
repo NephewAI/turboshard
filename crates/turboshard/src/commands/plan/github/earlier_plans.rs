@@ -16,8 +16,25 @@ pub(in crate::commands::plan) struct EarlierPlans(
 );
 
 impl EarlierPlans {
+    /// Lists what the `recent` runs and this run's previous attempt planned, or
+    /// gives `None` when that attempt's plan could not be read.
+    pub(super) async fn read_earlier(
+        hub: Option<&WorkflowHub>,
+        plans: Option<&PlanCache>,
+        recent: &[FoundRecentPlan],
+    ) -> Option<Self> {
+        let (hub, plans) = hub.zip(plans)?;
+        let previous = hub.previous_plan(plans).await;
+        let previous = previous
+            .inspect_err(|error| {
+                tracing::warn!(%error, "couldn't read the last attempt's plan");
+            })
+            .ok()?;
+        Some(Self::list_planned(recent, previous.as_ref()))
+    }
+
     /// Lists the tasks that the plans in `recent` and `previous` schedule.
-    pub(super) fn list_planned(
+    fn list_planned(
         recent: &[FoundRecentPlan],
         previous: Option<&StoredPlan>,
     ) -> Self {
@@ -34,7 +51,7 @@ impl WorkflowHub {
     /// Reads the plan of this run's previous attempt, which the listing of the
     /// recent runs leaves out; `None` for a first attempt and after one that
     /// stored no plan, and so ran nothing.
-    pub(super) async fn previous_plan(
+    async fn previous_plan(
         &self,
         plans: &PlanCache,
     ) -> eyre::Result<Option<StoredPlan>> {

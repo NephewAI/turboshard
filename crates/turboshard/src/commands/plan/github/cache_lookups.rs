@@ -101,23 +101,6 @@ async fn find_recent(
     .await
 }
 
-/// Lists what the `recent` runs and this run's previous attempt planned, or
-/// gives `None` when that attempt's plan could not be read.
-async fn list_earlier(
-    hub: Option<&WorkflowHub>,
-    plans: Option<&PlanCache>,
-    recent: &[FoundRecentPlan],
-) -> Option<EarlierPlans> {
-    let (hub, plans) = hub.zip(plans)?;
-    let previous = hub.previous_plan(plans).await;
-    let previous = previous
-        .inspect_err(|error| {
-            tracing::warn!(%error, "couldn't read the last attempt's plan");
-        })
-        .ok()?;
-    Some(EarlierPlans::list_planned(recent, previous.as_ref()))
-}
-
 /// Finds the recent plans, then asks the cache about their hashes at once, so
 /// the answers are in hand when hashing ends.
 pub(super) async fn find_recent_and_ask_cache(
@@ -138,7 +121,8 @@ pub(super) async fn find_recent_and_ask_cache(
             None => BTreeMap::new(),
         }
     };
-    let listing = list_earlier(hub, caches.plans.as_ref(), &recent);
+    let listing =
+        EarlierPlans::read_earlier(hub, caches.plans.as_ref(), &recent);
     let (answers, findings, earlier) = tokio::join!(asking, reading, listing);
     RecentLookup {
         recent,

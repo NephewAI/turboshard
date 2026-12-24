@@ -560,43 +560,49 @@ fn judge_fixed(candidates: &[Trace]) -> TraceFindings {
 #[rstest]
 #[case::an_edited_file(
     &[record_absent(&[], "y", 9)],
-    Some((9, &["apps/web/src/a.ts"][..]))
+    Some(9),
+    &["apps/web/src/a.ts"]
 )]
 #[case::the_candidate_with_the_fewest_changes(
     &[
         record_absent(&["libs/ui/package.json"], "y", 9),
         record_absent(&["libs/ui/package.json"], "x", 8),
     ],
-    Some((8, &["libs/ui/package.json"][..]))
+    Some(8),
+    &["libs/ui/package.json"]
 )]
 #[case::the_newest_of_two_with_as_many(
     &[
         record_absent(&["libs/ui/package.json"], "x", 9),
         record_absent(&[], "y", 8),
     ],
-    Some((9, &["libs/ui/package.json"][..]))
+    Some(9),
+    &["libs/ui/package.json"]
 )]
 #[case::a_package_that_changed_too(
     &[Trace {
         links: vec![link_odd("9.9.9")],
         ..record_absent(&[], "y", 9)
     }],
-    None
+    None,
+    &[]
 )]
 #[case::a_candidate_that_holds(
     &[record_absent(&[], "y", 9), record_absent(&[], "x", 8)],
-    None
+    None,
+    &[]
 )]
 fn a_missed_task_keeps_the_trace_that_the_fewest_changed_files_stop(
     #[case] candidates: &[Trace],
-    #[case] wanted: Option<(u64, &[&str])>,
+    #[case] run: Option<u64>,
+    #[case] paths: &[&str],
 ) {
     let found = judge_fixed(candidates);
-    let kept = found.changed.get(&key()).map(|kept| {
-        let changed = kept.changed.iter().map(String::as_str);
-        (kept.trace.identity().run.0, changed.collect::<Vec<_>>())
-    });
-    assert_eq!(kept, wanted.map(|(run, paths)| (run, paths.to_vec())));
+    let kept = found.changed.get(&key());
+    let changed: Vec<&String> =
+        kept.iter().flat_map(|kept| &kept.changed).collect();
+    assert_eq!(kept.map(|kept| kept.trace.identity().run.0), run);
+    assert_eq!(changed, paths);
 }
 
 #[rstest]

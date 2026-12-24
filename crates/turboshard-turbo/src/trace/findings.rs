@@ -5,9 +5,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use turboshard_plan::{ReportCount, TaskKey};
 
 use super::changed_trace::ChangedTrace;
+use super::failed_candidates::FailedVerdict;
 use super::miss::{MissKind, TraceMiss, cut_path};
 use super::stored::StoredTrace;
-use super::verdict::FailedVerdict;
 
 /// How many paths of each kind of miss the findings keep.
 const MOST_COMMON_PATHS: usize = 5;

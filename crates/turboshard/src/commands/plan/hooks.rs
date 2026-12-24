@@ -8,16 +8,18 @@ mod hooked;
 mod offered_tasks;
 mod plan_stop;
 mod settle;
+mod starting_hooks;
 mod trace_hooks;
+mod unaffected_tasks;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use eyre::{WrapErr as _, ensure};
+use eyre::WrapErr as _;
 use futures::future::{BoxFuture, Shared};
 use secrecy::SecretString;
 use serde_json::Value;
-use turboshard_config::{HookMoment, HookOutput, PlanHook};
+use turboshard_config::{HookOutput, PlanHook};
 use turboshard_plan::{CapName, EnvVar};
 use turboshard_setups::protocol::EntryName;
 use turboshard_setups::{
@@ -29,6 +31,7 @@ use self::error::HookError;
 pub(super) use self::hooked::Hooked;
 use self::hooked::PendingAnswer;
 pub(super) use self::offered_tasks::OfferedTask;
+use self::starting_hooks::StartingHooks;
 use self::trace_hooks::TraceHooks;
 use crate::commands::{CheckoutWorkspace, PlanInputs};
 use crate::environment::ProcessEnvironment;
@@ -65,7 +68,7 @@ impl PlanHooks {
         workspace: &CheckoutWorkspace,
     ) -> eyre::Result<Self> {
         let traces = TraceHooks::list_held(hooks, &workspace.temp);
-        let names = Self::list_starting(plan, hooks)?;
+        let StartingHooks(names) = StartingHooks::list_starting(plan, hooks)?;
         let list = traces.list.display().to_string();
         let bare = environment
             .build_plain_contexts(Value::Null)
@@ -91,31 +94,6 @@ impl PlanHooks {
             answer: PendingAnswer::from_future(answer),
             traces,
         })
-    }
-
-    /// Lists the hooks that start with the plan, and fails when one of them
-    /// waits for a hook that is held back, since the plan judges no traces
-    /// before the first ones answer.
-    fn list_starting(
-        plan: &SetupPlan,
-        hooks: &BTreeMap<CapName, PlanHook>,
-    ) -> eyre::Result<BTreeSet<CapName>> {
-        let starts = |name: &CapName| {
-            hooks
-                .get(name)
-                .is_some_and(|hook| hook.when == HookMoment::PlanStarts)
-        };
-        let names: BTreeSet<CapName> =
-            hooks.keys().filter(|name| starts(name)).cloned().collect();
-        let needed = plan.resolve_needed_setups(&names, &BTreeSet::new());
-        let held = needed.iter().find(|name| !starts(name));
-        ensure!(
-            held.is_none(),
-            "a plan hook that starts with the plan reads a step of `{}`, which \
-             starts only once the traces are judged",
-            held.map_or("", |name| &name.0)
-        );
-        Ok(names)
     }
 
     /// Waits for every hook and gives what they decided.

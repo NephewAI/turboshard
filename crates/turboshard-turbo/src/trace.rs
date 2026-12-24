@@ -30,6 +30,7 @@ mod codec;
 mod commit_links;
 mod declared_programs;
 mod disk_link;
+mod failed_candidates;
 mod finder;
 mod findings;
 mod finish;

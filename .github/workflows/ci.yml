@@ -6,6 +6,7 @@ jobs:
   trial:
     name: ${{ matrix.name }}
     runs-on: starsling-ubuntu-26.04
+    timeout-minutes: 45
     permissions: { contents: read, id-token: write }
     strategy:
       fail-fast: false
@@ -20,11 +21,23 @@ jobs:
           - name: tests
             run: |
               failed=0
-              nix develop -c cargo nextest run --workspace --no-fail-fast || failed=1
+              nix develop -c cargo nextest run --workspace --no-fail-fast --status-level fail || failed=1
               nix develop -c cargo test --doc --workspace || failed=1
               exit $failed
+          - name: broken on purpose
+            run: |
+              git diff 332522ed HEAD -- 'crates/*.rs' > "$RUNNER_TEMP/trial.diff"
+              nix shell --inputs-from . nixpkgs#cargo-mutants -c nix develop -c \
+                cargo mutants --in-place --in-diff "$RUNNER_TEMP/trial.diff" \
+                --test-tool nextest --baseline skip --timeout 300 --no-shuffle \
+                --colors never || true
+              echo "== missed"; cat mutants.out/missed.txt
+              echo "== timeout"; cat mutants.out/timeout.txt
+              echo "== caught"; wc -l < mutants.out/caught.txt
+              test ! -s mutants.out/missed.txt
     steps:
       - uses: actions/checkout@v7.0.1
+        with: { fetch-depth: 20 }
       - uses: starslingdev/disks@de780d2849eb11f317f7e393de0949f100dd4eb2 # v0.2.0
         id: nix-cache
         with:

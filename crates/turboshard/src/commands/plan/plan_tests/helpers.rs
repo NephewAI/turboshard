@@ -24,8 +24,7 @@ pub(crate) const READ_FILE: &str = "packages/p0/src/index.txt";
 pub(crate) fn record_trace(case: &PlanCase, task: &Value) -> Trace {
     let text = std::fs::read_to_string(case.checkout_root().join(READ_FILE))
         .expect("read the source");
-    let blob: BlobId =
-        serde_json::from_value(Value::String(hash_blob(&text))).expect("blob");
+    let blob = hash_blob(&text);
     let first_path: PathIndex = serde_json::from_value(0.into()).unwrap();
     let parts: TaskHashParts =
         serde_json::from_value(task["parts"].clone()).expect("parts");
@@ -56,7 +55,7 @@ pub(crate) fn record_trace(case: &PlanCase, task: &Value) -> Trace {
 }
 
 /// Gives git's blob id of `text`.
-fn hash_blob(text: &str) -> String {
+fn hash_blob(text: &str) -> BlobId {
     use std::io::Write as _;
     use std::process::{Command, Stdio};
     let mut child = Command::new("git")
@@ -72,8 +71,6 @@ fn hash_blob(text: &str) -> String {
         .write_all(text.as_bytes())
         .expect("write");
     let out = child.wait_with_output().expect("hash");
-    String::from_utf8(out.stdout)
-        .expect("utf8")
-        .trim()
-        .to_owned()
+    let id = String::from_utf8(out.stdout).expect("utf8");
+    serde_json::from_value(id.trim().into()).expect("blob")
 }

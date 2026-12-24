@@ -8,30 +8,12 @@ use std::path::{Path, PathBuf};
 use futures::future::join_all;
 use turboshard_config::{HookMoment, PlanHook};
 use turboshard_plan::{CapName, PackageName, TaskEnd, TaskKey, TaskName};
-use turboshard_setups::FailedSetupError;
-use turboshard_setups::protocol::EntryName;
 
 use super::PlanHooks;
 use super::offered_tasks::OfferedTask;
+use super::unaffected_tasks::{TraceHookError, UnaffectedTasks};
 use crate::commands::plan::phase_timer::PhaseTimer;
 use crate::logging::PHASE_TARGET;
-
-/// The output in which a hook lists the tasks that the changes cannot affect.
-const ANSWER: &str = "unaffected";
-
-/// Why the answer of a held-back hook counts for nothing.
-#[derive(Debug, thiserror::Error)]
-enum TraceHookError {
-    /// A step of the hook failed.
-    #[error("{}", .0.reason)]
-    Step(FailedSetupError),
-    /// The answer is no JSON list of task ids.
-    #[error("its output `{ANSWER}` is no JSON list of task ids: {0}")]
-    Unreadable(#[from] serde_json::Error),
-    /// The answer names a task that the hook was not asked about.
-    #[error("its output `{ANSWER}` names `{0}`, which it was not asked about")]
-    NotOffered(TaskKey),
-}
 
 /// The hooks held back until the traces are judged, and the list they read.
 pub(super) struct TraceHooks {
@@ -113,8 +95,9 @@ impl PlanHooks {
         let asked = self.traces.names.iter().map(|name| async move {
             self.read_unaffected(name, offered)
                 .await
+                .map_err(eyre::Report::new)
                 .inspect_err(|error| {
-                    tracing::warn!("plan hook `{name}` is ignored: {error}");
+                    tracing::warn!("plan hook `{name}` is ignored: {error:#}");
                 })
                 .unwrap_or_default()
         });
@@ -142,17 +125,8 @@ impl PlanHooks {
         let written = PhaseTimer::time_future(what, waiting)
             .await
             .map_err(TraceHookError::Step)?;
-        let answer = written.get(&EntryName::from(ANSWER));
-        let named: BTreeSet<TaskKey> = answer
-            .filter(|text| !text.is_empty())
-            .map(|text| serde_json::from_str(text))
-            .transpose()?
-            .unwrap_or_default();
-        let known: BTreeSet<&TaskKey> =
-            offered.iter().map(|offer| &offer.task).collect();
-        match named.iter().find(|task| !known.contains(task)) {
-            Some(other) => Err(TraceHookError::NotOffered(other.clone())),
-            None => Ok(named),
-        }
+        let answer = written.get(&UnaffectedTasks::name_output());
+        let named = answer.map_or("", String::as_str);
+        UnaffectedTasks::parse_answer(named, offered).map(|named| named.0)
     }
 }
