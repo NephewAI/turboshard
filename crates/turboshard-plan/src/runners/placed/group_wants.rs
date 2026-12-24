@@ -29,7 +29,7 @@ impl GroupLoad {
         let loads = Self::sum_group_loads(classes).into_iter();
         loads
             .filter_map(|(group, load)| {
-                let formula = load.count_on_best_pool(classes, group, request);
+                let formula = load.count_wanted(classes, group, request);
                 let shards = request.shards;
                 let wanted = shards.want_runners(formula, 1, load.units)?;
                 Some((group.clone(), wanted.min(usize::from(limit))))
@@ -52,8 +52,7 @@ impl ShardPlacer<'_> {
             GroupWants::new(),
             |mut wants, (group, load)| {
                 load.check_fits(group, limit)?;
-                let formula =
-                    load.count_on_best_pool(self.classes, group, request);
+                let formula = load.count_wanted(self.classes, group, request);
                 let full = formula.filter(|n| {
                     shards == ShardCount::Auto
                         && cap.is_none()

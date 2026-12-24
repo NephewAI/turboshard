@@ -115,13 +115,18 @@ impl ShardProfile {
     /// Returns the work a full runner does, in percent of one task that runs
     /// alone: the concurrency times the speed each task keeps.
     pub(crate) fn measure_throughput(&self) -> u16 {
-        let lanes = u8::from(self.concurrency);
-        let speed = if lanes == 1 {
+        let lanes = u16::from(u8::from(self.concurrency));
+        lanes.saturating_mul(self.lane_speed())
+    }
+
+    /// Returns the percent of its solo speed that a task keeps on a full
+    /// runner, which is all of it on a runner that runs one task at a time.
+    pub(crate) fn lane_speed(&self) -> u16 {
+        if u8::from(self.concurrency) == 1 {
             100
         } else {
-            u8::from(self.shared_speed)
-        };
-        u16::from(lanes).saturating_mul(u16::from(speed))
+            u8::from(self.shared_speed).into()
+        }
     }
 }
 

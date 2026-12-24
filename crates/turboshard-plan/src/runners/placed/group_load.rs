@@ -1,15 +1,14 @@
 //! The planned work of one job group, and the runners that it fills.
 
-use std::cmp::Ordering;
 use std::collections::BTreeMap;
 use std::time::Duration;
 
+use super::group_fleet::GroupFleet;
 use crate::error::PlanError;
 use crate::names::JobGroup;
 use crate::request::plan::PlanRequest;
 use crate::runners::count::RunnerCount;
 use crate::runners::max::MaxRunners;
-use crate::runners::pool::RunnerPool;
 use crate::runners::profile::ShardProfile;
 use crate::runners::routing::RoutingClass;
 use crate::shards::plan::ReportCount;
@@ -46,43 +45,35 @@ impl GroupLoad {
         })
     }
 
-    /// Counts the runners that `group` wants on its best pool, or gives `None`
-    /// when it has no pool.
-    pub(super) fn count_on_best_pool(
+    /// Counts the runners that the formula wants for the time of `group` on its
+    /// best pool, held to the least work per runner and to the runners that
+    /// stay busy. Gives `None` when the group has no pool.
+    pub(super) fn count_wanted(
         &self,
         classes: &[RoutingClass],
         group: &JobGroup,
         request: &PlanRequest,
     ) -> Option<RunnerCount> {
-        let pools = &request.pools;
-        let pool = RoutingClass::find_best_pool(classes, group, pools)?;
-        Some(self.count_runners(&pool.shard, request.min_shard_work))
-    }
-
-    /// Gives the runners that the formula wants for the group's time, held to
-    /// the least work per runner and to the runners that stay busy.
-    fn count_runners(
-        &self,
-        shard: &ShardProfile,
-        minimum: Duration,
-    ) -> RunnerCount {
-        RunnerCount::from_formula(self.time, shard)
-            .limit_by_work(self.time, shard, minimum)
-            .min(self.count_busy_runners(shard))
+        let fleet = GroupFleet::list_fleet(classes, group, request);
+        let best = fleet.best_shard()?;
+        let wanted = RunnerCount::from_formula(self.time, best).limit_by_work(
+            self.time,
+            best,
+            request.min_shard_work,
+        );
+        Some(wanted.min(self.count_busy_runners(&fleet)))
     }
 
     /// Counts the runners whose places, or whose memory, the group's tasks fill
     /// for as long as its longest task runs. The group cannot end before that
     /// task, so more runners would only wait for it.
-    fn count_busy_runners(&self, shard: &ShardProfile) -> RunnerCount {
-        let longest = self.longest.as_millis().max(1);
-        let hold = |time: Duration, at_once: u32| {
-            let each = longest.saturating_mul(u128::from(at_once));
-            time.as_millis().div_ceil(each)
-        };
-        let places = u32::from(u8::from(shard.concurrency));
-        let wanted = hold(self.time, places)
-            .max(hold(self.ram_time, shard.shared_ram().0));
+    fn count_busy_runners(&self, fleet: &GroupFleet<'_>) -> RunnerCount {
+        let lanes =
+            |shard: &ShardProfile| u32::from(u8::from(shard.concurrency));
+        let ram = |shard: &ShardProfile| shard.shared_ram().0;
+        let wanted = fleet
+            .count_holders(self.time, self.longest, lanes)
+            .max(fleet.count_holders(self.ram_time, self.longest, ram));
         RunnerCount(u16::try_from(wanted).unwrap_or(u16::MAX).max(1))
     }
 
@@ -100,27 +91,5 @@ impl GroupLoad {
                 classes: ReportCount::from(self.classes),
                 max: limit,
             })
-    }
-}
-
-impl RoutingClass {
-    /// Returns the best pool for the group, which is the highest-precedence
-    /// pool any of its classes may use. Each class lists its pools best first.
-    fn find_best_pool<'a>(
-        classes: &[Self],
-        group: &JobGroup,
-        pools: &'a [RunnerPool],
-    ) -> Option<&'a RunnerPool> {
-        let own = classes.iter().filter(|class| class.group == *group);
-        let order = |a: &usize, b: &usize| {
-            let (x, y) = (pools.get(*a), pools.get(*b));
-            let by = x.zip(y).map(|(x, y)| x.compare_precedence(y));
-            by.unwrap_or(Ordering::Equal).then(a.cmp(b))
-        };
-        let best = own
-            .filter_map(|class| class.pools.first())
-            .copied()
-            .min_by(order);
-        best.and_then(|at| pools.get(at))
     }
 }
