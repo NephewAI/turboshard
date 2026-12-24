@@ -30,6 +30,7 @@ jobs:
               nix shell --inputs-from . nixpkgs#cargo-mutants -c nix develop -c \
                 cargo mutants --in-place --in-diff "$RUNNER_TEMP/trial.diff" \
                 --test-tool nextest --baseline skip --timeout 300 --no-shuffle \
+                --re build_holds \
                 --colors never || true
               echo "== missed"; cat mutants.out/missed.txt
               echo "== timeout"; cat mutants.out/timeout.txt

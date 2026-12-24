@@ -1,6 +1,8 @@
 //! Plan hooks that start once the traces are judged, and say which tasks the
 //! changed files cannot affect.
 
+use std::path::PathBuf;
+
 use rstest::rstest;
 use serde_json::{Value, json};
 use turboshard_turbo::Trace;
@@ -139,7 +141,16 @@ fn plan_failing(case: &PlanCase, run: u64) {
     case.write(READ_FILE, "edited\n");
     write_hook(case, "exit 1");
     case.plan(&PlanSetup::for_run(run));
-    write_hook(case, &answer_with("true"));
+}
+
+/// Writes a hook that names every task, and gives the empty file in which it
+/// notes that it started.
+fn write_noting_hook(case: &PlanCase) -> PathBuf {
+    let note = case.write_temp("started.txt", "");
+    let answer = answer_with("true");
+    let script = format!("echo x > {}\n          {answer}", note.display());
+    write_hook(case, &script);
+    note
 }
 
 #[rstest]
@@ -162,23 +173,24 @@ fn plan_failing(case: &PlanCase, run: u64) {
     &[RECORDED],
     (false, false)
 )]
-fn the_hook_hears_only_of_changes_that_no_run_has_tried(
+fn the_hook_starts_only_for_changes_that_no_run_has_tried(
     #[case] arrange: fn(&PlanCase),
     #[case] attempt: u32,
     #[case] recent: &[u64],
-    #[case] asked_and_skipped: (bool, bool),
+    #[case] started_and_skipped: (bool, bool),
 ) {
     let case = PlanCase::open(&SINGLE);
-    write_hook(&case, &answer_with("true"));
+    write_noting_hook(&case);
     record_run(&case);
     arrange(&case);
+    let note = write_noting_hook(&case);
     case.serve_recent(recent);
     let setup = PlanSetup::for_run(RECORDED + 2)
         .with_variable("GITHUB_RUN_ATTEMPT", &attempt.to_string());
     let outcome = case.plan(&setup);
-    let asked = outcome.phases.contains("ran plan hook `reach`");
+    let started = !std::fs::read(note).expect("read the note").is_empty();
     let skipped = outcome.planned_ids().is_empty();
-    assert_eq!((asked, skipped), asked_and_skipped, "{}", outcome.phases);
+    assert_eq!((started, skipped), started_and_skipped, "{}", outcome.phases);
 }
 
 #[test]
