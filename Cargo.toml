@@ -97,6 +97,7 @@ serde-saphyr = { version = "=3.0.0", default-features = false, features = ["dese
 sha2 = "0.10"
 nix = { version = "0.28", default-features = false, features = ["fs", "signal"] }
 quick-xml = { version = "0.42", default-features = false }
+rustix = { version = "1.1", default-features = false, features = ["fs", "std"] }
 strsim = "0.11"
 thiserror = "2.0.18"
 tokio = { version = "1.50", features = ["rt-multi-thread", "macros", "time", "fs", "process", "signal", "sync", "io-util"] }

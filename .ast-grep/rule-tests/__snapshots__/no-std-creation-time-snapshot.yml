@@ -1,0 +1,20 @@
+id: no-std-creation-time
+snapshots:
+  "fn f() { let born = meta.and_then(|meta| meta.created()); }":
+    labels:
+    - source: meta.created()
+      style: primary
+      start: 41
+      end: 55
+  "fn f(meta: &Metadata) { let born = meta.created(); }":
+    labels:
+    - source: meta.created()
+      style: primary
+      start: 35
+      end: 49
+  "fn f(path: &Path) { let born = path.metadata().and_then(|meta| meta.created()); }":
+    labels:
+    - source: meta.created()
+      style: primary
+      start: 63
+      end: 77

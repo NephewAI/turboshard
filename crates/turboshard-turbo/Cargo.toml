@@ -6,6 +6,7 @@ gix-hash = { workspace = true }
 miette = { workspace = true }
 nix = { workspace = true }
 quick-xml = { workspace = true }
+rustix = { workspace = true }
 serde = { workspace = true }
 serde-saphyr = { workspace = true }
 serde_json = { workspace = true }

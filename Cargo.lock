@@ -8206,6 +8206,7 @@ dependencies = [
  "nix 0.28.0",
  "quick-xml",
  "rstest",
+ "rustix 1.1.6",
  "serde",
  "serde-saphyr",
  "serde_json",

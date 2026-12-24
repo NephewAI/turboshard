@@ -1,0 +1,15 @@
+---
+id: no-std-creation-time
+language: rust
+severity: error
+message: >
+  The standard library reads no creation time in a musl build, which every
+  release for Linux is. Call `read_birth_time` instead.
+rule:
+  pattern: $META.created()
+files: ["crates/**"]
+ignores:
+  [
+    "crates/turboshard-turbo/src/trace/birth_time.rs",
+    "crates/turboshard-turbo/src/trace/birth_time/**",
+  ]

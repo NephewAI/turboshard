@@ -4,6 +4,7 @@ use std::collections::BTreeSet;
 use std::fs::DirEntry;
 use std::time::SystemTime;
 
+use super::birth_time::read_birth_time;
 use super::paths::{PathClass, PathClassifier};
 use super::probe::AccessKind;
 use super::shim_log::{ShimKind, ShimLine};
@@ -57,10 +58,9 @@ impl BundlerListings<'_> {
 
     /// Whether the entry is a directory that was there when the task started.
     fn is_old_directory(&self, entry: &DirEntry) -> bool {
-        entry.metadata().is_ok_and(|meta| {
-            let born = meta.created();
-            meta.is_dir() && born.is_ok_and(|born| born < self.started)
-        })
+        entry.file_type().is_ok_and(|kind| kind.is_dir())
+            && read_birth_time(&entry.path())
+                .is_some_and(|born| born < self.started)
     }
 }
 

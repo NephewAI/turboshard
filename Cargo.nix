@@ -27725,6 +27725,12 @@ rec {
             usesDefaultFeatures = false;
           }
           {
+            name = "rustix";
+            packageId = "rustix 1.1.6";
+            usesDefaultFeatures = false;
+            features = [ "fs" "std" ];
+          }
+          {
             name = "serde";
             packageId = "serde";
             features = [ "derive" ];

@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 use super::access::AccessLog;
+use super::birth_time::read_birth_time;
 use super::head::GitHead;
 use super::paths::RepoPath;
 
@@ -57,11 +58,8 @@ impl TrackedPaths<'_> {
     /// Whether the path, relative to the root or absolute, was missing at
     /// first sight or came into being after the task started.
     fn is_created(&self, log: &AccessLog, path: &str) -> bool {
-        let born = std::fs::symlink_metadata(self.root.join(path))
-            .and_then(|meta| meta.created())
-            .ok();
         log.absent.contains(path)
-            || born
+            || read_birth_time(&self.root.join(path))
                 .zip(log.started)
                 .is_some_and(|(born, start)| born >= start)
     }

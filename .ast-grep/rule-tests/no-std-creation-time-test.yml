@@ -1,0 +1,8 @@
+---
+id: no-std-creation-time
+valid:
+  - "fn f(path: &Path) { let born = read_birth_time(path); }"
+  - "fn f(meta: &Metadata) { let changed = meta.modified(); }"
+invalid:
+  - "fn f(meta: &Metadata) { let born = meta.created(); }"
+  - "fn f() { let born = meta.and_then(|meta| meta.created()); }"
