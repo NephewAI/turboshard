@@ -24,18 +24,20 @@ jobs:
               nix develop -c cargo nextest run --workspace --no-fail-fast --status-level fail || failed=1
               nix develop -c cargo test --doc --workspace || failed=1
               exit $failed
-          - name: broken on purpose
+          - name: stop test again and again
             run: |
-              git diff 332522ed HEAD -- 'crates/*.rs' > "$RUNNER_TEMP/trial.diff"
-              nix shell --inputs-from . nixpkgs#cargo-mutants -c nix develop -c \
-                cargo mutants --in-place --in-diff "$RUNNER_TEMP/trial.diff" \
-                --test-tool nextest --baseline skip --timeout 300 --no-shuffle \
-                --re build_holds \
-                --colors never || true
-              echo "== missed"; cat mutants.out/missed.txt
-              echo "== timeout"; cat mutants.out/timeout.txt
-              echo "== caught"; wc -l < mutants.out/caught.txt
-              test ! -s mutants.out/missed.txt
+              failed=0
+              again() {
+                RUNNER_DEBUG=1 nix develop -c cargo nextest run -p turboshard \
+                  --test binary -E 'test(sigterm_to_a_shard)' --no-fail-fast \
+                  --stress-count "$1" --status-level fail \
+                  --failure-output immediate || failed=1
+              }
+              echo "== calm"; again 75
+              for _ in $(seq $(($(nproc) * 2))); do while :; do :; done & done
+              echo "== busy"; again 75
+              kill $(jobs -p)
+              exit $failed
     steps:
       - uses: actions/checkout@v7.0.1
         with: { fetch-depth: 20 }

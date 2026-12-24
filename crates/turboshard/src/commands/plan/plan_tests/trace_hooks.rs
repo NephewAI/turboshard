@@ -190,7 +190,12 @@ fn the_hook_starts_only_for_changes_that_no_run_has_tried(
     let outcome = case.plan(&setup);
     let started = !std::fs::read(note).expect("read the note").is_empty();
     let skipped = outcome.planned_ids().is_empty();
-    assert_eq!((started, skipped), started_and_skipped, "{}", outcome.phases);
+    assert_eq!(
+        (started, skipped),
+        started_and_skipped,
+        "{}",
+        outcome.phases
+    );
 }
 
 #[test]
