@@ -88,7 +88,7 @@ impl WeakKey {
     #[must_use]
     pub fn derive_weak_key(basis: &TaskBasis) -> Self {
         let machine = std::env::consts::ARCH;
-        Self::hash_basis(basis, ["trace-weak", &basis.global_inputs.0, machine])
+        Self::hash_basis(basis, "trace-weak", &basis.global_inputs, machine)
     }
 
     /// # Derive Portable Key
@@ -100,25 +100,34 @@ impl WeakKey {
     #[must_use]
     pub fn derive_portable_key(basis: &TaskBasis) -> Self {
         let external = basis.external.as_ref().map_or("", |hash| &hash.0);
-        Self::hash_basis(basis, ["trace-portable", &basis.global.0, external])
+        Self::hash_basis(basis, "trace-portable", &basis.global, external)
     }
 
-    /// Hashes what both keys hold with the parts of one of them.
-    fn hash_basis(basis: &TaskBasis, own: [&str; 3]) -> Self {
+    /// Hashes the basis for the `kind` of key, with the root's `inputs` and
+    /// what was `installed` as that kind tells them. The order of the parts is
+    /// part of every stored key.
+    fn hash_basis(
+        basis: &TaskBasis,
+        kind: &str,
+        inputs: &ShortHash,
+        installed: &str,
+    ) -> Self {
         let env: Vec<String> = basis
             .env
             .iter()
             .map(|(name, hash)| format!("{name}={}", hash.0))
             .collect();
         let fixed = [
+            kind,
             &basis.definition.0,
+            &inputs.0,
             env!("CARGO_PKG_VERSION"),
             RECORDER_VERSION,
             std::env::consts::OS,
+            installed,
         ];
-        let parts: Vec<&str> = own
+        let parts: Vec<&str> = fixed
             .into_iter()
-            .chain(fixed)
             .chain(env.iter().map(String::as_str))
             .collect();
         Self(hash_parts(&parts))

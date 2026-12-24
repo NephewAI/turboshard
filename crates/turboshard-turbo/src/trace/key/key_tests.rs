@@ -30,6 +30,23 @@ fn a_weak_key_is_sixteen_hex_digits_and_repeats() {
 }
 
 #[test]
+fn a_weak_key_hashes_the_parts_that_stored_traces_were_keyed_by() {
+    check!().with_type::<String>().for_each(|definition| {
+        let key = WeakKey::derive_weak_key(&build_basis(definition));
+        let stored = hash_parts(&[
+            "trace-weak",
+            definition,
+            "g",
+            env!("CARGO_PKG_VERSION"),
+            "3",
+            std::env::consts::OS,
+            std::env::consts::ARCH,
+        ]);
+        assert_eq!(key.to_string(), stored);
+    });
+}
+
+#[test]
 fn a_weak_key_tells_apart_definitions() {
     check!()
         .with_type::<(String, String)>()
